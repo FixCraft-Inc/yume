@@ -288,9 +288,7 @@ void import_kit(QObject* context, const Places& places, const QString& file,
             context, [done, reason] { done(reason); }, Qt::QueuedConnection);
     };
     if (!valid_kit_name(name)) {
-        fail(
-            QStringLiteral("a kit name is 1 to 48 letters, digits, dots, "
-                           "dashes or underscores"));
+        fail(qtTrId("desktop.invalid.kit.name"));
         return;
     }
     QString error;
@@ -345,7 +343,7 @@ bool remove_kit(const Places& places, const QString& name, QString& error) {
     struct stat root_info{};
     if (root.get() < 0 || ::fstat(root.get(), &root_info) != 0 ||
         root_info.st_uid != ::geteuid() || (root_info.st_mode & 0022) != 0) {
-        error = qtTrId("desktop.kits.root.unsafe");
+        error = qtTrId("desktop.kits.root.not.safe");
         return false;
     }
     const QByteArray encoded = QFile::encodeName(name);

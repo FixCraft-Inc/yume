@@ -196,12 +196,6 @@
       <extracomment>source: No server yet; context: Android AppStrings; owner: android.app.i18n; Preserve technical terms and formatting placeholders.</extracomment>
       <translation>まだサーバーがありません</translation>
     </message>
-    <message id="add.the.kit.your.server.s.owner.gave.you.then.connect">
-      <location filename="catalog:add.the.kit.your.server.s.owner.gave.you.then.connect" line="1"/>
-      <source></source>
-      <extracomment>source: Add the kit your server's owner gave you, then connect.; context: Android AppStrings; owner: android.app.i18n; Preserve technical terms and formatting placeholders.</extracomment>
-      <translation>サーバーの管理者から受け取ったキットを追加してから、接続してください。</translation>
-    </message>
     <message id="add.a.kit">
       <location filename="catalog:add.a.kit" line="1"/>
       <source></source>
@@ -1600,12 +1594,6 @@
       <extracomment>source: Copy %1; context: Accessible copy action; owner: desktop.gui.CopyRow; Keep the action verb and the value label; %1 is the label.</extracomment>
       <translation>%1をコピー</translation>
     </message>
-    <message id="route.hops">
-      <location filename="catalog:route.hops" line="1"/>
-      <source></source>
-      <extracomment>source: %d hops; context: Route summary; owner: desktop.gui.Labels; Plural count; keep %d numeric.</extracomment>
-      <translation>%1 ホップ</translation>
-    </message>
     <message id="desktop.gbit.s">
       <location filename="catalog:desktop.gbit.s" line="1"/>
       <source></source>
@@ -2923,7 +2911,7 @@
     <message id="desktop.1.hops">
       <location filename="catalog:desktop.1.hops" line="1"/>
       <source></source>
-      <extracomment>source: %1 hops; context: Desktop GUI; owner: src/gui; Desktop runtime message; preserve technical terms and placeholder order/signature.</extracomment>
+      <extracomment>source: %1 hops; context: Desktop GUI; owner: src/gui; The number is always 2 or 3. Other messages insert this text, so keep it in the form that follows a colon. Preserve the placeholder.</extracomment>
       <translation>%1 ホップ</translation>
     </message>
     <message id="desktop.1.hop.route">
@@ -3045,12 +3033,6 @@
       <source></source>
       <extracomment>source: not a kit name; context: Desktop GUI diagnostics; owner: src/gui; Desktop UI diagnostic; preserve Qt placeholders and technical terms.</extracomment>
       <translation>キット名ではありません</translation>
-    </message>
-    <message id="desktop.not.a.kit.directory">
-      <location filename="catalog:desktop.not.a.kit.directory" line="1"/>
-      <source></source>
-      <extracomment>source: %1 is not a kit directory; context: Desktop GUI diagnostics; owner: src/gui; Desktop UI diagnostic; preserve Qt placeholders and technical terms.</extracomment>
-      <translation>%1 はキットディレクトリではありません</translation>
     </message>
     <message id="desktop.cannot.remove.kit">
       <location filename="catalog:desktop.cannot.remove.kit" line="1"/>
@@ -3436,12 +3418,6 @@
       <extracomment>source: Browser sign-in is unavailable in this build. A verified application registration is required.; context: Android optional provider presentation; owner: android.app.consumer; Provider means an explicitly selected service operator. Issuer means its separately accepted authorization server. Keep service API and transport access deadlines distinct.</extracomment>
       <translation>このビルドではブラウザでログインできません。検証済みのアプリ登録が必要です。</translation>
     </message>
-    <message id="provider.ready">
-      <location filename="catalog:provider.ready" line="1"/>
-      <source></source>
-      <extracomment>source: Provisioned; context: Android optional provider presentation; owner: android.app.consumer; Provider means an explicitly selected service operator. Issuer means its separately accepted authorization server. Keep service API and transport access deadlines distinct.</extracomment>
-      <translation>設定済み</translation>
-    </message>
     <message id="provider.suspended">
       <location filename="catalog:provider.suspended" line="1"/>
       <source></source>
@@ -3513,12 +3489,6 @@
       <source></source>
       <extracomment>source: Expected server key; context: Android optional provider presentation; owner: android.app.consumer; Provider means an explicitly selected service operator. Issuer means its separately accepted authorization server. Keep service API and transport access deadlines distinct.</extracomment>
       <translation>照合するサーバーの鍵</translation>
-    </message>
-    <message id="provider.code.refused">
-      <location filename="catalog:provider.code.refused" line="1"/>
-      <source></source>
-      <extracomment>source: The kit or opening code was refused. Request the code again and retry once.; context: Android optional provider presentation; owner: android.app.consumer; Provider means an explicitly selected service operator. Issuer means its separately accepted authorization server. Keep service API and transport access deadlines distinct.</extracomment>
-      <translation>キットまたは開封コードが拒否されました。コードを再度入手し、一度だけ再試行してください。</translation>
     </message>
     <message id="provider.signed.in">
       <location filename="catalog:provider.signed.in" line="1"/>

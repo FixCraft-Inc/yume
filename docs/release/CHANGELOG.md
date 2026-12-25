@@ -39,6 +39,13 @@ keeps the connection in memory. The connect deadline also covers an
 application's socket protection step, and a cancelled name lookup reports that
 it was cancelled.
 
+The website's checksum page reads digests from GitHub's release record. It
+tried to read the `.sha256` files, which GitHub does not let another site fetch,
+so it could never show one. `ezbuild.sh` works on its own checkout from any
+directory. Before, it wrote its log to the directory it was started from, and
+could update that directory's repository or delete its `build`. In the desktop
+app, refusals from an unsafe kits folder and a bad kit name are translated.
+
 Client configuration, cluster lists and `yume-setup` refuse IPv6 literal
 server hosts before connecting or provisioning. Use a DNS host with
 `endpoint.connect_address` or a cluster node's `address` to dial IPv6.

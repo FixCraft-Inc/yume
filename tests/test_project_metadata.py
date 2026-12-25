@@ -316,6 +316,23 @@ class MetadataTests(unittest.TestCase):
             for name in re.findall(r"-D(YUME_[A-Z0-9_]+)=", command):
                 self.assertIn(name, defined, f"{origin} sets undefined {name}")
 
+    def test_full_test_runs_have_the_pinned_node(self) -> None:
+        """The cover tools' tests need the Node their profile pins, so every
+        job that runs the whole suite prepares it first."""
+        checked = 0
+        for workflow in sorted((ROOT / ".github/workflows").glob("*.yml")):
+            jobs = re.split(r"(?m)^  (?=[\w-]+:$)", workflow.read_text(encoding="utf-8"))
+            for job in jobs:
+                suite = re.search(r"(?m)^.*\bctest --test-dir (?!.* -L ).*$", job)
+                if suite is None:
+                    continue
+                checked += 1
+                name = f"{workflow.name} {job.split(':', 1)[0]}"
+                self.assertIn("yume_node_ensure\n", job[:suite.start()], name)
+                self.assertIn('YUME_NODE_EXECUTABLE=${YUME_NODE_EXECUTABLE}" >> "$GITHUB_ENV"',
+                              job[:suite.start()], name)
+        self.assertGreaterEqual(checked, 5)
+
     def test_debian_daemon_bootstrap_contract_is_complete(self) -> None:
         config = json.loads(
             (ROOT / "debian/yumed.json").read_text(encoding="utf-8"))

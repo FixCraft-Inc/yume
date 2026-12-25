@@ -38,11 +38,15 @@ class NativeCli(unittest.TestCase):
                 ordered, _ = yume_cli.resolve(layout)
                 cls.expected_help[layout.binary] = "\n".join(yume_cli.render_help(layout, ordered)) + "\n"
 
-    def invoke(self, name: str, *arguments: str) -> subprocess.CompletedProcess[str]:
+    def invoke(self, name: str, *arguments: str, timeout: float = 5) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [str(PROGRAMS[name]), *arguments], capture_output=True, text=True,
-            timeout=5, check=False,
+            timeout=timeout, check=False,
         )
+
+    def seal(self, kit: Path, output: Path) -> subprocess.CompletedProcess[str]:
+        # Sealing derives its key slowly on purpose, and a sanitizer build slows it further.
+        return self.invoke("yume", "--seal-kit", str(kit), "--output", str(output), timeout=30)
 
     def assert_usage_failure(self, name: str, arguments: list[str], diagnostic: str) -> None:
         result = self.invoke(name, *arguments)
@@ -191,7 +195,7 @@ class NativeCli(unittest.TestCase):
             root = Path(temporary)
             kit = self.kit(root)
             sealed = root / "client.kit"
-            result = self.invoke("yume", "--seal-kit", str(kit), "--output", str(sealed))
+            result = self.seal(kit, sealed)
             self.assertEqual(result.returncode, 0, result.stderr)
             code = result.stdout.strip()
             shim = root / "fsync-shim.so"
@@ -215,7 +219,7 @@ class NativeCli(unittest.TestCase):
             root = Path(temporary)
             kit = self.kit(root)
             sealed = root / "client.kit"
-            result = self.invoke("yume", "--seal-kit", str(kit), "--output", str(sealed))
+            result = self.seal(kit, sealed)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertRegex(result.stdout, r"^([0-9A-HJKMNP-TV-Z]{5}-){4}[0-9A-HJKMNP-TV-Z]{5}\n$")
             self.assertEqual(sealed.stat().st_mode & 0o777, 0o600)
@@ -240,7 +244,7 @@ class NativeCli(unittest.TestCase):
             result = self.import_kit(sealed, root / "empty", "")
             self.assertEqual(result.returncode, 2, result.stderr)
             self.assertIn("no kit code on standard input", result.stderr)
-            result = self.invoke("yume", "--seal-kit", str(kit), "--output", str(sealed))
+            result = self.seal(kit, sealed)
             self.assertEqual(result.returncode, 2, result.stderr)
             self.assertEqual(result.stderr, "yume: the output file exists\n")
 
@@ -248,7 +252,7 @@ class NativeCli(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="yume-kit-") as temporary:
             root = Path(temporary)
             kit = self.kit(root, "config/yumed.json")
-            result = self.invoke("yume", "--seal-kit", str(kit), "--output", str(root / "k"))
+            result = self.seal(kit, root / "k")
             self.assertEqual(result.returncode, 2, result.stderr)
             self.assertEqual(result.stderr, "yume: the kit's yume.json is a server configuration\n")
             self.assertFalse((root / "k").exists())

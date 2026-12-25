@@ -292,26 +292,9 @@ mkdir -m 0700 -- "$output_dir"
 install -m 0600 -- "$certificate" "$output_dir/server.crt"
 
 readonly runtime_root="$output_dir/runtime-source"
-runtime_sources=(
-    tools/cover-node/server.mjs
-    tools/cover-node/workload.mjs
-    tools/cover-node/workload-v1.json
-    tools/cover-node/capture_chrome.mjs
-    tools/cover-node/sanitize_netlog.mjs
-    tools/cover-node/capture_yume151_runs.sh
-    scripts/yume_capture_binary_provenance.py
-    scripts/yume_capture_manifest.py
-    scripts/yume_capture_finalize.py
-    scripts/yume_carrier_workload.py
-    scripts/yume_native_session.py
-    scripts/release_preflight.py
-    scripts/generate_transport_profiles.py
-    scripts/yume_dependencies.py
-    scripts/yume_bench_common.py
-    scripts/yume_bench_resources.py
-    scripts/yume_tls_wire.py
-    tests/fixtures/chrome151-node24/manifest.json
-)
+# The finalizer names the files it will require, so both sides use one list.
+runtime_list=$(python3 "$repo_root/scripts/yume_capture_finalize.py" --print-runtime-files)
+mapfile -t runtime_sources <<<"$runtime_list"
 mkdir -m 0700 -- "$runtime_root"
 for relative in "${runtime_sources[@]}"
 do

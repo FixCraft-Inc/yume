@@ -851,24 +851,26 @@ if(YUME_BUILD_NATIVE_PROVIDERS)
         yume_apply_perf_opts(yume_circuit_runtime)
         yume_assert_exact_link_dependencies(yume_circuit_runtime
             yume_circuit_crypto yume_engine yume_asio_execution_context Boost::system)
-        add_executable(yume_circuit_runtime_test runtime/circuit_runtime_test.cpp)
-        target_link_libraries(yume_circuit_runtime_test PRIVATE yume_circuit_runtime OpenSSL::Crypto)
-        yume_apply_perf_opts(yume_circuit_runtime_test)
-        add_test(NAME yume_circuit_runtime_test COMMAND yume_circuit_runtime_test)
-        set_tests_properties(yume_circuit_runtime_test PROPERTIES
-            TIMEOUT 120 LABELS "foundation;0.3;circuit")
-        add_executable(yume_circuit_routes_test runtime/circuit_routes_test.cpp)
-        target_link_libraries(yume_circuit_routes_test PRIVATE yume_circuit_runtime)
-        yume_apply_perf_opts(yume_circuit_routes_test)
-        add_test(NAME yume_circuit_routes_test COMMAND yume_circuit_routes_test)
-        set_tests_properties(yume_circuit_routes_test PROPERTIES
-            TIMEOUT 30 LABELS "foundation;0.3;circuit")
-        add_executable(yume_plain_http_guard_test runtime/plain_http_guard_test.cpp)
-        target_link_libraries(yume_plain_http_guard_test PRIVATE yume_circuit_runtime)
-        yume_apply_perf_opts(yume_plain_http_guard_test)
-        add_test(NAME yume_plain_http_guard_test COMMAND yume_plain_http_guard_test)
-        set_tests_properties(yume_plain_http_guard_test PROPERTIES
-            TIMEOUT 30 LABELS "foundation;0.3;circuit")
+        if(YUME_BUILD_TESTING)
+            add_executable(yume_circuit_runtime_test runtime/circuit_runtime_test.cpp)
+            target_link_libraries(yume_circuit_runtime_test PRIVATE yume_circuit_runtime OpenSSL::Crypto)
+            yume_apply_perf_opts(yume_circuit_runtime_test)
+            add_test(NAME yume_circuit_runtime_test COMMAND yume_circuit_runtime_test)
+            set_tests_properties(yume_circuit_runtime_test PROPERTIES
+                TIMEOUT 120 LABELS "foundation;0.3;circuit")
+            add_executable(yume_circuit_routes_test runtime/circuit_routes_test.cpp)
+            target_link_libraries(yume_circuit_routes_test PRIVATE yume_circuit_runtime)
+            yume_apply_perf_opts(yume_circuit_routes_test)
+            add_test(NAME yume_circuit_routes_test COMMAND yume_circuit_routes_test)
+            set_tests_properties(yume_circuit_routes_test PROPERTIES
+                TIMEOUT 30 LABELS "foundation;0.3;circuit")
+            add_executable(yume_plain_http_guard_test runtime/plain_http_guard_test.cpp)
+            target_link_libraries(yume_plain_http_guard_test PRIVATE yume_circuit_runtime)
+            yume_apply_perf_opts(yume_plain_http_guard_test)
+            add_test(NAME yume_plain_http_guard_test COMMAND yume_plain_http_guard_test)
+            set_tests_properties(yume_plain_http_guard_test PROPERTIES
+                TIMEOUT 30 LABELS "foundation;0.3;circuit")
+        endif()
 
         add_library(yume_native_runtime STATIC
             runtime/control_socket.cpp runtime/control_socket.hpp

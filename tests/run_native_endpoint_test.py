@@ -15,6 +15,10 @@ import sys
 import tempfile
 
 
+# CTest stops the whole run at 120 s. A sanitizer build needs over 30 s of it.
+TEST_TIMEOUT_SECONDS = 100
+
+
 def max_queued_bytes(root: Path) -> int:
     """The parser's budget bound, kMaxQueuedBytes in the configuration header."""
     source = (root / "src/config/v1/config.hpp").read_text(encoding="utf-8")
@@ -90,7 +94,7 @@ def run(binary: Path, setup_program: Path, openssl: Path,
         if cluster_reload_only:
             prepare_cluster_reload(kit, setup_program, environment)
             result = subprocess.run([str(binary), str(kit), "--cluster-reload-only"],
-                                    env=environment, timeout=35, check=False)
+                                    env=environment, timeout=TEST_TIMEOUT_SECONDS, check=False)
             if result.returncode:
                 raise RuntimeError(
                     f"cluster reload test failed with exit {result.returncode}")
@@ -206,7 +210,7 @@ def run(binary: Path, setup_program: Path, openssl: Path,
         authorization.with_name("authorized-packets.json").write_text(json.dumps(store), encoding="utf-8")
         prepare_cluster_reload(kit, setup_program, environment)
         result = subprocess.run([str(binary), str(kit)], env=environment,
-                                timeout=35, check=False)
+                                timeout=TEST_TIMEOUT_SECONDS, check=False)
         if result.returncode:
             raise RuntimeError(f"native endpoint test failed with exit {result.returncode}")
 

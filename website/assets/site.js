@@ -170,32 +170,17 @@ const loadRelease = async () => {
   setText("release-assets", `${lookup.size} assets`);
   setLinks("#release-link", `https://github.com/${repo}/releases/tag/${data.tag_name}`);
   applyReleaseLinks(lookup);
-  await loadHashFiles(lookup);
+  showHashFiles(lookup);
 };
 
-const parseSha256 = (body) => {
-  const match = String(body || "").match(/\b[a-fA-F0-9]{64}\b/);
-  return match ? match[0].toLowerCase() : "";
-};
-
-const loadHashFiles = async (assetLookup) => {
-  const nodes = Array.from(document.querySelectorAll("[data-hash-file]"));
-  await Promise.all(nodes.map(async (node) => {
+// The release API states each file's digest. The .sha256 sidecars cannot be
+// read here, because GitHub's download host allows no cross-origin request.
+const showHashFiles = (assetLookup) => {
+  document.querySelectorAll("[data-hash-file]").forEach((node) => {
     const asset = assetLookup.get(node.getAttribute("data-hash-file") || "");
-    if (!asset) {
-      showHash(node, "Not in this release");
-      return;
-    }
-    try {
-      const response = await fetch(asset.browser_download_url);
-      if (!response.ok) {
-        throw new Error(`sidecar fetch failed: ${response.status}`);
-      }
-      showHash(node, parseSha256(await response.text()) || "Unreadable sidecar");
-    } catch (_err) {
-      showHash(node, "Unavailable");
-    }
-  }));
+    const digest = String(asset?.digest || "").match(/^sha256:([a-f0-9]{64})$/);
+    showHash(node, digest ? digest[1] : "Unavailable");
+  });
 };
 
 const THEME_KEY = "yume-theme";

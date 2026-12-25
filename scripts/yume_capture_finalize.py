@@ -27,6 +27,7 @@ EXPECTED_RUNTIME_FILES = (
     "tools/cover-node/workload.mjs",
     "tools/cover-node/workload-v1.json",
     "tools/cover-node/capture_chrome.mjs",
+    "tools/cover-node/capture_lifecycle.sh",
     "tools/cover-node/sanitize_netlog.mjs",
     "tools/cover-node/capture_yume151_runs.sh",
     "scripts/yume_capture_binary_provenance.py",
@@ -358,12 +359,18 @@ def finalize_capture(root: Path) -> dict[str, Any]:
 
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
-    result.add_argument("--root", required=True, type=Path)
+    action = result.add_mutually_exclusive_group(required=True)
+    action.add_argument("--root", type=Path)
+    action.add_argument("--print-runtime-files", action="store_true",
+                        help="list the repository files every capture must store")
     return result
 
 
 def main() -> int:
     args = parser().parse_args()
+    if args.print_runtime_files:
+        print("\n".join(EXPECTED_RUNTIME_FILES))
+        return 0
     try:
         finalize_capture(args.root)
     except (FinalizeError, OSError) as exc:

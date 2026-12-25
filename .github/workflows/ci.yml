@@ -216,7 +216,7 @@ jobs:
 
       - name: Configure
         run: |
-          test "$(pkg-config --modversion openssl)" = "3.5.7"
+          test "$(pkg-config --modversion openssl)" = "3.5.10"
           openssl list -signature-algorithms | grep -F 'ML-DSA-87'
           cmake -S . -B build-ci \
             -DCMAKE_BUILD_TYPE=Release \
@@ -312,7 +312,7 @@ jobs:
 
       - name: Configure (libc++)
         run: |
-          test "$(pkg-config --modversion openssl)" = "3.5.7"
+          test "$(pkg-config --modversion openssl)" = "3.5.10"
           openssl list -signature-algorithms | grep -F 'ML-DSA-87'
           # GNU ar can load an older runner-image LLVM plugin and silently
           # omit symbols from Clang 18 bitcode archives. Match all LLVM tools.
@@ -403,7 +403,7 @@ jobs:
 
       - name: Configure (ASan + UBSan)
         run: |
-          test "$(pkg-config --modversion openssl)" = "3.5.7"
+          test "$(pkg-config --modversion openssl)" = "3.5.10"
           openssl list -signature-algorithms | grep -F 'ML-DSA-87'
           # Vendor deps stay ON so the sanitizers cover the real crypto
           # configuration (liboqs ML-KEM, argon2) rather than a reduced one.
@@ -513,9 +513,9 @@ jobs:
       # several threads, so they run under ThreadSanitizer too.
       - name: Configure (ThreadSanitizer)
         run: |
-          test "$(pkg-config --modversion openssl)" = "3.5.7"
+          test "$(pkg-config --modversion openssl)" = "3.5.10"
           case "${OPENSSL_ROOT_DIR}" in
-            */openssl-3.5.7-*-tsan) ;;
+            */openssl-3.5.10-*-tsan) ;;
             *) echo "OpenSSL is not the instrumented build: ${OPENSSL_ROOT_DIR}" >&2; exit 1 ;;
           esac
           cmake -S . -B build-tsan \
@@ -598,7 +598,7 @@ jobs:
 
       - name: Configure (reachability)
         run: |
-          test "$(pkg-config --modversion openssl)" = "3.5.7"
+          test "$(pkg-config --modversion openssl)" = "3.5.10"
           cmake -S . -B build-reach \
             -DCMAKE_BUILD_TYPE=Debug \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \

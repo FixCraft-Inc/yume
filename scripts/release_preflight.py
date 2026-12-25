@@ -243,7 +243,7 @@ def validate_workflow_guards() -> None:
         require(needle in ci_yml, f"ci.yml is missing required guard: {needle}")
     require(openssl["minimum_version"] == "3.5.0",
             "OpenSSL dependency minimum changed without updating release guards")
-    require(openssl.get("source_version") == "3.5.7",
+    require(openssl.get("source_version") == "3.5.10",
             "OpenSSL dependency source version must match the pinned source archive")
     require("find_package(OpenSSL 3.5 REQUIRED)" in cmake,
             "CMake must reject OpenSSL versions without ML-DSA-87")
@@ -263,8 +263,8 @@ def validate_workflow_guards() -> None:
             openssl_series.read_text(encoding="utf-8"),
             "OpenSSL Chrome ClientHello patch is absent from the series")
     for needle in (
-        'YUME_OPENSSL_SOURCE_VERSION="3.5.7"',
-        'YUME_OPENSSL_SOURCE_SHA256="a8c0d28a529ca480f9f36cf5792e2cd21984552a3c8e4aa11a24aa31aeac98e8"',
+        'YUME_OPENSSL_SOURCE_VERSION="3.5.10"',
+        'YUME_OPENSSL_SOURCE_SHA256="809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"',
         "local -a variant_options=(shared)",
         '"${variant_options[@]}" zlib enable-zstd "${brotli_option}" no-tests',
         'install -m 0644 apps/openssl.cnf "${prefix}/ssl/openssl.cnf"',

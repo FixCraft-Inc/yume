@@ -293,7 +293,7 @@ void ClientProfileConfigurator::apply_stealth_profile(tls_fingerprint::BrowserPr
         SSL_CTX_ctrl(ctx, kYumeChromeClientHelloCtrl, 1, nullptr) != 1) {
         throw std::runtime_error(
             "tls_backend openssl-chrome151 requires YUME's pinned, patched "
-            "OpenSSL 3.5.7; stock libssl cannot provide Chrome ClientHello parity");
+            "OpenSSL 3.5.10; stock libssl cannot provide Chrome ClientHello parity");
     }
 
     configure_cipher_suites(profile_info->cipher_suites);

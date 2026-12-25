@@ -434,7 +434,7 @@ fi
     def test_a_failed_openssl_install_fails_and_leaves_no_prefix(self) -> None:
         output, entries = self.openssl({"Configure": self.CONFIGURE,
                                         "apps/openssl.cnf": "# fake\n"})
-        self.assertIn("The OpenSSL 3.5.7 build failed", output)
+        self.assertIn("The OpenSSL 3.5.10 build failed", output)
         self.assertIn("refused", output)
         self.assertEqual(entries, ["downloads", "locks"])
 

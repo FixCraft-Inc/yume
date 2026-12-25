@@ -29,7 +29,7 @@ or feature list.
 
 ## What a client gets
 
-A client reaches the server through SOCKS5, a managed Linux TUN device, or the
+A client reaches the server through SOCKS5, local forwards, a managed Linux TUN device, or the
 [C ABI](ABI.md) for named byte streams, packets and routed TCP/UDP. Each uses
 the same native transport. The server checks each client's identity and
 destination policy before opening a destination. Operators grant services and set

@@ -420,7 +420,11 @@ can retry after the cause is resolved and `yume_endpoint_stop(endpoint, 0)`
 settles `FAILED` through `STOPPING` to `STOPPED`. Start accepts only `CREATED`
 or `STOPPED`; a direct retry from `FAILED` returns `YUME_STATUS_INVALID_STATE`
 without starting work or emitting lifecycle events. A client start
-that outlives its deadline reports `YUME_STATUS_TIMEOUT`. Declared adapters,
+that outlives its deadline reports `YUME_STATUS_TIMEOUT`. A client whose server
+name does not resolve, or whose server refuses the connection, reports
+`YUME_STATUS_NOT_FOUND`. A server that does not answer the TCP connection
+within 10 seconds reports `YUME_STATUS_CLOSED`, or `YUME_STATUS_TIMEOUT` when
+the caller's own deadline is shorter. Declared adapters,
 a `control` socket, a `cluster` or `circuits` section and reverse-proxy
 cover report `YUME_STATUS_UNSUPPORTED` instead of starting without them. Never infer a status from the message.
 

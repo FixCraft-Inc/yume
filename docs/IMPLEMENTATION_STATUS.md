@@ -19,7 +19,7 @@ configuration. The table uses three levels of evidence.
 | TCP circuits through two or three servers of one operator | Implemented, tested with four daemons | [Clusters and circuits](#clusters-and-circuits) |
 | `yume-setup` and `yume-doctor` | Implemented and tested | [Native programs](#native-programs) |
 | C ABI (`libyume`): streams, packets, routed TCP and UDP | Implemented and tested, interface still experimental | [Embedding ABI](#embedding-abi) |
-| Server modules over UNIX sockets | Implemented and tested, installed units not yet run on a qualified host | [Native programs](#native-programs) |
+| Server modules over UNIX sockets | Implemented and tested, the installed units run on Debian 13 | [Native programs](#native-programs) |
 | Desktop GUI | Implemented and tested on Linux, not packaged | [Existing integration coverage](#existing-integration-coverage) |
 | Debian 13 package and systemd units | Implemented, covered by package and service checks | [Native programs](#native-programs) |
 | Release `0.3.0-rc1` | Freeze gates open | [Freeze gates](#freeze-gates) |
@@ -394,8 +394,7 @@ The admitted H2 carrier's receive window is twice the budget, from 8 MiB to
 window before any credit returns.
 These cases do not establish sustained real-carrier fairness or high-RTT
 behavior.
-Automatic rotation remains an open security-preservation gate despite the
-changed build default.
+Acceptance evidence for automatic rotation is a [freeze gate](#freeze-gates).
 Deterministic pacing tests cover accept refusal, unschedulable retries,
 re-entrant completion, stopped listeners and close. Socket tests cover loop
 exclusivity, capacity recovery and a promoted carrier that never authenticates,
@@ -584,8 +583,8 @@ Unit tests cover the socket checks, a module restart with half-close and a
 stream that waits in the socket's queue, a removed socket and allocation
 failures. The endpoint test reaches the echo module through a client forward,
 and the runtime test serves it under the real `yumed` and checks that
-`--validate` refuses a socket open to the group. The installed units have not
-run on a qualified host.
+`--validate` refuses a socket open to the group. The Debian 13 service checks
+run a module stream through the installed units.
 With `YUME_BUILD_BASEFWX_MODULES`, `yume_module_relay` builds the relay v2
 end-to-end channel apart from transport v2: the composite-identity handshake
 with ML-KEM-1024, X25519 and an optional PSK, the sealed record format and the
@@ -703,9 +702,11 @@ Native CTest registration includes the schema-1 setup and doctor negative
 cases, a sweep of one allocation failure across key generation, `init`,
 secret copies and the doctor that checks every released buffer for an
 unwiped secret, project metadata and Linux release-archive checks.
-The Clang fuzz profile instruments the YTP frame/OPEN/capability codecs, AUTH
-TLVs and schema-1 parser, including their source libraries. Numeric overflow
-in JSON is a typed validation failure.
+The Clang fuzz profile covers seven parsers and instruments their source
+libraries: the YTP frame, OPEN and capability codecs, AUTH fields, the schema-1
+configuration, circuit cells, the HTTP/2 admission request, cover-site requests
+and WebSocket frames. Continuous integration runs each one briefly. Numeric
+overflow in JSON is a typed validation failure.
 
 With Linux namespace tests enabled, `YUME_TEST_NATIVE_STRESS=ON` adds a delayed
 carrier workload with an unread destination, competing transfers, ordered

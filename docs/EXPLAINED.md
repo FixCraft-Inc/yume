@@ -12,7 +12,7 @@ reach and sends the replies back over the same connection.
 <details>
 <summary>What each part does</summary>
 
-- **yume**: Collects traffic from applications and sends it to the server inside one long-lived connection that looks like a browser visiting a website. ([`src/runtime/native_client_runtime.cpp`](../src/runtime/native_client_runtime.cpp))
+- **yume**: Collects traffic from applications and sends it to the server inside one long-lived connection that opens the way a browser visit does. ([`src/runtime/native_client_runtime.cpp`](../src/runtime/native_client_runtime.cpp))
 - **Front door**: Serves ordinary HTTP/2 requests from the static site and promotes at most one stream per TLS connection after a fresh admission proof verifies. ([`src/providers/h2_web_front_door.cpp`](../src/providers/h2_web_front_door.cpp), [`src/providers/ytp1_h2_admission.cpp`](../src/providers/ytp1_h2_admission.cpp))
 - **YTP/1 session**: Both identities are proven with Ed25519 and ML-DSA-87, and the session keys mix X25519, ML-KEM-1024, the client's access PSK and the TLS connection. ([`src/engine/session_engine.cpp`](../src/engine/session_engine.cpp), [`src/providers/openssl_security_provider.cpp`](../src/providers/openssl_security_provider.cpp))
 - **Policy check**: Each stream names a service. yumed checks that this client may use it and that every address of the destination is allowed before it opens a socket. ([`src/runtime/native_credentials.cpp`](../src/runtime/native_credentials.cpp), [`src/runtime/native_egress_policy.cpp`](../src/runtime/native_egress_policy.cpp))

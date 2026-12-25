@@ -578,9 +578,11 @@ if(YUME_BUILD_NATIVE_PROVIDERS)
         providers/cover_site.cpp
         providers/cover_site.hpp)
     target_include_directories(yume_cover_site PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-    target_link_libraries(yume_cover_site PUBLIC yume_engine PRIVATE yume_bounded_files)
+    target_link_libraries(yume_cover_site
+        PUBLIC yume_engine PRIVATE yume_bounded_files yume_cover_profile)
     yume_apply_perf_opts(yume_cover_site)
-    yume_assert_exact_link_dependencies(yume_cover_site yume_engine yume_bounded_files)
+    yume_assert_exact_link_dependencies(yume_cover_site
+        yume_engine yume_bounded_files yume_cover_profile)
 
     # Bounded GET/HEAD fetches from a loopback web server, for a cover site
     # that a local backend provides.
@@ -933,7 +935,8 @@ if(YUME_BUILD_NATIVE_PROVIDERS)
         CONTENT "// Generated from config/tuning_presets.json. Do not edit.\n#pragma once\n\nnamespace yume::setup {\n\ninline constexpr char kTuningPresetsJson[] = R\"yume-presets(@YUME_TUNING_PRESETS_JSON@)yume-presets\";\n\n}  // namespace yume::setup\n"
         @ONLY)
     add_library(yume_setup STATIC
-        setup/actions.hpp setup/cluster.cpp setup/doctor.cpp setup/doctor.hpp
+        setup/actions.hpp setup/changes.cpp setup/changes.hpp setup/cluster.cpp
+        setup/doctor.cpp setup/doctor.hpp
         setup/files.cpp setup/files.hpp setup/kit.cpp setup/kit_layout.cpp
         setup/kit_layout.hpp setup/material.cpp setup/material.hpp
         setup/provision.cpp setup/provision.hpp setup/settings.cpp)
@@ -941,11 +944,12 @@ if(YUME_BUILD_NATIVE_PROVIDERS)
         PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
     target_link_libraries(yume_setup
         PUBLIC yume_composite_keys nlohmann_json::nlohmann_json
-        PRIVATE yume_config_v1 yume_cluster_list yume_cover_profile OpenSSL::Crypto)
+        PRIVATE yume_config_v1 yume_cluster_list yume_cover_profile yume_cover_site
+            OpenSSL::Crypto)
     yume_apply_perf_opts(yume_setup)
     yume_assert_exact_link_dependencies(yume_setup
         yume_composite_keys nlohmann_json::nlohmann_json yume_config_v1
-        yume_cluster_list yume_cover_profile OpenSSL::Crypto)
+        yume_cluster_list yume_cover_profile yume_cover_site OpenSSL::Crypto)
     add_executable(yume-setup setup/setup_main.cpp setup/yume_setup_help_text.hpp)
     add_executable(yume-doctor setup/doctor_main.cpp setup/yume_doctor_help_text.hpp)
     foreach(_yume_setup_program IN ITEMS yume-setup yume-doctor)
@@ -1521,7 +1525,8 @@ if(YUME_BUILD_TESTING)
     endforeach()
     if(YUME_BUILD_NATIVE_PROVIDERS)
         add_executable(yume_cover_site_test providers/cover_site_test.cpp)
-        target_link_libraries(yume_cover_site_test PRIVATE yume_cover_site)
+        target_link_libraries(yume_cover_site_test PRIVATE
+            yume_cover_site yume_cover_profile)
         yume_apply_perf_opts(yume_cover_site_test)
         add_test(NAME yume_cover_site_test COMMAND yume_cover_site_test)
         if(UNIX)

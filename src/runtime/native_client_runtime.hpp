@@ -60,6 +60,11 @@ struct NativeClientStatus final {
     engine::SessionTraffic traffic;
 };
 
+// What a valid client configuration still needs before NativeClientRuntime can
+// run it: a numeric first hop when it has packet adapters. create() starts
+// with this check and yume --validate reports it without starting.
+engine::Status check_client_runtime_config(const config::v1::Config& config);
+
 struct NativeClientRuntimeOptions final {
     // Dial, TLS, carrier and AUTH for one attempt.
     std::chrono::milliseconds start_timeout{30'000};

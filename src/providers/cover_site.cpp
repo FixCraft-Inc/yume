@@ -7,10 +7,19 @@
 #include "providers/cover_site.hpp"
 
 #include <algorithm>
+#include <cerrno>
+#include <memory>
 #include <new>
 #include <optional>
+#include <string>
+
+#include <dirent.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "fs/bounded_file.hpp"
+#include "stealth/cover_profile.hpp"
 
 namespace yume::providers {
 namespace {
@@ -134,6 +143,35 @@ std::string_view content_type(const std::filesystem::path& file) {
     return "application/octet-stream";
 }
 
+struct DirectoryCloser final {
+    void operator()(DIR* directory) const noexcept {
+        static_cast<void>(::closedir(directory));
+    }
+};
+using Directory = std::unique_ptr<DIR, DirectoryCloser>;
+
+// The directory name below parent, never through a link, or null.
+Directory open_directory(int parent, const char* name) noexcept {
+    const int descriptor =
+        ::openat(parent, name,
+                 O_RDONLY | O_NONBLOCK | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (descriptor < 0) return nullptr;
+    Directory directory(::fdopendir(descriptor));
+    if (!directory) static_cast<void>(::close(descriptor));
+    return directory;
+}
+
+engine::Status unreadable_directory() {
+    return engine::Status::diagnostic(engine::StatusCode::InvalidArgument,
+                                      "a cover site directory cannot be read");
+}
+
+// One directory of the walk and its path below the site's root.
+struct DirectoryLevel final {
+    Directory directory;
+    std::filesystem::path path;
+};
+
 }  // namespace
 
 engine::Result<std::shared_ptr<const CoverSite>> CoverSite::load_directory(
@@ -141,43 +179,78 @@ engine::Result<std::shared_ptr<const CoverSite>> CoverSite::load_directory(
     using engine::Status;
     using engine::StatusCode;
     using SiteResult = engine::Result<std::shared_ptr<const CoverSite>>;
-    namespace fs = std::filesystem;
     try {
         // FileRoot validates every root component before enumeration as well
         // as when reading the selected files. Concurrent mutation may fail or
         // change the snapshot; it cannot authorize a symlink content read.
-        if (!valid_limits(limits) || !runtime::FileRoot::open(root))
+        const auto pinned = runtime::FileRoot::open(root);
+        if (!valid_limits(limits) || !pinned)
             return SiteResult(Status(StatusCode::InvalidArgument, "cover site root or limits are invalid"));
         std::vector<CoverFile> routes;
         std::size_t entries = 0U;
         std::size_t path_bytes = 0U;
-        for (fs::recursive_directory_iterator it(root), end; it != end; ++it) {
-            if (++entries > limits.max_routes || it.depth() >= 16)
-                return SiteResult(Status(StatusCode::ResourceExhausted, "cover directory enumeration limit exceeded"));
-            const auto relative = it->path().lexically_relative(root);
-            const auto filename = relative.filename().string();
-            const auto status = it->symlink_status();
-            if (filename.empty() || filename.front() == '.' ||
-                (!fs::is_directory(status) && !fs::is_regular_file(status)))
-                return SiteResult(Status(StatusCode::InvalidArgument, "cover tree contains a hidden or nonregular entry"));
+        // The standard directory iterators end the process when an allocation
+        // fails inside them, so the walk reads the pinned directories itself.
+        std::vector<DirectoryLevel> levels;
+        levels.push_back(
+            {open_directory(pinned->native_descriptor(), "."), {}});
+        while (!levels.empty()) {
+            DIR* const directory = levels.back().directory.get();
+            if (directory == nullptr) return SiteResult(unreadable_directory());
+            errno = 0;
+            const dirent* const entry = ::readdir(directory);
+            if (entry == nullptr) {
+                if (errno != 0) return SiteResult(unreadable_directory());
+                levels.pop_back();
+                continue;
+            }
+            const std::string filename = entry->d_name;
+            if (filename == "." || filename == "..") continue;
+            if (++entries > limits.max_routes)
+                return SiteResult(Status(StatusCode::ResourceExhausted,
+                                         "cover site has more than " +
+                                             std::to_string(limits.max_routes) +
+                                             " files and directories"));
+            const auto relative = levels.back().path / filename;
             const auto path = "/" + relative.generic_string();
+            if (levels.size() > kMaxCoverDirectoryLevels)
+                return SiteResult(Status(
+                    StatusCode::ResourceExhausted,
+                    "cover site directories are nested too deeply at " + path));
+            struct stat status{};
+            if (::fstatat(::dirfd(directory), filename.c_str(), &status,
+                          AT_SYMLINK_NOFOLLOW) != 0)
+                return SiteResult(unreadable_directory());
+            if (filename.front() == '.' ||
+                (!S_ISDIR(status.st_mode) && !S_ISREG(status.st_mode)))
+                return SiteResult(Status(
+                    StatusCode::InvalidArgument,
+                    "cover site contains a hidden, linked or special entry: " +
+                        path));
             if (path.size() > limits.max_path_bytes ||
                 path.size() > limits.max_total_bytes - path_bytes)
                 return SiteResult(Status(StatusCode::ResourceExhausted, "cover directory path limit exceeded"));
             path_bytes += path.size();
-            if (fs::is_directory(status)) continue;
+            if (S_ISDIR(status.st_mode)) {
+                levels.push_back(
+                    {open_directory(::dirfd(directory), filename.c_str()),
+                     relative});
+                continue;
+            }
             routes.push_back({path, relative, std::string(content_type(relative))});
             if (filename == "index.html")
                 routes.push_back({path.substr(0U, path.size() - filename.size()), relative,
                                   "text/html; charset=utf-8"});
             if (routes.size() > limits.max_routes)
-                return SiteResult(Status(StatusCode::ResourceExhausted, "cover site route limit exceeded"));
+                return SiteResult(
+                    Status(StatusCode::ResourceExhausted,
+                           "cover site has more than " +
+                               std::to_string(limits.max_routes) +
+                               " routes, counting each index.html twice"));
         }
         return load(root, routes, "404.html", limits);
     } catch (const std::bad_alloc&) {
         return SiteResult(Status(StatusCode::ResourceExhausted));
-    } catch (const fs::filesystem_error&) {
-        return SiteResult(Status(StatusCode::InvalidArgument));
     } catch (...) {
         return SiteResult(Status(StatusCode::Internal));
     }
@@ -256,7 +329,9 @@ engine::Result<std::shared_ptr<const CoverSite>> CoverSite::load(
             if (!files->read_text(file, std::min(limits.max_file_bytes, remaining),
                                   &output.body)) {
                 return Status(StatusCode::InvalidArgument,
-                              "cover site file is unavailable or exceeds its bound");
+                              "cover site file is unreadable or exceeds its "
+                              "size limit: /" +
+                                  file.generic_string());
             }
             auto length = std::to_string(output.body.size());
             const std::size_t header_bytes = fixed_bytes + length.size();
@@ -305,6 +380,31 @@ CoverResponse CoverSite::respond(std::string_view method,
     std::copy(representation->headers.begin(), representation->headers.end(),
               response.headers.begin());
     return response;
+}
+
+engine::Result<std::shared_ptr<const CoverSite>> load_profile_cover(
+    const std::filesystem::path& root,
+    const cover_profile::Profile& profile) noexcept {
+    using engine::Status;
+    using engine::StatusCode;
+    using SiteResult = engine::Result<std::shared_ptr<const CoverSite>>;
+    auto site = CoverSite::load_directory(root);
+    if (!site.ok()) return site;
+    try {
+        for (const auto& asset : profile.assets) {
+            if (site.value()->respond("GET", asset.path).status_code != 200) {
+                return SiteResult(Status(
+                    StatusCode::InvalidArgument,
+                    "cover site lacks an asset the browser profile requests: " +
+                        std::string(asset.path)));
+            }
+        }
+    } catch (const std::bad_alloc&) {
+        return SiteResult(Status(StatusCode::ResourceExhausted));
+    } catch (...) {
+        return SiteResult(Status(StatusCode::Internal));
+    }
+    return site;
 }
 
 }  // namespace yume::providers

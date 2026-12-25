@@ -336,6 +336,23 @@ requires operator review before another attempt.
 
 ## Public endpoints
 
+A kit's certificate comes from a one-off CA named after the host, which no
+browser trusts. Give a public endpoint a certificate its visitors trust:
+
+1. Put the certificate and its chain in the server's
+   `credentials/server-tls.pem` and the private key, as one unencrypted
+   `PRIVATE KEY` block, in `credentials/server-tls.key.pem`.
+2. Put the root certificate that anchors the chain in
+   `credentials/server-trust.pem` beside them, which `yume-doctor` and
+   `cluster-add` read, and in every client's `credentials/server-trust.pem`.
+3. For a cluster node, run `cluster-remove` and `cluster-add` again, because
+   the signed list carries the node's trust, then sign and deploy the list.
+4. Run `yume-doctor`, then restart `yumed`.
+
+Earlier kits name their CA `YUME 0.3 Local Setup CA`, and
+anyone who connects can read that name. `yume-doctor` reports such a
+certificate. Replace it, or provision a new kit.
+
 Do not advertise a public endpoint until its users can detect replacement or
 downgrade. Publish at least the hostname and port, the daemon release, the TLS
 certificate identity, the server's composite identity fingerprint, and the
@@ -349,11 +366,13 @@ Cloudflare Spectrum.
 
 ## Troubleshooting
 
-`--validate` checks configuration, credentials, destination policy with its
-egress lists, module sockets, and that the cluster or circuits state directory
-is writable, without opening a network connection. `yume-doctor` also checks the cover site and TLS
-material. Both programs exit with `0` after a requested stop, `1` for a runtime
-failure, and `2` for a usage or configuration error.
+`--validate` checks configuration, credentials, the cover site, that every
+service has an adapter, destination policy with its egress lists, module
+sockets, and that the cluster or circuits state directory is writable, without
+opening a network connection. `yume-doctor` checks each credential file on its
+own and reports several findings at once, among them a TLS certificate that
+has expired or names YUME. `yume` and `yumed` exit with `0` after a requested
+stop, `1` for a runtime failure, and `2` for a usage or configuration error.
 
 If a client cannot connect:
 

@@ -19,6 +19,20 @@ The patch file now carries context lines and must match them exactly. Without
 them, `patch` placed two changes at the wrong lines of 3.5.10 and still
 reported success.
 
+`yume-doctor` reads keys, applies file sizes and loads the cover site with
+`yumed`'s own code, so it no longer accepts a kit that `yumed` refuses, such as
+one with an `EC PRIVATE KEY` block or a hidden file in the cover site.
+`yumed --validate` also refuses a cover site that cannot load and a service
+without an adapter, and `yume --validate` refuses packet adapters without a
+numeric server address. `cluster-add` checks the configuration it writes
+before it changes any file, and `remove-client` returns exit status 3 when the
+client is removed but the change is incomplete.
+
+A new kit's certificate comes from a CA named after the host. Earlier kits named
+it `YUME 0.3 Local Setup CA`, which every visitor could read. `yume-doctor`
+reports such a certificate, and [Operations](../OPERATIONS.md#public-endpoints)
+describes replacing it.
+
 Client configuration, cluster lists and `yume-setup` refuse IPv6 literal
 server hosts before connecting or provisioning. Use a DNS host with
 `endpoint.connect_address` or a cluster node's `address` to dial IPv6.

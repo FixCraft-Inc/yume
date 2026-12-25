@@ -831,6 +831,12 @@ bool IsIpAddressLiteral(std::string_view value);
 bool IsIpv4Literal(std::string_view value) noexcept;
 bool IsIpv6Literal(std::string_view value) noexcept;
 
+// Why value is no file reference, or null when it is one: a path of at most
+// kMaxFileReferenceBytes without control characters, surrounding whitespace,
+// home expansion, a URI scheme, a ".." component or inline key material.
+// Every reader of a reference applies this rule, the identity stores' too.
+const char* FileReferenceProblem(std::string_view value) noexcept;
+
 // Bounds input and nesting, applies the run settings and delegates to Parse.
 // No path is opened and no credential material is read by either entry
 // point.

@@ -87,6 +87,12 @@ inline constexpr std::size_t kNativeDefaultMaxEventLoops = 16U;
 // packet adapter. One for a client.
 std::size_t native_event_loops(const config::v1::Config& config) noexcept;
 
+// What a valid server configuration still needs before NativeServerRuntime
+// can serve it: an adapter behind every service, and managed routes that keep
+// the listeners reachable. create() starts with this check and yumed
+// --validate reports it without starting.
+engine::Status check_server_runtime_config(const config::v1::Config& config);
+
 struct NativeServerRuntimeOptions final {
     // The SystemResolver helper for destination names of direct adapters.
     // Empty refuses those names, while numeric destinations still work.

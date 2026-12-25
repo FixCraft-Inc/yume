@@ -34,13 +34,16 @@ fails.
 The doctor checks that composite identities hold Ed25519 followed by
 ML-DSA-87 and match their public halves, that the ML-KEM key matches its
 public key, that the TLS certificate is current, matches its P-256,
-P-384, P-521 or RSA key and chains to
+P-384, P-521 or RSA key, chains to
 .B server-trust.pem
-as a server certificate, that every PSK holds 32 bytes, is not all zero
-and is used once, that the authorized-keys and admin-keys stores are
-well formed with matching fingerprints and no identity in both, and that
-a server's cover site holds complete pages and the assets its browser
-profile loads.
+as a server certificate and does not name YUME to visitors, that every
+PSK holds 32 bytes, is not all zero and is used once, that the
+authorized-keys and admin-keys stores are well formed with matching
+fingerprints and no identity in both, and that a server's cover site
+holds complete pages and loads as
+.B yumed
+loads it, with the assets its browser profile requests and nothing
+hidden, linked or over a limit.
 .PP
 It prints no private material.
 It does not check file ownership, a cluster list's signature or egress

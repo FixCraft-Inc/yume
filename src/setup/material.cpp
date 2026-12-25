@@ -32,7 +32,6 @@ constexpr const char* kProperties = crypto::kOpenSslPropertyQuery.data();
 // The outer TLS certificates follow the browser profile, which offers ECDSA
 // on P-256. The composite YTP/1 identities are separate keys.
 constexpr const char* kTlsCurve = "prime256v1";
-constexpr const char* kCaName = "YUME 0.3 Local Setup CA";
 constexpr long kCaDays = 3650;
 constexpr long kLeafDays = 825;
 
@@ -192,6 +191,16 @@ bool is_ip_literal(std::string_view host) {
            host.find_first_not_of("0123456789.") == std::string_view::npos;
 }
 
+// Every visitor can read a certificate's issuer, so the one-off CA is named
+// after the host and never after YUME. X.520 bounds a common name at 64
+// characters.
+std::string ca_name(std::string_view host) {
+    constexpr std::string_view kSuffix = " CA";
+    constexpr std::size_t kMaxCommonName = 64U;
+    return std::string(host.substr(0, kMaxCommonName - kSuffix.size())) +
+           std::string(kSuffix);
+}
+
 }  // namespace
 
 void X509Deleter::operator()(X509* certificate) const noexcept {
@@ -253,7 +262,7 @@ KemKeys Material::mlkem() const {
 
 TlsMaterial Material::tls(std::string_view host) const {
     const auto ca_key = generate(keys_, "EC", kTlsCurve);
-    auto ca = new_certificate(keys_, kCaName, ca_key.get(), kCaDays, 159);
+    auto ca = new_certificate(keys_, ca_name(host), ca_key.get(), kCaDays, 159);
     X509_set_issuer_name(ca.get(), X509_get_subject_name(ca.get()));
     add_extension(ca.get(), ca.get(), NID_basic_constraints,
                   "critical,CA:TRUE,pathlen:0");
@@ -286,7 +295,7 @@ TlsMaterial Material::tls(std::string_view host) const {
     // The checks yume-doctor makes of a server's TLS files.
     std::vector<X509Ptr> trust;
     trust.push_back(std::move(ca));
-    require(verify_server_certificate(keys_, leaf.get(), trust) &&
+    require(verify_server_certificate(keys_, {&leaf, 1U}, trust) &&
                 certificate_names(leaf.get(), host),
             "a generated TLS certificate does not verify");
     const auto staged = private_pem(keys_, leaf_key.get());
@@ -332,8 +341,18 @@ bool certificate_names(X509* certificate, std::string_view host) {
 }
 
 bool verify_server_certificate(const keys::KeyContext& context,
-                               X509* certificate,
+                               std::span<const X509Ptr> chain,
                                std::span<const X509Ptr> trust) {
+    if (chain.empty()) return false;
+    const auto free_stack = [](STACK_OF(X509) * stack) { sk_X509_free(stack); };
+    // Holds the intermediates without owning them.
+    const std::unique_ptr<STACK_OF(X509), decltype(free_stack)> intermediates(
+        sk_X509_new_null(), free_stack);
+    if (intermediates == nullptr) return false;
+    for (const auto& certificate : chain.subspan(1)) {
+        if (sk_X509_push(intermediates.get(), certificate.get()) <= 0)
+            return false;
+    }
     StorePtr store(X509_STORE_new(), X509_STORE_free);
     StoreContextPtr verify(
         X509_STORE_CTX_new_ex(context.context(), kProperties),
@@ -342,8 +361,8 @@ bool verify_server_certificate(const keys::KeyContext& context,
     for (const auto& anchor : trust) {
         if (X509_STORE_add_cert(store.get(), anchor.get()) != 1) return false;
     }
-    if (X509_STORE_CTX_init(verify.get(), store.get(), certificate, nullptr) !=
-            1 ||
+    if (X509_STORE_CTX_init(verify.get(), store.get(), chain.front().get(),
+                            intermediates.get()) != 1 ||
         X509_STORE_CTX_set_purpose(verify.get(), X509_PURPOSE_SSL_SERVER) !=
             1) {
         return false;

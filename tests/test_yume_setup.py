@@ -719,6 +719,39 @@ class YumeSetupTests(unittest.TestCase):
             self.assertEqual(json.loads(path.read_text()), expected)
             self.assertEqual(list(Path(temporary).glob(".yume-setup-staging-*")), [])
 
+    def test_remove_client_reports_partial_commit_after_store_fsync_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            kit = base / "kit"
+            for arguments in (
+                ("init", "--host", "setup.example.test", "--output", str(kit),
+                 "--client-name", "phone"),
+                ("add-client", "--server", str(kit / "server"), "--host",
+                 "setup.example.test", "--output", str(base / "tablet"),
+                 "--client-name", "tablet"),
+            ):
+                created = self.run_tool(*arguments)
+                self.assertEqual(created.returncode, 0, created.stderr)
+            result = self.run_with_directory_fsync_failure(
+                "authorized-keys.json", "remove-client", "--server", str(kit / "server"),
+                "--client-name", "tablet",
+            )
+            self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+            self.assertIn("durability was not confirmed", result.stderr)
+            store = json.loads(
+                (kit / "server/credentials/authorized-keys.json").read_text())
+            self.assertEqual([entry["name"] for entry in store["keys"]], ["phone"])
+
+    def test_generated_certificates_never_name_yume(self) -> None:
+        for name in ("server-tls.pem", "server-trust.pem"):
+            text = subprocess.run(
+                ["openssl", "x509", "-noout", "-subject", "-issuer", "-in",
+                 str(self.kit / "server/credentials" / name)],
+                text=True, capture_output=True, check=True, timeout=10,
+            ).stdout
+            self.assertIn("setup.example.test CA", text)
+            self.assertNotIn("yume", text.lower())
+
     def test_add_client_keeps_published_files_after_store_fsync_failure(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
@@ -1282,6 +1315,19 @@ class ClusterSetupTests(unittest.TestCase):
                 for name in ("state", "state.new"):
                     self.assertFalse(os.path.lexists(server / "nested" / name))
                 self.assertEqual(outside.read_text(encoding="utf-8"), "keep")
+
+    def test_cluster_add_refuses_a_configuration_yumed_would_refuse(self) -> None:
+        path = self.servers["south"] / "yumed.json"
+        config = json.loads(path.read_text(encoding="utf-8"))
+        config["endpoint"]["event_loops"] = 2
+        path.write_text(json.dumps(config), encoding="utf-8")
+        before = path.read_bytes()
+        result = self.add("south", code=1)
+        self.assertIn("/endpoint/event_loops must be 1 with a cluster section", result.stderr)
+        self.assertEqual(path.read_bytes(), before)
+        self.assertFalse((self.servers["south"] / "credentials/cluster").exists())
+        state = json.loads((self.operator / "cluster.json").read_text(encoding="utf-8"))
+        self.assertEqual(state["nodes"], [])
 
     def test_cluster_add_keeps_partial_publish_after_fsync_failure(self) -> None:
         self.add("north")

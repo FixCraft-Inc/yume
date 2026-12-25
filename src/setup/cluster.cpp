@@ -32,6 +32,7 @@
 #include "providers/ytp1_crypto.hpp"
 #include "runtime/cluster_list.hpp"
 #include "setup/actions.hpp"
+#include "setup/changes.hpp"
 #include "setup/files.hpp"
 #include "setup/material.hpp"
 #include "setup/provision.hpp"
@@ -108,18 +109,7 @@ Node load_node(const keys::KeyContext& context, const fs::path& server_path) {
     node.server = *resolved;
     node.config_path = node.server / "yumed.json";
     node.config = read_server_config(node.server, node.server.string());
-    const Json* port = nullptr;
-    if (node.config.contains("endpoint") &&
-        node.config.at("endpoint").is_object() &&
-        node.config.at("endpoint").contains("port")) {
-        port = &node.config.at("endpoint").at("port");
-    }
-    if (port == nullptr || !port->is_number_integer() || *port < 1 ||
-        *port > 65535) {
-        throw SetupError(node.config_path.string() +
-                         " has no valid endpoint.port");
-    }
-    node.port = port->get<std::int64_t>();
+    node.port = server_port(node.config, node.config_path);
     node.admission = config_reference(node.server, node.config, "credentials",
                                       "admission_key");
     node.credentials = node.admission.parent_path();
@@ -138,126 +128,6 @@ Node load_node(const keys::KeyContext& context, const fs::path& server_path) {
     node.owner = owner_of(node.config_path);
     return node;
 }
-
-// Files a cluster command creates and stores it replaces. New files are
-// created exclusively and replacements are staged beside their targets, so
-// nothing a node reads changes until commit(). Until then, rollback()
-// removes everything created. Once a replacement is renamed, the published
-// record may reference the created files, so a later flush failure preserves
-// those files, and a later rename or flush failure reports a partial commit.
-class Changes final {
-public:
-    Changes() = default;
-    Changes(const Changes&) = delete;
-    Changes& operator=(const Changes&) = delete;
-    ~Changes() { rollback(); }
-
-    void directory(const fs::path& path, const Owner& owner) {
-        if (directory_at(path)) return;
-        directory(path.parent_path(), owner);
-        make_private_directory(path);
-        record(path, owner, true);
-    }
-
-    void create(const fs::path& path, std::span<const std::uint8_t> contents,
-                const Owner& owner) {
-        directory(path.parent_path(), owner);
-        write_new_file(path, contents);
-        record(path, owner);
-    }
-
-    void copy(const fs::path& source, const fs::path& path,
-              const Owner& owner) {
-        directory(path.parent_path(), owner);
-        copy_private_file(source, path);
-        record(path, owner);
-    }
-
-    void replace(const fs::path& path, std::string_view contents,
-                 const Owner& owner) {
-        directory(path.parent_path(), owner);
-        auto temporary = replacement_path(path);
-        write_new_file(temporary, as_bytes(contents));
-        try {
-            replacements_.emplace_back(temporary, path);
-        } catch (...) {
-            remove_file(temporary);
-            throw;
-        }
-        owners_.emplace_back(std::move(temporary), owner);
-    }
-
-    void commit() {
-        if (running_as_root()) {
-            for (const auto& [path, owner] : owners_) give_to(path, owner);
-        }
-        for (const auto& path : created_) fsync_directory(path.parent_path());
-        for (const auto& [temporary, path] : replacements_) {
-            try {
-                rename_replace(temporary, path);
-            } catch (const SetupError& error) {
-                // Earlier replacements may already reference created files.
-                if (!published_) throw;
-                throw PartialCommitError(
-                    "cluster changes were partly published: " +
-                    std::string(error.what()));
-            }
-            published_ = true;
-            try {
-                fsync_directory(path.parent_path());
-            } catch (const SetupError& error) {
-                throw PartialCommitError(
-                    "cluster changes were published, but directory "
-                    "durability was not confirmed: " +
-                    std::string(error.what()));
-            }
-        }
-        replacements_.clear();
-        created_.clear();
-        owners_.clear();
-    }
-
-    void rollback() noexcept {
-        for (const auto& [temporary, path] : replacements_)
-            remove_file(temporary);
-        if (!published_) {
-            for (auto it = created_.rbegin(); it != created_.rend(); ++it) {
-                std::error_code ignored;
-                if (directory_at(*it) && !fs::is_symlink(*it, ignored)) {
-                    static_cast<void>(::rmdir(it->c_str()));
-                } else {
-                    remove_file(*it);
-                }
-            }
-        }
-        replacements_.clear();
-        created_.clear();
-        owners_.clear();
-        published_ = false;
-    }
-
-private:
-    void record(const fs::path& path, const Owner& owner,
-                bool directory = false) {
-        // Until the path is retained, rollback() cannot see the new object.
-        try {
-            created_.push_back(path);
-        } catch (...) {
-            if (directory) {
-                static_cast<void>(::rmdir(path.c_str()));
-            } else {
-                remove_file(path);
-            }
-            throw;
-        }
-        owners_.emplace_back(path, owner);
-    }
-
-    std::vector<fs::path> created_;
-    std::vector<std::pair<fs::path, fs::path>> replacements_;
-    std::vector<std::pair<fs::path, Owner>> owners_;
-    bool published_{false};
-};
 
 struct ClusterRecord final {
     fs::path root;
@@ -536,6 +406,9 @@ fs::path cluster_add(const ClusterAddOptions& options) {
     }
     std::optional<std::string> exit;
     if (options.exit) exit = exit_service(node);
+    Json config = node.config;
+    config["cluster"] = cluster_section(exit);
+    const auto config_text = server_config_text(config, node.config_path);
     std::vector<Node> existing;
     for (const auto& other : records) {
         existing.push_back(
@@ -588,9 +461,7 @@ fs::path cluster_add(const ClusterAddOptions& options) {
                     node.owner);
     changes.copy(record.root / "operator-composite.pub.pem",
                  node.cluster / "operator.pub.pem", node.owner);
-    Json config = node.config;
-    config["cluster"] = cluster_section(exit);
-    changes.replace(node.config_path, json_text(config), node.owner);
+    changes.replace(node.config_path, config_text, node.owner);
     Json entry{
         {"name", name}, {"server", node.server.string()}, {"host", host}};
     if (address) entry["address"] = *address;

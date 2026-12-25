@@ -453,13 +453,27 @@ int validate(NativeCliRole role, const config::v1::Config& config,
             return exit_for(state);
         }
     }
+    // What start would refuse after the schema and credentials pass, checked
+    // by the same functions, so a service manager's validation step reports it.
+    const auto runnable = role == NativeCliRole::Server
+                              ? check_server_runtime_config(config)
+                              : check_client_runtime_config(config);
+    if (!runnable.ok()) {
+        say(role, describe("configuration cannot run", runnable));
+        return exit_for(runnable);
+    }
+    if (role == NativeCliRole::Server) {
+        const auto cover = load_native_cover(config, base);
+        if (!cover.ok()) {
+            say(role, describe("cover site is invalid", cover.status()));
+            return exit_for(cover.status());
+        }
+    }
     const auto egress = NativeEgressPolicy::create(config.adapters(), base);
     if (!egress.ok()) {
         say(role, describe("destinations are invalid", egress.status()));
         return exit_for(egress.status());
     }
-    // The same check the daemon makes at start, so a service manager's
-    // validation step reports a module socket the daemon would refuse.
     for (const auto& adapter : config.adapters()) {
         const auto* module = std::get_if<config::v1::ModuleAdapter>(&adapter);
         if (!module) continue;

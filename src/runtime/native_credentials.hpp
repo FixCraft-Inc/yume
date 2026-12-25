@@ -37,6 +37,12 @@ struct CompositePrivate;
 
 namespace yume::runtime {
 
+// The largest credential files the loader reads, a PEM file and a JSON store,
+// and the most entries of an admin store. yume-doctor applies the same bounds.
+inline constexpr std::size_t kMaxPemBytes = std::size_t{256} * 1024U;
+inline constexpr std::size_t kMaxStoreBytes = std::size_t{1024} * 1024U;
+inline constexpr std::size_t kMaxAdminIdentities = 4096U;
+
 // An admission secret has a single owner. Moves wipe the source; assignment
 // wipes replaced storage. Clearing is best effort, not locked-memory storage.
 class NativeAdmissionKey final {

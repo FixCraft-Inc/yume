@@ -74,8 +74,9 @@ Send the code by another channel than the file. The sealed file has no
 readable header and holds the client's private key, access PSK and admission
 key, so treat it like the directory.
 
-The local kit uses a development CA and sample cover content. For a public
-endpoint, choose the cover content and a certificate trusted by its visitors.
+The local kit uses a one-off CA named after the host and sample cover content.
+For a public endpoint, choose the cover content and
+[a certificate its visitors trust](OPERATIONS.md#public-endpoints).
 Use a DNS name for `endpoint.host`. A fixed dial address belongs in the client's
 `endpoint.connect_address`; hostname and admission checks still use `host`.
 

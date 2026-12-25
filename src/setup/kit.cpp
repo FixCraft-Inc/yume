@@ -17,6 +17,7 @@
 
 #include "common/version.hpp"
 #include "setup/actions.hpp"
+#include "setup/changes.hpp"
 #include "setup/files.hpp"
 #include "setup/kit_layout.hpp"
 #include "setup/material.hpp"
@@ -260,15 +261,7 @@ fs::path add_client(const AddClientOptions& options) {
     if (!resolved) throw SetupError("server directory does not exist");
     const fs::path& server = *resolved;
     const auto config = read_server_config(server, "server directory");
-    const Json* port = nullptr;
-    if (config.contains("endpoint") && config.at("endpoint").is_object() &&
-        config.at("endpoint").contains("port")) {
-        port = &config.at("endpoint").at("port");
-    }
-    if (port == nullptr || !port->is_number_integer() || *port < 1 ||
-        *port > 65535) {
-        throw SetupError("server configuration has no valid endpoint.port");
-    }
+    const auto port = server_port(config, server / "yumed.json");
     if (!declares_standard_services(config)) {
         throw SetupError(
             "server configuration does not declare the standard tcp and udp "
@@ -313,23 +306,13 @@ fs::path add_client(const AddClientOptions& options) {
     Staging staging(parent);
     const Material material;
 
-    // Both paths exist before the writes. Recording exclusive creation must
-    // not allocate, and a failed O_EXCL open must never arm cleanup.
-    bool public_created = false;
-    bool psk_created = false;
-    bool new_directory = false;
-    std::optional<fs::path> replacement;
-    bool published = false;
-    // Once the authorization store is renamed into place, it can reference
-    // the files and kit we just published. Cleanup must not remove those
-    // committed objects when the final directory flush reports an error.
-    bool store_committed = false;
+    Changes changes;
+    bool kit_published = false;
     try {
         const fs::path client = staging.path() / "client";
         make_private_directory(client);
-        const auto bundle =
-            write_client_bundle(material, client, server_credentials, host,
-                                port->get<std::int64_t>(), tuning);
+        const auto bundle = write_client_bundle(
+            material, client, server_credentials, host, port, tuning);
         if (options.circuits) add_client_circuits(client, server, config);
         if (std::any_of(keys.begin(), keys.end(), [&](const Json& entry) {
                 return entry.is_object() && entry.contains("identity") &&
@@ -347,51 +330,24 @@ fs::path add_client(const AddClientOptions& options) {
         // Files added to the server tree keep the store's owner, so a root
         // operator does not lock the daemon's account out of its own store.
         const Owner owner = owner_of(store_path);
-        if (!directory_at(authorized)) {
-            make_private_directory(authorized);
-            new_directory = true;
-        }
-        write_text(authorized_public, bundle.public_pem);
-        public_created = true;
-        write_new_file(authorized_psk, bundle.access_psk.bytes());
-        psk_created = true;
+        changes.create(authorized_public, as_bytes(bundle.public_pem), owner);
+        changes.create(authorized_psk, bundle.access_psk.bytes(), owner);
         Json updated = store;
         updated["keys"].push_back(authorized_entry(
             client_name, bundle.fingerprint, options.max_sessions,
             options.weight, options.circuits));
-        replacement = replacement_path(store_path);
-        write_json(*replacement, updated);
-        if (running_as_root()) {
-            give_to(authorized_public, owner);
-            give_to(authorized_psk, owner);
-            give_to(*replacement, owner);
-            if (new_directory) give_to(authorized, owner);
-        }
-        fsync_directory(authorized);
+        changes.replace(store_path, json_text(updated), owner);
 
+        // The kit is in place before the store names its identity.
         fsync_tree(client);
         staging.publish(client, output);
-        published = true;
+        kit_published = true;
         fsync_directory(parent);
-        rename_replace(*replacement, store_path);
-        replacement.reset();
-        store_committed = true;
-        try {
-            fsync_directory(store_directory);
-        } catch (const SetupError& error) {
-            throw PartialCommitError(
-                "client authorization was published, but directory "
-                "durability was not confirmed: " +
-                std::string(error.what()));
-        }
+        changes.commit();
         return output;
     } catch (...) {
-        if (store_committed) throw;
-        if (replacement) remove_file(*replacement);
-        if (psk_created) remove_file(authorized_psk);
-        if (public_created) remove_file(authorized_public);
-        if (new_directory) static_cast<void>(::rmdir(authorized.c_str()));
-        if (published) remove_tree(output);
+        // Once the store names the new identity, its kit must stay.
+        if (kit_published && !changes.published()) remove_tree(output);
         throw;
     }
 }
@@ -441,23 +397,25 @@ fs::path remove_client(const fs::path& server_path, const std::string& name) {
     }
     Json updated = store;
     updated["keys"].erase(static_cast<std::size_t>(match - keys.begin()));
-    const Owner owner = owner_of(store_path);
-    const auto replacement = replacement_path(store_path);
-    try {
-        write_json(replacement, updated);
-        if (running_as_root()) give_to(replacement, owner);
-        rename_replace(replacement, store_path);
-    } catch (...) {
-        remove_file(replacement);
-        throw;
-    }
-    fsync_directory(*store_directory);
+    Changes changes;
+    changes.replace(store_path, json_text(updated), owner_of(store_path));
+    changes.commit();
+    // The store no longer names the client, so a file left behind is an
+    // incomplete change and not a failed one.
     for (const auto& path : owned) {
         if (::unlink(path.c_str()) != 0 && errno != ENOENT) {
-            throw SetupError("cannot remove " + path.string() + ": " +
-                             std::strerror(errno));
+            throw PartialCommitError("the client was removed, but its file " +
+                                     path.string() +
+                                     " was not: " + std::strerror(errno));
         }
-        fsync_directory(path.parent_path());
+        try {
+            fsync_directory(path.parent_path());
+        } catch (const SetupError& error) {
+            throw PartialCommitError(
+                "the client was removed, but directory durability was not "
+                "confirmed: " +
+                std::string(error.what()));
+        }
     }
     return store_path;
 }

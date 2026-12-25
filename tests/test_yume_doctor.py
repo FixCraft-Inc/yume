@@ -932,6 +932,82 @@ class YumeDoctorTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 1)
                     self.assertIn(f"/credentials/tls_certificate: {family}", result.stderr)
 
+    def test_tls_key_format_and_size_follow_the_daemon(self) -> None:
+        key = self.case / "server/credentials/server-tls.key.pem"
+        valid = key.read_bytes()
+        traditional = subprocess.run(
+            ["openssl", "pkey", "-traditional"], input=valid,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=10,
+        ).stdout
+        self.assertIn(b"BEGIN EC PRIVATE KEY", traditional)
+        # The daemon reads at most 256 KiB of PEM, trailing space included.
+        for contents, detail in (
+            (traditional, "credential PEM block type or order is invalid"),
+            (valid + valid, "credential PEM contains trailing data or extra keys"),
+            (valid + b"\n" * (256 * 1024), "file exceeds the 262144-byte limit"),
+        ):
+            with self.subTest(detail=detail):
+                key.write_bytes(contents)
+                result = self.run_doctor(self.case / "server/yumed.json")
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(f"/credentials/tls_key: {detail}", result.stderr)
+
+    def test_certificate_chain_uses_its_intermediate(self) -> None:
+        credentials = self.case / "server/credentials"
+        work = self.case.parent / "ca"
+        work.mkdir()
+
+        def issue(name: str, subject: str, extensions: str, issuer: str | None) -> None:
+            key, request = work / f"{name}.key", work / f"{name}.csr"
+            extension_file = work / f"{name}.ext"
+            extension_file.write_text(extensions)
+            signer = (["-signkey", str(key)] if issuer is None else
+                      ["-CA", str(work / f"{issuer}.pem"), "-CAkey", str(work / f"{issuer}.key")])
+            for command in (
+                ["req", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes",
+                 "-keyout", str(key), "-out", str(request), "-subj", f"/CN={subject}"],
+                ["x509", "-req", "-in", str(request), *signer, "-days", "30",
+                 "-extfile", str(extension_file), "-out", str(work / f"{name}.pem")],
+            ):
+                subprocess.run(["openssl", *command], capture_output=True, check=True, timeout=10)
+
+        authority = "basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign\n"
+        issue("root", "Test Root", authority, None)
+        issue("intermediate", "Test Intermediate", authority, "root")
+        issue("leaf", "doctor.example.test",
+              "subjectAltName=DNS:doctor.example.test\nextendedKeyUsage=serverAuth\n",
+              "intermediate")
+        leaf, intermediate, root = (
+            (work / f"{name}.pem").read_bytes() for name in ("leaf", "intermediate", "root"))
+        (credentials / "server-tls.key.pem").write_bytes((work / "leaf.key").read_bytes())
+        (credentials / "server-trust.pem").write_bytes(root)
+
+        (credentials / "server-tls.pem").write_bytes(leaf + intermediate)
+        complete = self.run_doctor(self.case / "server/yumed.json")
+        self.assertEqual(complete.returncode, 0, complete.stderr)
+        (credentials / "server-tls.pem").write_bytes(leaf)
+        incomplete = self.run_doctor(self.case / "server/yumed.json")
+        self.assertEqual(incomplete.returncode, 1)
+        self.assertIn("/credentials/tls_certificate: does not lead to server-trust.pem",
+                      incomplete.stderr)
+
+    def test_certificate_that_names_yume_is_reported(self) -> None:
+        credentials = self.case / "server/credentials"
+        for subject, reported in (("/CN=YUME 0.3 Local Setup CA", True),
+                                  ("/CN=yume.example.test", False)):
+            with self.subTest(subject=subject):
+                certificate = subprocess.run(
+                    ["openssl", "req", "-x509", "-key",
+                     str(credentials / "server-tls.key.pem"), "-days", "30",
+                     "-subj", subject, "-addext", "subjectAltName=DNS:doctor.example.test"],
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=10,
+                ).stdout
+                for name in ("server-tls.pem", "server-trust.pem"):
+                    (credentials / name).write_bytes(certificate)
+                result = self.run_doctor(self.case / "server/yumed.json")
+                self.assertEqual("names YUME to every visitor" in result.stderr, reported,
+                                 result.stderr)
+
     def test_mlkem_public_private_mismatch_is_rejected(self) -> None:
         public_path = self.case / "server/credentials/server-mlkem.pub.pem"
         private = subprocess.run(
@@ -962,7 +1038,7 @@ class YumeDoctorTests(unittest.TestCase):
         result = self.run_doctor(self.case / "client/yume.json")
         self.assertEqual(result.returncode, 1)
         self.assertIn("/credentials/server_identity", result.stderr)
-        self.assertIn("exactly 2 PEM objects", result.stderr)
+        self.assertIn("credential PEM block type or order is invalid", result.stderr)
 
     def test_admin_identity_may_not_also_be_a_traffic_key(self) -> None:
         # Admin means "an authorized traffic identity PLUS a different
@@ -1359,6 +1435,53 @@ class YumeDoctorTests(unittest.TestCase):
         incomplete = self.run_doctor(self.case / "server/yumed.json")
         self.assertEqual(incomplete.returncode, 1)
         self.assertIn("complete static HTML cover page", incomplete.stderr)
+
+    def test_cover_tree_is_loaded_as_the_daemon_loads_it(self) -> None:
+        cover = self.case / "server/cover-site"
+
+        def hidden() -> None:
+            (cover / ".well-known").mkdir()
+
+        def linked() -> None:
+            (cover / "linked.html").symlink_to(cover / "index.html")
+
+        def large() -> None:
+            (cover / "large.bin").write_bytes(b"x" * (1024 * 1024 + 1))
+
+        def many() -> None:
+            for index in range(257):
+                (cover / f"page-{index}.txt").write_text("page")
+
+        def deep() -> None:
+            (cover / "/".join(["d"] * 17)).mkdir(parents=True)
+
+        for change, detail in (
+            (hidden, "hidden, linked or special entry: /.well-known"),
+            (linked, "hidden, linked or special entry: /linked.html"),
+            (large, "exceeds its size limit: /large.bin"),
+            (many, "more than 256 files and directories"),
+            (deep, "nested too deeply"),
+        ):
+            with self.subTest(change=change.__name__):
+                original = self.case.parent / "cover-site"
+                shutil.copytree(cover, original)
+                change()
+                result = self.run_doctor(self.case / "server/yumed.json")
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertRegex(result.stderr, rf"/cover/root: .*{re.escape(detail)}")
+                shutil.rmtree(cover)
+                original.rename(cover)
+
+    def test_reverse_proxy_cover_is_reported_as_unavailable(self) -> None:
+        path = self.case / "server/yumed.json"
+        config = json.loads(path.read_text())
+        del config["cover"]["root"]
+        config["cover"]["reverse_proxy"] = {"url": "http://127.0.0.1:8080"}
+        path.write_text(json.dumps(config))
+        result = self.run_doctor(path)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("/cover/reverse_proxy: reverse-proxy cover is not implemented",
+                      result.stderr)
 
     def test_cover_index_and_profile_compatibility_are_checked(self) -> None:
         index = self.case / "server/cover-site/index.html"

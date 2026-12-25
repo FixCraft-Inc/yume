@@ -215,4 +215,26 @@ Json read_server_config(const fs::path& server, const std::string& what) {
     return config;
 }
 
+std::int64_t server_port(const Json& config, const fs::path& path) {
+    if (config.contains("endpoint") && config.at("endpoint").is_object() &&
+        config.at("endpoint").contains("port")) {
+        const auto& port = config.at("endpoint").at("port");
+        if (port.is_number_integer() && port >= 1 && port <= 65535)
+            return port.get<std::int64_t>();
+    }
+    throw SetupError(path.string() + " has no valid endpoint.port");
+}
+
+std::string server_config_text(const Json& config, const fs::path& path) {
+    auto text = json_text(config);
+    try {
+        static_cast<void>(config::v1::ParseJson(text));
+    } catch (const config::v1::ValidationError& error) {
+        throw SetupError("the change would make " + path.string() +
+                         " unusable: " + error.json_pointer() + " " +
+                         error.detail());
+    }
+    return text;
+}
+
 }  // namespace yume::setup

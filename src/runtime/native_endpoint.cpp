@@ -311,6 +311,19 @@ SessionLimits session_limits(const config::v1::ResourceLimits& config) {
 }
 }  // namespace
 
+engine::Result<std::shared_ptr<const CoverSite>> load_native_cover(
+    const config::v1::Config& config,
+    const std::filesystem::path& config_base_directory) {
+    using Loaded = engine::Result<std::shared_ptr<const CoverSite>>;
+    const auto* cover = std::get_if<config::v1::StaticCover>(&config.cover());
+    if (cover == nullptr)
+        return Loaded(Status(StatusCode::FailedPrecondition,
+                             "native reverse-proxy cover is not implemented"));
+    auto root = std::filesystem::path(cover->root().path());
+    if (root.is_relative()) root = config_base_directory / root;
+    return providers::load_profile_cover(root, cover_profile::active());
+}
+
 namespace {
 
 // The sessions of each authenticated identity across a server's contexts,
@@ -1421,17 +1434,7 @@ Result<std::shared_ptr<NativeEndpoint>> NativeEndpoint::create(
                 state->options.socket_protector ||
                 state->options.outer_carrier_trace)
                 throw Status(StatusCode::InvalidArgument);
-            const auto* cover_config = std::get_if<config::v1::StaticCover>(&config.cover());
-            if (!cover_config) throw Status(StatusCode::FailedPrecondition,
-                "native reverse-proxy cover is not implemented");
-            auto root = std::filesystem::path(cover_config->root().path());
-            if (root.is_relative()) root = base_directory / root;
-            auto cover = require(CoverSite::load_directory(root));
-            for (const auto& asset : cover_profile::active().assets) {
-                if (cover->respond("GET", asset.path).status_code != 200)
-                    throw Status(StatusCode::InvalidArgument,
-                        "cover site is missing a required browser profile asset");
-            }
+            auto cover = require(load_native_cover(config, base_directory));
             const auto& endpoint = std::get<config::v1::ServerEndpoint>(config.endpoint());
             std::shared_ptr<admission::ReplayCache> replay;
             if (served) {

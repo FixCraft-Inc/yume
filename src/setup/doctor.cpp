@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <map>
+#include <new>
 #include <optional>
 #include <set>
 #include <span>
@@ -36,11 +37,13 @@
 #include "common/socks5_credentials.hpp"
 #include "config/v1/config.hpp"
 #include "providers/composite_keys.hpp"
+#include "providers/cover_site.hpp"
 #include "providers/openssl_security_provider.hpp"
 #include "providers/ytp1_crypto.hpp"
 #include "runtime/cluster_list.hpp"
 #include "runtime/cluster_state.hpp"
 #include "runtime/egress_limiter.hpp"
+#include "runtime/egress_lists.hpp"
 #include "runtime/native_credentials.hpp"
 #include "setup/files.hpp"
 #include "setup/material.hpp"
@@ -57,14 +60,8 @@ namespace v1 = config::v1;
 namespace crypto = providers::ytp1_crypto;
 
 constexpr std::size_t kMaxDocumentBytes = v1::kMaxDocumentBytes;
-// The native loader's bounds on each egress list file.
-constexpr std::size_t kMaxJsonListBytes = std::size_t{16} * 1024U * 1024U;
-constexpr std::size_t kMaxVpdbBytes = std::size_t{128} * 1024U * 1024U;
-constexpr std::size_t kMaxCountryDatabaseBytes =
-    std::size_t{128} * 1024U * 1024U;
 constexpr std::size_t kMaxSocksCredentialBytes =
     2U * common::Socks5Credentials::kMaxFieldBytes + 2U;
-constexpr std::size_t kMaxAdminIdentities = 4096U;
 constexpr std::size_t kMaxJsonDepth = 16U;
 constexpr std::size_t kSecretBytes = 32U;
 constexpr std::size_t kMinCoverPageCharacters = 256U;
@@ -194,153 +191,57 @@ void check_list_file(const fs::path& path, const std::string& pointer,
     static_cast<void>(checked_status(path, pointer, false, maximum));
 }
 
-bool pem_space(char ch) noexcept {
-    return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' || ch == '\v' ||
-           ch == '\f';
-}
-
-bool blank(std::string_view text) noexcept {
-    return std::all_of(text.begin(), text.end(), pem_space);
-}
-
-// PEM objects as "-----BEGIN LABEL-----", whitespace, and the nearest
-// matching END line. Exactly count of them, with only whitespace around.
-std::vector<std::string_view> pem_objects(std::string_view text,
-                                          const std::string& pointer,
-                                          std::size_t count) {
-    constexpr std::string_view kBegin = "-----BEGIN ";
-    constexpr std::string_view kDashes = "-----";
-    std::vector<std::pair<std::size_t, std::size_t>> found;
-    std::size_t from = 0;
-    for (;;) {
-        const auto start = text.find(kBegin, from);
-        if (start == std::string_view::npos) break;
-        from = start + 1U;
-        std::size_t cursor = start + kBegin.size();
-        const auto label_start = cursor;
-        while (cursor < text.size() &&
-               ((text[cursor] >= 'A' && text[cursor] <= 'Z') ||
-                (text[cursor] >= '0' && text[cursor] <= '9') ||
-                (text[cursor] == ' ' && cursor > label_start))) {
-            ++cursor;
-        }
-        const auto label = text.substr(label_start, cursor - label_start);
-        if (label.empty() || text.substr(cursor, kDashes.size()) != kDashes)
-            continue;
-        cursor += kDashes.size();
-        if (cursor >= text.size() || !pem_space(text[cursor])) continue;
-        // The nearest "-----END LABEL-----" after the whitespace, matched in
-        // place.
-        constexpr std::string_view kEnd = "-----END ";
-        std::size_t finish = cursor + 1U;
-        std::size_t stop = std::string_view::npos;
-        while ((finish = text.find(kEnd, finish)) != std::string_view::npos) {
-            const auto after = finish + kEnd.size();
-            if (text.substr(after, label.size()) == label &&
-                text.substr(after + label.size(), kDashes.size()) == kDashes) {
-                stop = after + label.size() + kDashes.size();
-                break;
-            }
-            ++finish;
-        }
-        if (stop == std::string_view::npos) continue;
-        found.emplace_back(start, stop);
-        from = stop;
+// Runs one of the loader's key operations. Its fixed text names no input, so
+// it becomes the finding.
+template <typename Operation>
+auto loader_read(const std::string& pointer, Operation&& operation) {
+    try {
+        return operation();
+    } catch (const keys::KeyError& error) {
+        fail(pointer, error.what());
     }
-    if (found.size() != count) {
-        fail(pointer,
-             "must contain exactly " + std::to_string(count) + " PEM objects");
-    }
-    std::vector<std::string_view> objects;
-    std::size_t position = 0;
-    for (const auto& [start, finish] : found) {
-        if (!blank(text.substr(position, start - position))) {
-            fail(pointer, "contains data outside PEM objects");
-        }
-        objects.push_back(text.substr(start, finish - start));
-        position = finish;
-    }
-    if (!blank(text.substr(position)))
-        fail(pointer, "contains data outside PEM objects");
-    return objects;
 }
 
 int refuse_password(char*, int, int, void*) noexcept {
     return 0;
 }
 
-keys::PkeyPtr read_key(const keys::KeyContext& context, std::string_view pem,
-                       bool private_key, const std::string& pointer) {
+// The outer TLS key, which may use any algorithm the browser profile offers.
+// yumed accepts one unencrypted PRIVATE KEY block.
+keys::PkeyPtr read_tls_key(const keys::KeyContext& context,
+                           std::string_view text, const std::string& pointer) {
     using BioPtr = std::unique_ptr<BIO, decltype(&BIO_free)>;
-    BioPtr input(pem.size() <= static_cast<std::size_t>(INT32_MAX)
-                     ? BIO_new_mem_buf(pem.data(), static_cast<int>(pem.size()))
-                     : nullptr,
+    const auto pem = loader_read(
+        pointer, [&] { return keys::pem_blocks(text, true, 1).front(); });
+    BioPtr input(BIO_new_mem_buf(pem.data(), static_cast<int>(pem.size())),
                  BIO_free);
     if (input == nullptr) fail(pointer, std::string(kRejected));
     keys::PkeyPtr key(
-        private_key
-            ? PEM_read_bio_PrivateKey_ex(input.get(), nullptr, refuse_password,
-                                         nullptr, context.context(),
-                                         kProperties)
-            : PEM_read_bio_PUBKEY_ex(input.get(), nullptr, refuse_password,
-                                     nullptr, context.context(), kProperties));
+        PEM_read_bio_PrivateKey_ex(input.get(), nullptr, refuse_password,
+                                   nullptr, context.context(), kProperties));
     if (key == nullptr) fail(pointer, std::string(kRejected));
     return key;
 }
 
-std::vector<std::byte> public_der(EVP_PKEY* key, const std::string& pointer) {
-    try {
-        return keys::public_der(key);
-    } catch (const keys::KeyError&) {
-        fail(pointer, std::string(kRejected));
-    }
+keys::CompositePublic composite_public(const keys::KeyContext& context,
+                                       std::string_view text,
+                                       const std::string& pointer) {
+    return loader_read(pointer, [&] {
+        return keys::composite_public_from_pem(context, text);
+    });
 }
 
-// The YTP/1 key algorithms a credential file may hold.
-std::string_view algorithm_of(EVP_PKEY* key, const std::string& pointer) {
-    for (const auto algorithm :
-         {crypto::kEd25519Algorithm, crypto::kMlDsa87Algorithm,
-          crypto::kMlKem1024Algorithm}) {
-        if (EVP_PKEY_is_a(key, algorithm.data()) == 1) return algorithm;
-    }
-    fail(pointer, "uses an unsupported key algorithm");
-}
-
-// The public keys of a composite identity file, Ed25519 then ML-DSA-87.
-std::vector<std::vector<std::byte>> composite_public_ders(
-    const keys::KeyContext& context, std::string_view text,
-    const std::string& pointer, bool private_key) {
-    std::vector<std::vector<std::byte>> ders;
-    std::vector<std::string_view> algorithms;
-    for (const auto block : pem_objects(text, pointer, 2)) {
-        const auto key = read_key(context, block, private_key, pointer);
-        ders.push_back(public_der(key.get(), pointer));
-        algorithms.push_back(algorithm_of(key.get(), pointer));
-    }
-    if (algorithms[0] != crypto::kEd25519Algorithm ||
-        algorithms[1] != crypto::kMlDsa87Algorithm) {
-        fail(pointer, "must be Ed25519 followed by ML-DSA-87");
-    }
-    return ders;
-}
-
-std::vector<std::byte> single_public_der(const keys::KeyContext& context,
-                                         std::string_view text,
-                                         const std::string& pointer,
-                                         bool private_key,
-                                         std::string_view algorithm) {
-    const auto block = pem_objects(text, pointer, 1).front();
-    const auto key = read_key(context, block, private_key, pointer);
-    auto der = public_der(key.get(), pointer);
-    if (algorithm_of(key.get(), pointer) != algorithm) {
-        fail(pointer, "must use " + std::string(algorithm));
-    }
-    return der;
-}
-
-std::string fingerprint(const keys::KeyContext& context,
-                        const std::vector<std::vector<std::byte>>& ders) {
-    return context.fingerprint(ders[0], ders[1]);
+std::vector<std::byte> mlkem_public_der(const keys::KeyContext& context,
+                                        std::string_view text,
+                                        const std::string& pointer,
+                                        bool private_key) {
+    return loader_read(pointer, [&] {
+        const auto block = keys::pem_blocks(text, private_key, 1).front();
+        return keys::public_der(
+            keys::parse_key(context, block, private_key,
+                            crypto::kMlKem1024Algorithm.data())
+                .get());
+    });
 }
 
 bool equal_bytes(std::span<const std::byte> left,
@@ -479,42 +380,11 @@ std::int64_t integer_value(const Json& value, const std::string& pointer,
     return number;
 }
 
-// A store's file reference, by the rules config::v1 applies to its own.
+// A store's file reference, by the configuration's rule.
 std::string file_text(const Json& value, const std::string& pointer) {
     auto path = string_value(value, pointer, v1::kMaxFileReferenceBytes);
-    if (path.empty()) fail(pointer, "file reference must not be empty");
-    if (pem_space(path.front()) || pem_space(path.back())) {
-        fail(pointer, "file reference must not have surrounding whitespace");
-    }
-    if (std::any_of(path.begin(), path.end(), [](unsigned char ch) {
-            return ch < 0x20U || ch == 0x7FU;
-        })) {
-        fail(pointer, "file reference must not contain control characters");
-    }
-    if (path.starts_with("~") || path.find("://") != std::string::npos) {
-        fail(pointer, "file reference must be a literal path");
-    }
-    bool parent = path == ".";
-    std::size_t begin = 0;
-    while (!parent) {
-        const auto end = path.find_first_of("/\\", begin);
-        parent =
-            path.substr(begin, end == std::string::npos ? end : end - begin) ==
-            "..";
-        if (end == std::string::npos) break;
-        begin = end + 1U;
-    }
-    if (parent)
-        fail(pointer, "file reference must not contain parent traversal");
-    const bool hex_secret = path.size() == 64U &&
-                            std::all_of(path.begin(), path.end(), [](char ch) {
-                                return (ch >= '0' && ch <= '9') ||
-                                       (ch >= 'a' && ch <= 'f') ||
-                                       (ch >= 'A' && ch <= 'F');
-                            });
-    if (path.starts_with("-----BEGIN") || hex_secret) {
-        fail(pointer, "inline credential material is forbidden");
-    }
+    if (const char* problem = v1::FileReferenceProblem(path))
+        fail(pointer, problem);
     return path;
 }
 
@@ -531,10 +401,10 @@ void check_store_identity(const keys::KeyContext& context,
                           const std::string& reference,
                           const std::string& expected,
                           const std::string& pointer) {
-    const auto payload = checked_bytes(resolve(directory, reference), pointer);
-    const auto ders =
-        composite_public_ders(context, payload.text(), pointer, false);
-    if (fingerprint(context, ders) != expected) {
+    const auto payload = checked_bytes(resolve(directory, reference), pointer,
+                                       true, runtime::kMaxPemBytes);
+    if (composite_public(context, payload.text(), pointer).fingerprint !=
+        expected) {
         fail(pointer, "identity fingerprint does not match");
     }
 }
@@ -693,10 +563,10 @@ void check_admin_keys(const keys::KeyContext& context,
     integer_value(store.at("schema"), pointer + "/schema", 1, 1);
     const auto& keys = store.at("keys");
     if (!keys.is_array()) fail(pointer + "/keys", "must be an array");
-    if (keys.size() > kMaxAdminIdentities) {
-        fail(pointer + "/keys", "must contain at most " +
-                                    std::to_string(kMaxAdminIdentities) +
-                                    " admin keys");
+    if (keys.size() > runtime::kMaxAdminIdentities) {
+        fail(pointer + "/keys",
+             "must contain at most " +
+                 std::to_string(runtime::kMaxAdminIdentities) + " admin keys");
     }
     std::set<std::string> names;
     std::set<std::string> fingerprints;
@@ -734,15 +604,15 @@ void check_admin_keys(const keys::KeyContext& context,
     }
 }
 
-X509Ptr first_certificate(const keys::KeyContext& context,
-                          const SecretBytes& payload,
-                          const std::string& pointer) {
+// A PEM file's certificates in order, of which the first must be current.
+std::vector<X509Ptr> certificate_chain(const keys::KeyContext& context,
+                                       const SecretBytes& payload,
+                                       const std::string& pointer) {
     auto certificates = read_certificates(context, payload.text());
-    if (certificates.empty() ||
-        !certificate_current(certificates.front().get())) {
-        fail(pointer, std::string(kRejected));
-    }
-    return std::move(certificates.front());
+    if (certificates.empty()) fail(pointer, "holds no readable certificate");
+    if (!certificate_current(certificates.front().get()))
+        fail(pointer, "the certificate has expired");
+    return certificates;
 }
 
 std::vector<std::byte> certificate_public_der(const keys::KeyContext& context,
@@ -751,7 +621,29 @@ std::vector<std::byte> certificate_public_der(const keys::KeyContext& context,
     EVP_PKEY* key = X509_get0_pubkey(certificate);
     if (key == nullptr) fail(pointer, std::string(kRejected));
     check_tls_public_key(context, key, pointer);
-    return public_der(key, pointer);
+    return loader_read(pointer, [&] { return keys::public_der(key); });
+}
+
+// Whether the certificate's subject or issuer holds the product name. Any
+// visitor can read both. Hosts are lowercase, so a host's own name passes.
+bool names_yume(X509* certificate) {
+    for (const auto* name : {X509_get_subject_name(certificate),
+                             X509_get_issuer_name(certificate)}) {
+        std::unique_ptr<BIO, decltype(&BIO_free)> output(BIO_new(BIO_s_mem()),
+                                                         BIO_free);
+        if (output == nullptr ||
+            X509_NAME_print_ex(output.get(), name, 0,
+                               XN_FLAG_RFC2253 & ~ASN1_STRFLGS_ESC_MSB) < 0) {
+            throw std::bad_alloc();
+        }
+        char* text = nullptr;
+        const auto size = BIO_get_mem_data(output.get(), &text);
+        if (size > 0 && std::string_view(text, static_cast<std::size_t>(size))
+                                .find("YUME") != std::string_view::npos) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void check_certificate_and_key(const keys::KeyContext& context,
@@ -761,21 +653,27 @@ void check_certificate_and_key(const keys::KeyContext& context,
     const std::string certificate_pointer = "/credentials/tls_certificate";
     const std::string key_pointer = "/credentials/tls_key";
     const std::string trust_pointer = "/credentials/tls_certificate/trust";
-    const auto leaf =
-        first_certificate(context, certificate, certificate_pointer);
-    static_cast<void>(first_certificate(context, trust, trust_pointer));
+    const auto chain =
+        certificate_chain(context, certificate, certificate_pointer);
+    const auto anchors = certificate_chain(context, trust, trust_pointer);
+    X509* const leaf = chain.front().get();
+    if (names_yume(leaf)) {
+        fail(certificate_pointer,
+             "the certificate names YUME to every visitor, use one from a "
+             "trusted CA or a new kit's");
+    }
     const auto certificate_der =
-        certificate_public_der(context, leaf.get(), certificate_pointer);
-    const auto block = pem_objects(key.text(), key_pointer, 1).front();
-    const auto private_key = read_key(context, block, true, key_pointer);
+        certificate_public_der(context, leaf, certificate_pointer);
+    const auto private_key = read_tls_key(context, key.text(), key_pointer);
     check_tls_public_key(context, private_key.get(), key_pointer);
-    const auto key_der = public_der(private_key.get(), key_pointer);
+    const auto key_der = loader_read(
+        key_pointer, [&] { return keys::public_der(private_key.get()); });
     if (!equal_bytes(certificate_der, key_der)) {
         fail(key_pointer, "TLS certificate and private key do not match");
     }
-    const auto anchors = read_certificates(context, trust.text());
-    if (!verify_server_certificate(context, leaf.get(), anchors)) {
-        fail(certificate_pointer, std::string(kRejected));
+    if (!verify_server_certificate(context, chain, anchors)) {
+        fail(certificate_pointer,
+             "does not lead to server-trust.pem as a valid server certificate");
     }
 }
 
@@ -783,8 +681,8 @@ void check_certificate_and_key(const keys::KeyContext& context,
 // validation enforces its signature and security policy.
 void check_trust(const keys::KeyContext& context, const SecretBytes& payload,
                  const std::string& pointer) {
-    const auto anchor = first_certificate(context, payload, pointer);
-    EVP_PKEY* key = X509_get0_pubkey(anchor.get());
+    const auto anchors = certificate_chain(context, payload, pointer);
+    EVP_PKEY* key = X509_get0_pubkey(anchors.front().get());
     if (key == nullptr || !public_check(context, key))
         fail(pointer, std::string(kRejected));
 }
@@ -804,15 +702,19 @@ void check_composite_pair(const keys::KeyContext& context,
     std::optional<SecretBytes> public_payload;
     collect(diagnostics, [&] {
         public_payload =
-            checked_bytes(companion_public_path(private_path), public_pointer);
+            checked_bytes(companion_public_path(private_path), public_pointer,
+                          true, runtime::kMaxPemBytes);
     });
     if (!public_payload) return;
-    const auto private_ders =
-        composite_public_ders(context, private_payload.text(), pointer, true);
-    const auto public_ders = composite_public_ders(
-        context, public_payload->text(), public_pointer, false);
-    if (!equal_bytes(private_ders[0], public_ders[0]) ||
-        !equal_bytes(private_ders[1], public_ders[1])) {
+    const auto private_identity = loader_read(pointer, [&] {
+        return keys::composite_private_from_pem(context, private_payload.text())
+            .identity;
+    });
+    const auto public_identity =
+        composite_public(context, public_payload->text(), public_pointer);
+    if (!equal_bytes(private_identity.classical, public_identity.classical) ||
+        !equal_bytes(private_identity.post_quantum,
+                     public_identity.post_quantum)) {
         fail(public_pointer, "does not match the composite private key");
     }
 }
@@ -837,6 +739,7 @@ bool valid_utf8(std::string_view text) {
 void check_cover(const fs::path& base, const v1::StaticCover& cover,
                  std::vector<Diagnostic>& diagnostics) {
     const std::string pointer = "/cover/root";
+    const auto findings = diagnostics.size();
     const auto root = resolve(base, cover.root().path());
     struct stat status{};
     if (::lstat(root.c_str(), &status) != 0) {
@@ -902,6 +805,11 @@ void check_cover(const fs::path& base, const v1::StaticCover& cover,
                 checked_bytes(root / relative, asset_pointer, false));
         });
     }
+    // The page checks above name a precise file. The daemon's own loader then
+    // covers the rest of the tree: hidden and linked entries, and its limits.
+    if (diagnostics.size() != findings) return;
+    const auto site = providers::load_profile_cover(root, *profile);
+    if (!site.ok()) diagnostics.push_back({pointer, site.status().message()});
 }
 
 std::string kind_text(v1::ServiceKind kind) {
@@ -933,13 +841,13 @@ std::vector<ListFile> list_files(const v1::Config& config) {
             files.push_back({join(base + "/lists", item) + "/file",
                              list.file().path(),
                              list.format() == v1::DestinationListFormat::Json
-                                 ? kMaxJsonListBytes
-                                 : kMaxVpdbBytes});
+                                 ? runtime::kMaxJsonListBytes
+                                 : runtime::kMaxVpdbBytes});
         }
         if (policy->country_database()) {
             files.push_back({base + "/country_database/file",
                              policy->country_database()->path(),
-                             kMaxCountryDatabaseBytes});
+                             runtime::kMaxCountryDatabaseBytes});
         }
     }
     return files;
@@ -1038,8 +946,8 @@ std::vector<Diagnostic> check_files(const v1::Config& config,
             files{{
                 {"list", cluster->list.path(), runtime::cluster::kMaxListBytes},
                 {"operator_key", cluster->operator_key.path(),
-                 kMaxDocumentBytes},
-                {"peers", cluster->peers.path(), kMaxDocumentBytes},
+                 runtime::kMaxPemBytes},
+                {"peers", cluster->peers.path(), runtime::kMaxStoreBytes},
                 {"routes", cluster->routes.path(),
                  runtime::cluster::kMaxListBytes},
                 {"routes_signature", cluster->routes_signature.path(),
@@ -1057,7 +965,7 @@ std::vector<Diagnostic> check_files(const v1::Config& config,
         const std::array<std::tuple<std::string, std::string, std::size_t>, 4>
             files{{
                 {"operator_key", circuits->operator_key.path(),
-                 kMaxDocumentBytes},
+                 runtime::kMaxPemBytes},
                 {"routes", circuits->routes.path(),
                  runtime::cluster::kMaxListBytes},
                 {"routes_signature", circuits->routes_signature.path(),
@@ -1096,11 +1004,19 @@ std::vector<Diagnostic> check_files(const v1::Config& config,
     for (const auto& [name, reference] : references) {
         paths[name] = resolve(base, reference);
         collect(diagnostics, [&] {
+            const bool store =
+                name == "authorized_keys" || name == "admin_keys";
             payloads.emplace(
-                name, checked_bytes(paths[name], "/credentials/" + name));
+                name, checked_bytes(paths[name], "/credentials/" + name, true,
+                                    store ? runtime::kMaxStoreBytes
+                                          : runtime::kMaxPemBytes));
         });
     }
     const auto* cover = std::get_if<v1::StaticCover>(&config.cover());
+    if (config.role() == v1::Role::Server && cover == nullptr) {
+        diagnostics.push_back(
+            {"/cover/reverse_proxy", "reverse-proxy cover is not implemented"});
+    }
 
     std::optional<keys::KeyContext> context;
     try {
@@ -1148,16 +1064,16 @@ std::vector<Diagnostic> check_files(const v1::Config& config,
         }
         if (const auto* identity = payload("server_identity")) {
             collect(diagnostics, [&] {
-                static_cast<void>(composite_public_ders(
-                    *context, identity->text(), "/credentials/server_identity",
-                    false));
+                static_cast<void>(
+                    composite_public(*context, identity->text(),
+                                     "/credentials/server_identity"));
             });
         }
         if (const auto* mlkem = payload("server_mlkem")) {
             collect(diagnostics, [&] {
-                static_cast<void>(single_public_der(
-                    *context, mlkem->text(), "/credentials/server_mlkem", false,
-                    crypto::kMlKem1024Algorithm));
+                static_cast<void>(mlkem_public_der(*context, mlkem->text(),
+                                                   "/credentials/server_mlkem",
+                                                   false));
             });
         }
         return diagnostics;
@@ -1173,15 +1089,13 @@ std::vector<Diagnostic> check_files(const v1::Config& config,
     if (const auto* mlkem = payload("mlkem_key")) {
         collect(diagnostics, [&] {
             const std::string public_pointer = "/credentials/mlkem_key/public";
-            const auto private_der = single_public_der(
-                *context, mlkem->text(), "/credentials/mlkem_key", true,
-                crypto::kMlKem1024Algorithm);
+            const auto private_der = mlkem_public_der(
+                *context, mlkem->text(), "/credentials/mlkem_key", true);
             const auto public_payload = checked_bytes(
                 paths["mlkem_key"].parent_path() / "server-mlkem.pub.pem",
-                public_pointer);
-            const auto public_key = single_public_der(
-                *context, public_payload.text(), public_pointer, false,
-                crypto::kMlKem1024Algorithm);
+                public_pointer, true, runtime::kMaxPemBytes);
+            const auto public_key = mlkem_public_der(
+                *context, public_payload.text(), public_pointer, false);
             if (!equal_bytes(private_der, public_key)) {
                 fail(public_pointer, "does not match the ML-KEM private key");
             }
@@ -1193,7 +1107,8 @@ std::vector<Diagnostic> check_files(const v1::Config& config,
         collect(diagnostics, [&] {
             const auto trust = checked_bytes(
                 paths["tls_certificate"].parent_path() / "server-trust.pem",
-                "/credentials/tls_certificate/trust");
+                "/credentials/tls_certificate/trust", true,
+                runtime::kMaxPemBytes);
             check_certificate_and_key(*context, *certificate, *tls_key, trust);
         });
     }

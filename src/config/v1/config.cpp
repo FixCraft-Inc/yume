@@ -12,7 +12,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <charconv>
 #include <initializer_list>
 #include <limits>
@@ -327,36 +326,8 @@ bool HasParentTraversal(std::string_view value) {
 
 void ValidateFileReference(std::string_view value,
                            const std::string& pointer) {
-    if (value.empty()) {
-        Fail(pointer, "file reference must not be empty");
-    }
-    if (value.size() > kMaxFileReferenceBytes) {
-        Fail(pointer,
-             "file reference must be at most " +
-                 std::to_string(kMaxFileReferenceBytes) + " bytes");
-    }
-    if (std::any_of(value.begin(), value.end(), [](char ch) {
-            const auto byte = static_cast<unsigned char>(ch);
-            return byte < 0x20 || byte == 0x7f;
-        })) {
-        Fail(pointer, "file reference must not contain control characters");
-    }
-    if (std::isspace(static_cast<unsigned char>(value.front())) != 0 ||
-        std::isspace(static_cast<unsigned char>(value.back())) != 0) {
-        Fail(pointer, "file reference must not have surrounding whitespace");
-    }
-    if (value.front() == '~') {
-        Fail(pointer, "file reference must not depend on home expansion");
-    }
-    if (value.find("://") != std::string_view::npos) {
-        Fail(pointer, "file reference must be a path, not a URI");
-    }
-    if (value == "." || HasParentTraversal(value)) {
-        Fail(pointer, "file reference must not contain parent traversal");
-    }
-    if (LooksLikeInlineSecret(value)) {
-        Fail(pointer, "inline credential material is forbidden; use a file path");
-    }
+    if (const char* problem = FileReferenceProblem(value))
+        Fail(pointer, problem);
 }
 
 FileReference ParseFileReference(const Json& object,
@@ -1417,6 +1388,29 @@ bool IsIpv4Literal(std::string_view value) noexcept {
 }
 bool IsIpv6Literal(std::string_view value) noexcept {
     return IsIpv6(value);
+}
+
+const char* FileReferenceProblem(std::string_view value) noexcept {
+    if (value.empty()) return "file reference must not be empty";
+    if (value.size() > kMaxFileReferenceBytes)
+        return "file reference is too long";
+    if (std::any_of(value.begin(), value.end(), [](char ch) {
+            const auto byte = static_cast<unsigned char>(ch);
+            return byte < 0x20 || byte == 0x7f;
+        })) {
+        return "file reference must not contain control characters";
+    }
+    if (value.front() == ' ' || value.back() == ' ')
+        return "file reference must not have surrounding whitespace";
+    if (value.front() == '~')
+        return "file reference must not depend on home expansion";
+    if (value.find("://") != std::string_view::npos)
+        return "file reference must be a path, not a URI";
+    if (value == "." || HasParentTraversal(value))
+        return "file reference must not contain parent traversal";
+    if (LooksLikeInlineSecret(value))
+        return "inline credential material is forbidden, use a file path";
+    return nullptr;
 }
 
 ValidationError::ValidationError(std::string json_pointer, std::string detail)

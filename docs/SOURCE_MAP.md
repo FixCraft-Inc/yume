@@ -110,7 +110,9 @@ caller-shared replay cache, configured cover and one promotion per TLS lifetime.
 `providers/cover_site.*` loads an immutable operator-supplied static site
 through `runtime::FileRoot`, including an index and explicit not-found file.
 Requests select preloaded routes without filesystem access or DNS. There is
-no built-in fallback site or reverse-proxy implementation yet.
+no built-in fallback site or reverse-proxy implementation yet. Its
+`load_profile_cover` is the one loader that `yumed`'s start, its `--validate`
+and `yume-doctor` share.
 
 Ordinary cover uses HTTP/2 over TLS 1.2 or TLS 1.3. HTTP/1.1-only ALPN
 offers fail the TLS handshake. A connection without ALPN completes TLS,

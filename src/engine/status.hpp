@@ -44,6 +44,9 @@ enum class StatusCode : std::uint8_t {
     Incompatible,
 };
 
+// The name shown to people and in control replies, such as "not-found".
+std::string_view status_code_name(StatusCode code) noexcept;
+
 class Status final {
 public:
     Status() = default;

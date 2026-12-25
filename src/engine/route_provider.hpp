@@ -22,7 +22,6 @@
 
 namespace yume::engine {
 
-inline constexpr std::size_t kMaxRouteHostBytes = 255U;
 inline constexpr std::size_t kMaxRouteDnsNameBytes = common::kMaxDnsNameBytes;
 
 enum class NetworkProtocol : std::uint8_t {

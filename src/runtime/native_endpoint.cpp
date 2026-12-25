@@ -13,9 +13,7 @@
 #include <optional>
 #include <utility>
 
-#if !defined(_WIN32)
 #include <sys/resource.h>
-#endif
 
 #include <boost/asio/post.hpp>
 #include <boost/asio/steady_timer.hpp>
@@ -326,9 +324,6 @@ engine::Result<std::shared_ptr<const CoverSite>> load_native_cover(
 
 namespace {
 
-// The sessions of each authenticated identity across a server's contexts,
-// in admission order, for max_sessions. Victims are chosen under the lock
-// and stopped by the caller after it, since stop runs teardown callbacks.
 // An endpoint whose sessions the registry may mark replaced. It stops them
 // on its own context, since a session's teardown runs its completions on
 // the calling thread.
@@ -341,6 +336,9 @@ protected:
     ~ReplacementOwner() = default;
 };
 
+// The sessions of each authenticated identity across a server's contexts,
+// in admission order, for max_sessions. Victims are chosen under the lock
+// and stopped by the caller after it, since stop runs teardown callbacks.
 class SessionRegistry final {
 public:
     using Owners = std::vector<std::shared_ptr<ReplacementOwner>>;
@@ -356,8 +354,7 @@ public:
         auto& entries = by_identity_[identity];
         Owners owners;
         owners.reserve(entries.size() + 1U);
-        entries.push_back(
-            {++admissions_, session, session.get(), std::move(owner), false});
+        entries.push_back({session, session.get(), std::move(owner), false});
         mark_beyond_locked(entries, limit, owners);
         return owners;
     }
@@ -420,7 +417,6 @@ public:
 
 private:
     struct Entry final {
-        std::uint64_t admitted;
         // An expired entry no longer counts, so a later session at the same
         // address never matches it.
         std::weak_ptr<SessionEngine> session;
@@ -450,7 +446,6 @@ private:
     }
 
     std::mutex mutex_;
-    std::uint64_t admissions_{0U};
     std::unordered_map<std::string, std::vector<Entry>> by_identity_;
 };
 
@@ -1631,19 +1626,14 @@ constexpr std::size_t kDefaultOpenFileLimit = 1024U;
 }  // namespace
 
 std::size_t open_file_limit() noexcept {
-#if defined(_WIN32)
-    return kDefaultOpenFileLimit;
-#else
     rlimit limit{};
     if (getrlimit(RLIMIT_NOFILE, &limit) != 0) return kDefaultOpenFileLimit;
     if (limit.rlim_cur == RLIM_INFINITY || limit.rlim_cur > kMaxOpenFileLimit)
         return kMaxOpenFileLimit;
     return static_cast<std::size_t>(limit.rlim_cur);
-#endif
 }
 
 std::size_t raise_open_file_limit() noexcept {
-#if !defined(_WIN32)
     rlimit limit{};
     if (getrlimit(RLIMIT_NOFILE, &limit) == 0 && limit.rlim_cur != RLIM_INFINITY &&
         limit.rlim_cur < kMaxOpenFileLimit && limit.rlim_cur < limit.rlim_max) {
@@ -1655,7 +1645,6 @@ std::size_t raise_open_file_limit() noexcept {
         // the soft limit as it was.
         static_cast<void>(setrlimit(RLIMIT_NOFILE, &raised));
     }
-#endif
     return open_file_limit();
 }
 

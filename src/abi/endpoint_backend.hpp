@@ -117,8 +117,9 @@ public:
     // Blocks until accepted writes have drained, so it takes a deadline.
     virtual BackendIo shutdown_write(std::uint32_t timeout_ms,
                                      std::string& error) = 0;
-    // A client OPEN is not externally committed until its embedding handle
-    // exists. Implementations keep rollback armed until this call.
+    // Called once the embedding handle owns this object, while no stop can
+    // interleave. An object destroyed without it is closed, which aborts the
+    // stream the peer accepted.
     virtual void publish() noexcept = 0;
     virtual void close() noexcept = 0;
     virtual BackendPeerIdentity peer_identity() const = 0;
@@ -300,8 +301,6 @@ public:
 
     // Idempotent, must not throw, and must be safe from the destructor.
     virtual void stop() noexcept = 0;
-
-    virtual bool running() const noexcept = 0;
 
     // Callable from any thread, during a start included. Neither waits for
     // a lifecycle call.

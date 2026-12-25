@@ -103,15 +103,12 @@ void open_listening_socket(Acceptor& acceptor, const Tcp::endpoint& endpoint,
     acceptor.open(endpoint.protocol(), error);
     if (!error && endpoint.address().is_v6())
         acceptor.set_option(boost::asio::ip::v6_only(true), error);
-#if !defined(_WIN32)
     // A restarted endpoint must rebind while its earlier connections sit in
     // TIME_WAIT. Linux address reuse allows that but not a second active
-    // listener. Windows SO_REUSEADDR can take over a bound port, so it is
-    // left unset there.
+    // listener.
     if (!error)
         acceptor.set_option(boost::asio::socket_base::reuse_address(true),
                             error);
-#endif
     if (!error) acceptor.bind(endpoint, error);
     if (!error)
         acceptor.listen(boost::asio::socket_base::max_listen_connections,

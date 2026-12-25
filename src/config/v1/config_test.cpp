@@ -328,8 +328,15 @@ void TestTopLevelClosureAndVersion() {
 
     document = ClientDocument();
     document["zzz"] = true;
-    document["schema"] = "wrong";
     ExpectError(document, "/zzz", "unknown key");
+    // A document written for another schema or program is refused by its role
+    // and schema, whatever other keys it holds.
+    document["schema"] = "wrong";
+    ExpectError(document, "/schema", "integer");
+    document["role"] = "peer";
+    ExpectError(document, "/role", "client");
+    document.erase("role");
+    ExpectError(document, "/role", "required key");
 
     constexpr std::array<std::string_view, 9> required{{
         "schema", "role", "endpoint", "suite", "credentials", "cover",

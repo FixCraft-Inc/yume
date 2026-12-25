@@ -65,9 +65,8 @@ public:
     UdpQueueBudget(const UdpQueueBudget&) = delete;
     UdpQueueBudget& operator=(const UdpQueueBudget&) = delete;
 
-    // The caller drops the newest datagram when admission fails. Unlike the
-    // reliable-stream budget, saturation does not seal this queue: releasing
-    // older datagrams immediately restores admission and keeps UDP usable.
+    // The caller drops the newest datagram when admission fails. Saturation
+    // does not seal the queue, so releasing older datagrams restores admission.
     [[nodiscard]] std::optional<Reservation> try_reserve(
         std::size_t bytes) {
         std::lock_guard<std::mutex> lock(state_->mutex);

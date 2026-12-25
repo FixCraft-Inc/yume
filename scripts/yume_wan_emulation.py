@@ -37,6 +37,7 @@ explicit limit option overrides the preset's value.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 import datetime
 import json
 import math
@@ -201,13 +202,34 @@ def open_connection(socks_port: int | None, host: str, port: int, timeout: float
     return connection
 
 
-def timed_download(socks_port: int | None, host: str, port: int, seconds: float) -> dict[str, float]:
-    """Reads the stream for a fixed time and reports first-byte time and rates.
+def measure_window(connection: socket.socket, check: PatternCheck, started: float, first_byte: float,
+                   seconds: float) -> dict[str, float]:
+    """Reads an open stream until `seconds` after its first byte and reports times and rates.
 
     `mbit_s` covers the whole window, including TCP's ramp-up on a new
     connection. `tail_mbit_s` covers only the second half, so a connection
     that was already warm and one still in slow start compare at steady state.
     """
+    half, stop = first_byte + seconds / 2, first_byte + seconds
+    at_half = None
+    while (now := time.monotonic()) < stop:
+        if at_half is None and now >= half:
+            at_half = (now, check.offset)
+        chunk = connection.recv(1 << 20)
+        if not chunk:
+            raise session.SessionFailure("the stream ended before the measurement window")
+        check.feed(chunk)
+    finished = time.monotonic()
+    elapsed = finished - first_byte
+    half_time, half_bytes = at_half or (first_byte, 0)
+    tail = finished - half_time
+    return {"first_byte_ms": round((first_byte - started) * 1000, 2), "bytes": check.offset,
+            "seconds": round(elapsed, 3), "mbit_s": round(check.offset * 8 / 1e6 / elapsed, 2),
+            "tail_mbit_s": round((check.offset - half_bytes) * 8 / 1e6 / tail, 2) if tail > 0 else 0.0}
+
+
+def timed_download(socks_port: int | None, host: str, port: int, seconds: float) -> dict[str, float]:
+    """Reads the stream for a fixed time and reports first-byte time and rates."""
     started = time.monotonic()
     with open_connection(socks_port, host, port, timeout=30) as connection:
         connection.settimeout(30)
@@ -215,22 +237,7 @@ def timed_download(socks_port: int | None, host: str, port: int, seconds: float)
         check = PatternCheck()
         check.feed(read_headers(connection))
         first_byte = time.monotonic()
-        half, stop = first_byte + seconds / 2, first_byte + seconds
-        at_half = None
-        while (now := time.monotonic()) < stop:
-            if at_half is None and now >= half:
-                at_half = (now, check.offset)
-            chunk = connection.recv(1 << 20)
-            if not chunk:
-                raise session.SessionFailure("the stream ended before the measurement window")
-            check.feed(chunk)
-        finished = time.monotonic()
-    elapsed = finished - first_byte
-    half_time, half_bytes = at_half or (first_byte, 0)
-    tail = finished - half_time
-    return {"first_byte_ms": round((first_byte - started) * 1000, 2), "bytes": check.offset,
-            "seconds": round(elapsed, 3), "mbit_s": round(check.offset * 8 / 1e6 / elapsed, 2),
-            "tail_mbit_s": round((check.offset - half_bytes) * 8 / 1e6 / tail, 2) if tail > 0 else 0.0}
+        return measure_window(connection, check, started, first_byte, seconds)
 
 
 def small_request(socks_port: int | None, host: str, port: int) -> float:
@@ -387,15 +394,15 @@ def process_resources(pid: int) -> dict[str, int]:
     return {"rss_kib": rss, "fds": len(os.listdir(f"/proc/{pid}/fd"))}
 
 
-def parallel_downloads(socks_port: int | None, host: str, port: int, seconds: float,
-                       streams: int) -> dict[str, object]:
+def parallel_downloads(socks_port: int | None, host: str, port: int, seconds: float, streams: int,
+                       download: Callable[..., dict[str, float]] = timed_download) -> dict[str, object]:
     """Runs `streams` timed downloads at once. Over the tunnel they share one session."""
     results: list[dict[str, float] | None] = [None] * streams
     errors: list[str] = []
 
     def worker(index: int) -> None:
         try:
-            results[index] = timed_download(socks_port, host, port, seconds)
+            results[index] = download(socks_port, host, port, seconds)
         except (session.SessionFailure, OSError) as error:
             errors.append(f"stream {index}: {error}")
 

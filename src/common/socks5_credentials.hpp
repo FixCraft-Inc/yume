@@ -11,6 +11,8 @@
 #include <string>
 #include <utility>
 
+#include "common/secure_erase.hpp"
+
 namespace yume::common {
 
 // RFC 1929 username and password for a SOCKS5 proxy, each 1 to 255 bytes.
@@ -28,8 +30,8 @@ public:
         if (valid(username) && valid(password)) {
             made.emplace(Socks5Credentials(std::move(username), std::move(password)));
         }
-        wipe(username);
-        wipe(password);
+        security::secure_erase(username);
+        security::secure_erase(password);
         return made;
     }
 
@@ -56,26 +58,17 @@ public:
 private:
     Socks5Credentials(std::string username, std::string password) noexcept
         : username_(std::move(username)), password_(std::move(password)) {
-        wipe(username);
-        wipe(password);
+        security::secure_erase(username);
+        security::secure_erase(password);
     }
 
     static bool valid(const std::string& field) noexcept {
         return !field.empty() && field.size() <= kMaxFieldBytes;
     }
 
-    // Growing to the capacity cannot allocate. It makes the whole buffer,
-    // inline or not, reachable for the overwrite.
-    static void wipe(std::string& text) noexcept {
-        text.resize(text.capacity(), '\0');
-        volatile char* cursor = text.data();
-        for (std::size_t index = 0U; index < text.size(); ++index) cursor[index] = 0;
-        text.clear();
-    }
-
     void wipe_all() noexcept {
-        wipe(username_);
-        wipe(password_);
+        security::secure_erase(username_);
+        security::secure_erase(password_);
     }
 
     std::string username_;

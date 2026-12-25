@@ -838,17 +838,13 @@ engine::Status NativeServerRuntime::start() {
                         }
                     });
             } catch (...) {
-                const auto cleanup = network->close();
-                if (!cleanup.ok()) {
-                    state->close();
-                    return cleanup;
-                }
+                if (!network->close().ok()) state->say("TUN cleanup failed");
                 throw;
             }
             if (!status.ok()) {
-                const auto cleanup = network->close();
+                if (!network->close().ok()) state->say("TUN cleanup failed");
                 state->close();
-                return cleanup.ok() ? status : cleanup;
+                return status;
             }
         }
 #endif

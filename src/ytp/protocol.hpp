@@ -36,7 +36,6 @@ enum class ErrorCode {
     InvalidServiceName,
     InvalidDestination,
     InvalidPort,
-    NonCanonical,
     DuplicateField,
     OutOfOrderField,
     UnknownCriticalField,
@@ -46,7 +45,6 @@ enum class ErrorCode {
     CreditOutOfRange,
     OutputTooSmall,
     OverlappingBuffer,
-    IntegerOverflow,
 };
 
 struct Status {

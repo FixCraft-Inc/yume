@@ -181,13 +181,12 @@ if(YUME_BUILD_SHARED_ABI)
     enable_language(C)
 endif()
 
-# Developer build accelerators. Both default OFF on purpose: this project has an
-# exact-artifact provenance discipline, so nothing that can perturb the emitted
-# object may be on by default. CI, sanitizer, shared-ABI, and exact-artifact
-# lanes configure CMake directly and leave them disabled. Developer trees may
-# enable them explicitly when build provenance is not being measured.
+# A developer build accelerator. It defaults to OFF on purpose: this project has
+# an exact-artifact provenance discipline, so nothing that can perturb the
+# emitted object may be on by default. CI, sanitizer, shared-ABI, and
+# exact-artifact lanes configure CMake directly and leave it disabled. Developer
+# trees may enable it explicitly when build provenance is not being measured.
 option(YUME_COMPILER_LAUNCHER "Use ccache/sccache when available (developer trees only)" OFF)
-option(YUME_PCH "Precompile the heavy asio/json headers (developer trees only)" OFF)
 
 if(YUME_COMPILER_LAUNCHER AND NOT CMAKE_CXX_COMPILER_LAUNCHER)
     find_program(YUME_CCACHE_EXECUTABLE NAMES ccache sccache)
@@ -365,7 +364,6 @@ endif()
 if(YUME_STATIC)
     set(BUILD_SHARED_LIBS OFF)
     set(Boost_USE_STATIC_LIBS ON)
-    add_compile_definitions(YUME_STATIC_BUILD=1)
 else()
     set(Boost_USE_STATIC_LIBS OFF)
 endif()

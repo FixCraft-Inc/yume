@@ -118,6 +118,30 @@ BackendIo io_from(StatusCode code) noexcept {
     return BackendIo::Failed;
 }
 
+// A destination of a routed OPEN, or InvalidArgument when its text is not of
+// the stated kind. An IPv6 zone names a local interface, so it is refused.
+engine::Result<engine::RouteDestination> parse_destination(
+    engine::NetworkProtocol protocol, const BackendDestination& destination) {
+    if (destination.kind == BackendAddressKind::Hostname) {
+        return engine::RouteDestination::dns_name(protocol, destination.host,
+                                                  destination.port);
+    }
+    boost::system::error_code code;
+    const auto address = boost::asio::ip::make_address(destination.host, code);
+    if (!code && destination.kind == BackendAddressKind::Ipv4 &&
+        address.is_v4()) {
+        return engine::RouteDestination::ipv4(
+            protocol, address.to_v4().to_bytes(), destination.port);
+    }
+    if (!code && destination.kind == BackendAddressKind::Ipv6 &&
+        address.is_v6() && address.to_v6().scope_id() == 0U) {
+        return engine::RouteDestination::ipv6(
+            protocol, address.to_v6().to_bytes(), destination.port);
+    }
+    return engine::Result<engine::RouteDestination>(
+        Status(StatusCode::InvalidArgument));
+}
+
 // An OPEN refused after the session authenticated. The peer's unauthorized
 // close arrives as FailedPrecondition while the session is still Active.
 BackendIo open_io_from(StatusCode code) noexcept {
@@ -2133,7 +2157,6 @@ public:
                     const std::shared_ptr<StartCancellation>& cancellation,
                     std::string& error) override;
     void stop() noexcept override;
-    bool running() const noexcept override;
     BackendStatus status() const override;
     BackendMessage message_after(std::uint64_t after) const override;
     BackendIo retry_now() noexcept override;
@@ -2400,15 +2423,6 @@ void NativeBackend::stop() noexcept {
     }
 }
 
-bool NativeBackend::running() const noexcept {
-    const auto run = current();
-    if (!run || !run->running()) return false;
-    // A client that keeps its session up is running between sessions too.
-    return run->server || run->keeper ||
-           (run->session &&
-            run->session->state() == engine::SessionState::Active);
-}
-
 BackendStatus NativeBackend::status() const {
     BackendStatus status;
     std::shared_ptr<NativeRun> run;
@@ -2480,22 +2494,8 @@ BackendIo NativeBackend::open_stream(const std::string& service,
     }
     std::optional<engine::RouteDestination> route;
     if (destination) {
-        engine::Result<engine::RouteDestination> parsed{Status(StatusCode::InvalidArgument)};
-        if (destination->kind == BackendAddressKind::Hostname) {
-            parsed = engine::RouteDestination::dns_name(
-                engine::NetworkProtocol::Tcp, destination->host, destination->port);
-        } else {
-            boost::system::error_code code;
-            const auto address = boost::asio::ip::make_address(destination->host, code);
-            if (!code && destination->kind == BackendAddressKind::Ipv4 && address.is_v4()) {
-                parsed = engine::RouteDestination::ipv4(
-                    engine::NetworkProtocol::Tcp, address.to_v4().to_bytes(), destination->port);
-            } else if (!code && destination->kind == BackendAddressKind::Ipv6 && address.is_v6() &&
-                       address.to_v6().scope_id() == 0U) {
-                parsed = engine::RouteDestination::ipv6(
-                    engine::NetworkProtocol::Tcp, address.to_v6().to_bytes(), destination->port);
-            }
-        }
+        auto parsed =
+            parse_destination(engine::NetworkProtocol::Tcp, *destination);
         if (!parsed.ok()) {
             describe(error, "stream destination is invalid");
             return BackendIo::Invalid;
@@ -2582,22 +2582,8 @@ BackendIo NativeBackend::open_packet(const std::string& service,
     }
     std::optional<engine::RouteDestination> route;
     if (destination) {
-        engine::Result<engine::RouteDestination> parsed{Status(StatusCode::InvalidArgument)};
-        if (destination->kind == BackendAddressKind::Hostname) {
-            parsed = engine::RouteDestination::dns_name(
-                engine::NetworkProtocol::Udp, destination->host, destination->port);
-        } else {
-            boost::system::error_code code;
-            const auto address = boost::asio::ip::make_address(destination->host, code);
-            if (!code && destination->kind == BackendAddressKind::Ipv4 && address.is_v4()) {
-                parsed = engine::RouteDestination::ipv4(
-                    engine::NetworkProtocol::Udp, address.to_v4().to_bytes(), destination->port);
-            } else if (!code && destination->kind == BackendAddressKind::Ipv6 && address.is_v6() &&
-                       address.to_v6().scope_id() == 0U) {
-                parsed = engine::RouteDestination::ipv6(
-                    engine::NetworkProtocol::Udp, address.to_v6().to_bytes(), destination->port);
-            }
-        }
+        auto parsed =
+            parse_destination(engine::NetworkProtocol::Udp, *destination);
         if (!parsed.ok()) {
             describe(error, "packet destination is invalid");
             return BackendIo::Invalid;

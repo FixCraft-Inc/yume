@@ -129,7 +129,7 @@ YUME_TEST_ALLOCATION_FUNCTION void operator delete[](void* storage, const std::n
 
 // Opt in only for POSIX provider tests that also intercept Asio's C allocation
 // route. Preserve that route's failure policy and malloc/free storage family.
-#if defined(YUME_TEST_ALIGNED_ALLOCATIONS) && !defined(_WIN32)
+#if defined(YUME_TEST_ALIGNED_ALLOCATIONS)
 extern "C" YUME_TEST_ALLOCATION_FUNCTION void* aligned_alloc(std::size_t alignment, std::size_t size) noexcept {
     try { yume::test::check_allocation(size); } catch (...) { errno = ENOMEM; return nullptr; }
     void* storage = nullptr;

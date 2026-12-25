@@ -3284,6 +3284,8 @@ Status SessionEngine::Impl::process_application_data(
             stream->inbound_credit -= record.payload.size();
             inbound_connection_credit_ -= record.payload.size();
             note_packet_locked(*stream, record.payload.size());
+            payload_bytes_received_.fetch_add(record.payload.size(),
+                                              std::memory_order_relaxed);
         }
         // Credit already keeps a stream's queue within its receive window and
         // the session's within max_queued_bytes. These checks stop a local

@@ -29,10 +29,8 @@
 #include <utility>
 #include <vector>
 
-#if !defined(_WIN32)
 #include <fcntl.h>
 #include <unistd.h>
-#endif
 
 #include <nlohmann/json.hpp>
 
@@ -116,12 +114,10 @@ struct EndpointControl {
     // Closes the library's duplicate of the device descriptor. The caller
     // holds the lifecycle and state mutexes, or owns the last reference.
     void close_descriptor() noexcept {
-#if !defined(_WIN32)
         if (device && device->descriptor >= 0) {
             ::close(device->descriptor);
             device->descriptor = -1;
         }
-#endif
     }
 
     const std::uint64_t id;
@@ -885,84 +881,6 @@ yume_status status_from_backend(yume::embed::BackendIo io) noexcept {
     return YUME_STATUS_INTERNAL_ERROR;
 }
 
-struct DocumentHeaderError {
-    const char* error{nullptr};
-    const char* json_pointer{""};
-};
-
-// Bound caller-controlled work before either JSON parser builds a DOM. This
-// scanner recognizes only structural bytes outside strings; syntax and escape
-// validity remain the parser's job.
-bool json_nesting_within_limit(std::string_view text,
-                               std::size_t maximum) noexcept {
-    std::size_t depth = 0;
-    bool in_string = false;
-    bool escaped = false;
-    for (const char byte : text) {
-        if (in_string) {
-            if (escaped) {
-                escaped = false;
-            } else if (byte == '\\') {
-                escaped = true;
-            } else if (byte == '"') {
-                in_string = false;
-            }
-            continue;
-        }
-        if (byte == '"') {
-            in_string = true;
-        } else if (byte == '{' || byte == '[') {
-            if (depth == maximum) return false;
-            ++depth;
-        } else if ((byte == '}' || byte == ']') && depth != 0U) {
-            --depth;
-        }
-    }
-    return true;
-}
-
-// Every document states its role and "schema": 1 before the strict parser
-// runs, so a document written for another schema or runtime is refused by
-// those two members rather than by the first key schema 1 does not know.
-//
-// Deliberately not noexcept: this builds a DOM from a caller-sized buffer, so
-// it can throw std::bad_alloc. Callers run it inside guard(), which turns that
-// into YUME_STATUS_RESOURCE_EXHAUSTED. Marking it noexcept would terminate the
-// embedder's process instead.
-DocumentHeaderError check_document_header(std::string_view text) {
-    DocumentHeaderError header;
-    nlohmann::json document =
-        nlohmann::json::parse(text, nullptr, false, true);
-    if (document.is_discarded() || !document.is_object()) {
-        header.error = "configuration must be one JSON object";
-        return header;
-    }
-    const auto role = document.find("role");
-    if (role == document.end() || !role->is_string()) {
-        header.error = "required string key is missing";
-        header.json_pointer = "/role";
-        return header;
-    }
-    const auto& role_text = role->get_ref<const std::string&>();
-    if (role_text != "server" && role_text != "client") {
-        header.error = "must be \"client\" or \"server\"";
-        header.json_pointer = "/role";
-        return header;
-    }
-    const auto schema = document.find("schema");
-    if (schema == document.end()) {
-        header.error = "required key is missing";
-        header.json_pointer = "/schema";
-        return header;
-    }
-    if (!schema->is_number_unsigned() ||
-        schema->get<std::uint64_t>() != yume::config::v1::kSchema) {
-        header.error = "unsupported configuration schema";
-        header.json_pointer = "/schema";
-    }
-    return header;
-}
-
 struct yume_runtime {
     HandleHeader header{HandleKind::Runtime};
     std::shared_ptr<RuntimeState> state;
@@ -1129,8 +1047,6 @@ yume_status yume_get_build_info(yume_build_info* out,
     copy_text(value.compiler, sizeof(value.compiler), "clang");
 #elif defined(__GNUC__)
     copy_text(value.compiler, sizeof(value.compiler), "gcc");
-#elif defined(_MSC_VER)
-    copy_text(value.compiler, sizeof(value.compiler), "msvc");
 #else
     copy_text(value.compiler, sizeof(value.compiler), "unknown");
 #endif
@@ -1305,19 +1221,6 @@ yume_status yume_config_parse_json(yume_runtime* runtime,
             return fail_with_diagnostic(
                 &runtime->header, YUME_STATUS_RESOURCE_EXHAUSTED,
                 "configuration exceeds the 1 MiB input limit");
-        }
-        if (!json_nesting_within_limit(
-                text, yume::config::v1::kMaxNestingDepth)) {
-            return fail_with_diagnostic(
-                &runtime->header, YUME_STATUS_PARSE_ERROR,
-                "configuration nesting exceeds the supported limit");
-        }
-
-        const DocumentHeaderError header = check_document_header(text);
-        if (header.error != nullptr) {
-            set_diagnostic(&runtime->header, YUME_STATUS_PARSE_ERROR,
-                           header.json_pointer, header.error);
-            return YUME_STATUS_PARSE_ERROR;
         }
         try {
             auto parsed = yume::config::v1::ParseJson(text);
@@ -1671,11 +1574,6 @@ yume_status yume_endpoint_set_device(
                 "the device cannot change while the endpoint is active");
         }
         if (device) {
-#if defined(_WIN32)
-            return fail_with_diagnostic(&endpoint->header,
-                                        YUME_STATUS_UNSUPPORTED,
-                                        "this platform has no device bridge");
-#else
             // The library keeps its own descriptor, so the caller may close
             // the one it passed.
             const int duplicate =
@@ -1686,15 +1584,12 @@ yume_status yume_endpoint_set_device(
                     "the device descriptor is not open");
             }
             device->descriptor = duplicate;
-#endif
         }
         // A backend is built with its device, so the next start rebuilds it.
         try {
             discard_backend(*endpoint->control);
         } catch (...) {
-#if !defined(_WIN32)
             if (device) ::close(device->descriptor);
-#endif
             throw;
         }
         endpoint->control->close_descriptor();

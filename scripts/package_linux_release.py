@@ -75,7 +75,7 @@ def require_glibc_dynamic(path: pathlib.Path, description: str) -> None:
     require("(RPATH)" not in dynamic and "(RUNPATH)" not in dynamic,
             f"{description} contains an unsafe runtime library search path")
     require("Shared library: [liboqs" not in dynamic,
-            f"{description} dynamically links liboqs; release binaries must use the pinned static archive")
+            f"{description} dynamically links liboqs, which no release program uses")
     require("Shared library: [libssl" not in dynamic and
             "Shared library: [libcrypto" not in dynamic,
             f"{description} dynamically links OpenSSL; the native Chrome TLS "

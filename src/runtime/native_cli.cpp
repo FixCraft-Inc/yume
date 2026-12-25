@@ -131,15 +131,17 @@ void say(NativeCliRole role, std::string_view text) noexcept {
 
 void say_stopped(NativeCliRole role, const Status& status) noexcept {
     try {
-        messages().add("runtime stopped (status " +
-                       std::to_string(static_cast<int>(status.code())) +
+        messages().add("runtime stopped (" +
+                       std::string(engine::status_code_name(status.code())) +
                        "): " + status.message());
     } catch (...) {
     }
     const auto name = program(role);
     const auto& message = status.message();
-    std::fprintf(stderr, "%.*s: runtime stopped (status %d): %.*s\n",
-                 static_cast<int>(name.size()), name.data(), static_cast<int>(status.code()),
+    const auto code = engine::status_code_name(status.code());
+    std::fprintf(stderr, "%.*s: runtime stopped (%.*s): %.*s\n",
+                 static_cast<int>(name.size()), name.data(),
+                 static_cast<int>(code.size()), code.data(),
                  static_cast<int>(message.size()), message.data());
     std::fflush(stderr);
 }
@@ -147,8 +149,9 @@ void say_stopped(NativeCliRole role, const Status& status) noexcept {
 std::string describe(std::string_view prefix, const Status& status) {
     std::string text(prefix);
     text += ": ";
-    text += status.message().empty() ? "status " + std::to_string(static_cast<int>(status.code()))
-                                     : status.message();
+    text += status.message().empty()
+                ? std::string(engine::status_code_name(status.code()))
+                : status.message();
     return text;
 }
 

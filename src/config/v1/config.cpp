@@ -509,7 +509,7 @@ std::string ParseProfile(const Json& value, const std::string& pointer) {
     }
     // The build qualifies exactly one profile and always presents it, so a
     // document naming another one would load and silently run with the
-    // built-in geometry. yume-doctor refuses the same input with this text.
+    // built-in geometry.
     if (profile != kEvidenceProfile) {
         Fail(pointer, "profile is not qualified by this build");
     }
@@ -1408,6 +1408,17 @@ ValidationError::ValidationError(std::string json_pointer, std::string detail)
       detail_(std::move(detail)) {}
 
 Config Parse(const nlohmann::json& document) {
+    // The role and the schema come first, so a document written for another
+    // schema or program is refused by them and not by the first key that
+    // schema 1 does not know.
+    if (!document.is_object()) Fail("", "must be an object");
+    for (const std::string_view key : {"role", "schema"}) {
+        if (!document.contains(key))
+            Fail(JoinPointer("", key), "required key is missing");
+    }
+    const Role role = ParseRole(document.at("role"));
+    static_cast<void>(ReadBoundedUnsigned(document.at("schema"), "/schema",
+                                          kSchema, kSchema));
     CheckClosedObject(
         document, "",
         {"schema", "role", "endpoint", "suite", "credentials", "cover",
@@ -1415,14 +1426,6 @@ Config Parse(const nlohmann::json& document) {
         {"schema", "role", "endpoint", "suite", "credentials", "cover",
          "services", "adapters", "limits"});
 
-    const std::uint32_t schema =
-        ReadBoundedUnsigned(document.at("schema"), "/schema", kSchema, kSchema);
-    if (schema != kSchema) {
-        // ReadBoundedUnsigned already enforces this. Keep the invariant local
-        // if the supported schema range ever becomes wider.
-        Fail("/schema", "unsupported schema");
-    }
-    const Role role = ParseRole(document.at("role"));
     Endpoint endpoint = ParseEndpoint(document.at("endpoint"), role);
     Suite suite = ParseSuite(document.at("suite"));
     Credentials credentials =

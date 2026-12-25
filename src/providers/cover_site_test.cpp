@@ -18,10 +18,8 @@
 #include <string>
 #include <string_view>
 
-#if !defined(_WIN32)
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 namespace {
 thread_local int allocation_failure_after = -1;
@@ -38,7 +36,6 @@ void check_test_allocation(std::size_t) {
 }
 }
 
-
 namespace {
 using namespace yume::providers;
 using yume::engine::StatusCode;
@@ -48,7 +45,6 @@ void require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
 }
 
-#if !defined(_WIN32)
 class SiteFiles final {
 public:
     SiteFiles() {
@@ -420,7 +416,6 @@ void test_profile_cover_names_what_it_refuses() {
     fs::create_directory(deep / "d");
     require(refused("nested too deeply"), "excessive directory depth accepted");
 }
-#endif
 
 }  // namespace
 
@@ -428,7 +423,6 @@ int main(int argc, char** argv) {
     yume::test::before_allocate_on_any_thread.store(check_test_allocation);
 
     try {
-#if !defined(_WIN32)
         // The Node protocol test compares these native bytes with its live
         // reference. Date belongs to the H2 encoder, not this snapshot.
         if (argc == 4 && std::string_view(argv[1]) == "--method-response") {
@@ -450,13 +444,6 @@ int main(int argc, char** argv) {
         test_directory_allocation_failures_are_contained();
         test_directory_snapshot_and_bounds();
         test_profile_cover_names_what_it_refuses();
-#else
-        (void)argc;
-        (void)argv;
-        require(!CoverSite::load(".", {{"/", "index.html", "text/html"}},
-                                    "missing.html").ok(),
-                "unsupported platform failed to close file confinement boundary");
-#endif
         return 0;
     } catch (const std::exception& exception) {
         allocation_failure_after = -1;

@@ -17,9 +17,9 @@ namespace yume::security {
 // reduces secret lifetime in retained vector capacity; it is not a locked-page
 // secure allocator and does not erase copies made elsewhere.
 inline void secure_erase(std::vector<std::uint8_t>& bytes) noexcept {
-    // Restoring the allocated extent cannot allocate. It makes a tail left by
+    // Filling the allocated extent cannot allocate. It makes a tail left by
     // resize/erase reachable before the compiler-resistant overwrite.
-    bytes.resize(bytes.capacity());
+    bytes.assign(bytes.capacity(), 0U);
     volatile std::uint8_t* cursor = bytes.data();
     for (std::size_t i = 0; i < bytes.size(); ++i) {
         cursor[i] = 0;

@@ -3593,6 +3593,8 @@ void test_crossed_abort_data_credit_and_terminal_barrier() {
     const std::array<std::byte, 4U> payload{};
     session.carrier->deliver(protected_wire(
         0U, 2U, frame(ytp1::RecordType::Data, 1U, payload)));
+    // Discarded data spent flow credit, so the traffic totals include it.
+    CHECK(session.engine->traffic().payload_bytes_received == payload.size());
     session.carrier->deliver(protected_wire(
         0U, 3U, credit_frame(ytp1::RecordType::StreamCredit, 1U, 16U)));
     const std::array<std::byte, 1U> aborted{std::byte{4}};

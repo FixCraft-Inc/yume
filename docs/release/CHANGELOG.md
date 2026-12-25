@@ -46,6 +46,18 @@ directory. Before, it wrote its log to the directory it was started from, and
 could update that directory's repository or delete its `build`. In the desktop
 app, refusals from an unsafe kits folder and a bad kit name are translated.
 
+Errors say what failed. A configuration is refused first by its role and
+schema, on the command line as in the C ABI, then by any other key. `yume` and
+`yumed` print why they stopped by name, such as `address-in-use`, instead of a
+number. A state file error names the file and keeps the cause. When a packet
+adapter cannot start, `yumed` reports that error even if the cleanup after it
+fails too. Traffic totals include data that arrived for a stream this side had
+just cancelled, since that data spent flow credit.
+
+The unfinished Windows branches are gone from the native sources, which build
+for Linux and Android. The `YUME_PCH` CMake option, unused helper scripts and
+the separate liboqs build script are removed.
+
 Client configuration, cluster lists and `yume-setup` refuse IPv6 literal
 server hosts before connecting or provisioning. Use a DNS host with
 `endpoint.connect_address` or a cluster node's `address` to dial IPv6.

@@ -84,6 +84,9 @@ constexpr std::size_t kRekeyInitBytes =
 constexpr std::size_t kRekeyAckBytes =
     kRekeyPrefixBytes + ytp1::kMlKem1024CiphertextSize +
     ytp1::kX25519PublicKeySize + 32U;
+// The engine reserves outbound space for these two messages.
+static_assert(kRekeyInitBytes == ytp1::kRekeyInitMessageBytes &&
+              kRekeyAckBytes == ytp1::kRekeyAckMessageBytes);
 
 struct Pkcs8Deleter final {
     void operator()(PKCS8_PRIV_KEY_INFO* value) const noexcept {

@@ -9,11 +9,8 @@ timing helpers, the benchmark probes, the warning set, sanitizers and fuzzing.
 
 ## Timing helpers
 
-`src/common/timing.hpp` holds the shared timing types. `Stopwatch` times one
-synchronous operation, `SampleAccumulator` batches counts and nanoseconds, and
-`IntervalTimer` tracks an asynchronous span. `YUME_TIMING_SINK` hands an event
-to a sink, and in builds without diagnostics it removes the event together
-with the expression that builds its details.
+`src/common/timing.hpp` holds `Stopwatch`, which times one synchronous
+operation in the carrier's hot paths.
 
 One CMake option, `YUME_DEV_DIAGNOSTICS`, decides whether the timing
 helpers and the [benchmark probes](#benchmark-probes) exist, whatever the

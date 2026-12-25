@@ -75,40 +75,6 @@ std::string_view state_name(NativeClientState state) noexcept {
     return "unknown";
 }
 
-std::string_view code_name(StatusCode code) noexcept {
-    switch (code) {
-        case StatusCode::Ok:
-            return "ok";
-        case StatusCode::InvalidArgument:
-            return "invalid-argument";
-        case StatusCode::ResourceExhausted:
-            return "resource-exhausted";
-        case StatusCode::Cancelled:
-            return "cancelled";
-        case StatusCode::Closed:
-            return "closed";
-        case StatusCode::FailedPrecondition:
-            return "failed-precondition";
-        case StatusCode::NotFound:
-            return "not-found";
-        case StatusCode::AlreadyExists:
-            return "already-exists";
-        case StatusCode::ProviderMismatch:
-            return "provider-mismatch";
-        case StatusCode::Internal:
-            return "internal";
-        case StatusCode::EndOfStream:
-            return "end-of-stream";
-        case StatusCode::PermissionDenied:
-            return "permission-denied";
-        case StatusCode::AddressInUse:
-            return "address-in-use";
-        case StatusCode::Incompatible:
-            return "incompatible";
-    }
-    return "unknown";
-}
-
 std::string endpoint_text(const boost::asio::ip::tcp::endpoint& endpoint) {
     const auto address = endpoint.address().to_string();
     const auto port = std::to_string(endpoint.port());
@@ -171,7 +137,7 @@ std::int64_t elapsed_ms(Clock::time_point since, Clock::time_point now) {
 Json failure_json(const Status& failure) {
     if (failure.ok()) return nullptr;
     constexpr std::size_t kMaxMessage = 160U;
-    return {{"code", code_name(failure.code())},
+    return {{"code", engine::status_code_name(failure.code())},
             {"message", failure.message().substr(0U, kMaxMessage)}};
 }
 
@@ -558,7 +524,7 @@ std::string client_status_reply(
         reply["last_failure"] = nullptr;
     } else {
         reply["last_failure"] = {
-            {"code", code_name(status.last_failure.code())},
+            {"code", engine::status_code_name(status.last_failure.code())},
             {"message", status.last_failure.message()}};
     }
     Json socks5 = Json::array();

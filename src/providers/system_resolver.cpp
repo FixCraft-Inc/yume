@@ -9,22 +9,14 @@
 #include <array>
 #include <atomic>
 #include <algorithm>
-#include <cerrno>
-#include <csignal>
 #include <list>
 #include <map>
-#include <new>
-#include <optional>
 #include <span>
 #include <string>
 #include <utility>
 
 #include <fcntl.h>
-#include <spawn.h>
 #include <sys/socket.h>
-#include <sys/stat.h>
-#include <sys/syscall.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
 #include <boost/asio/buffer.hpp>

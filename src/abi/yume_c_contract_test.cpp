@@ -357,8 +357,8 @@ int main(int argc, char** argv) {
                 runtime_diagnostic.message[0] != '\0',
             "config parse failure did not record a typed diagnostic");
 
-    // The header check runs before the strict parser, so every document must
-    // name its role and may not claim an unknown schema.
+    // The parser checks the role and the schema first, so a document missing
+    // or misnaming one is refused by it whatever else it lacks.
     require(yume_config_parse_json(first, "{\"schema\":1}", 12,
                                    &rejected_config) ==
                 YUME_STATUS_PARSE_ERROR &&
@@ -395,8 +395,8 @@ int main(int argc, char** argv) {
                 std::string_view(runtime_diagnostic.json_pointer) == "/schema",
             "unknown schema did not report /schema");
 
-    // The document must pass the header check so the long unknown key reaches
-    // the strict parser and produces a pointer long enough to be truncated.
+    // A valid role and schema let the long unknown key be the first error, with
+    // a pointer long enough to be truncated.
     const std::string long_key(YUME_MAX_JSON_POINTER + 32U, 'a');
     const std::string long_pointer_config =
         "{\"schema\":1,\"role\":\"client\",\"" + long_key + "\":0}";
@@ -866,7 +866,7 @@ int main(int argc, char** argv) {
     yume_config_destroy(reentry_config);
 
     // Schema 1 is the only configuration. A document without "schema" is
-    // refused by that member before the strict parser sees its other keys.
+    // refused by that member before its other keys.
     {
         yume_runtime_options options{};
         options.struct_size = sizeof(options);

@@ -24,6 +24,31 @@
 static_assert(yume::diagnostics::kTimingCompiledIn ==
               static_cast<bool>(YUME_TEST_EXPECT_DEV_DIAGNOSTICS));
 
+#if YUME_TEST_WRAP_NGHTTP2
+namespace {
+thread_local bool receiving = false;
+}
+
+extern "C" nghttp2_ssize __real_nghttp2_session_mem_recv2(
+    nghttp2_session* session, const std::uint8_t* data, std::size_t size);
+extern "C" nghttp2_ssize __real_nghttp2_session_mem_send2(
+    nghttp2_session* session, const std::uint8_t** data);
+
+extern "C" nghttp2_ssize __wrap_nghttp2_session_mem_recv2(
+    nghttp2_session* session, const std::uint8_t* data, std::size_t size) {
+    receiving = true;
+    const auto result = __real_nghttp2_session_mem_recv2(session, data, size);
+    receiving = false;
+    return result;
+}
+
+extern "C" nghttp2_ssize __wrap_nghttp2_session_mem_send2(
+    nghttp2_session* session, const std::uint8_t** data) {
+    assert(!receiving && "nghttp2 was asked to send from a receive callback");
+    return __real_nghttp2_session_mem_send2(session, data);
+}
+#endif
+
 namespace {
 thread_local int allocation_failure_after = -1;
 thread_local bool sustained_allocation_failure = false;

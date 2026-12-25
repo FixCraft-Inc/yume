@@ -2137,6 +2137,38 @@ void test_provider_cancel_pending_open(RequestFactory& requests) {
     CHECK(result.status().code() == StatusCode::Cancelled);
 }
 
+// The connect deadline covers the socket protector, and an open cancelled
+// meanwhile reports the cancellation, not the deadline it also missed.
+void test_connect_deadline_covers_protection(RequestFactory& requests,
+                                             bool tcp) {
+    using namespace std::chrono_literals;
+    boost::asio::io_context peer_context;
+    Tcp::acceptor tcp_peer(peer_context,
+                           {boost::asio::ip::address_v4::loopback(), 0U});
+    Udp::socket udp_peer(peer_context,
+                         {boost::asio::ip::address_v4::loopback(), 0U});
+    const auto request = requests.make(ipv4_destination(
+        tcp ? ytp1::TransportProtocol::Tcp : ytp1::TransportProtocol::Udp,
+        tcp ? tcp_peer.local_endpoint().port()
+            : udp_peer.local_endpoint().port()));
+    for (const bool cancelled : {false, true}) {
+        IoRuntime runtime;
+        AsioDirectRouteLimits limits;
+        limits.connect_timeout = 1ms;
+        AsioDirectRouteProvider* cancel_target = nullptr;
+        auto provider = make_provider(runtime, limits, [&](NativeSocket) {
+            if (cancelled) cancel_target->cancel();
+            std::this_thread::sleep_for(25ms);
+            return Status::success();
+        });
+        cancel_target = provider.get();
+        const auto result = open_route(runtime, provider, request);
+        CHECK(!result.ok());
+        CHECK(result.status().code() ==
+              (cancelled ? StatusCode::Cancelled : StatusCode::Closed));
+    }
+}
+
 void test_socket_protector_failures(RequestFactory& requests) {
     IoRuntime runtime;
     std::atomic<unsigned int> calls{0U};
@@ -2418,6 +2450,10 @@ int main(int argc, char** argv) {
         yume::providers::test_operation_cancellation_is_independent(requests);
         yume::providers::test_provider_cancel_pending_open(requests);
         yume::providers::test_socket_protector_failures(requests);
+        yume::providers::test_connect_deadline_covers_protection(requests,
+                                                                 true);
+        yume::providers::test_connect_deadline_covers_protection(requests,
+                                                                 false);
         for (const bool tcp : {false, true}) {
             yume::providers::test_resolved_route_policy(requests, tcp);
             yume::providers::test_dns_policy_before_any_connect(requests, tcp);

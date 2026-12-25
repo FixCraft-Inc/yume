@@ -33,6 +33,12 @@ it `YUME 0.3 Local Setup CA`, which every visitor could read. `yume-doctor`
 reports such a certificate, and [Operations](../OPERATIONS.md#public-endpoints)
 describes replacing it.
 
+The HTTP/2 carrier no longer sends from inside a receive callback, which its
+library forbids. Cancelling a TCP connection during its last writes no longer
+keeps the connection in memory. The connect deadline also covers an
+application's socket protection step, and a cancelled name lookup reports that
+it was cancelled.
+
 Client configuration, cluster lists and `yume-setup` refuse IPv6 literal
 server hosts before connecting or provisioning. Use a DNS host with
 `endpoint.connect_address` or a cluster node's `address` to dial IPv6.

@@ -1717,6 +1717,15 @@ if(YUME_BUILD_TESTING)
             PRIVATE yume_h2_carrier ${YUME_NGHTTP2_TARGET})
         target_compile_definitions(yume_h2_carrier_test PRIVATE
             YUME_TEST_EXPECT_DEV_DIAGNOSTICS=$<BOOL:${YUME_DEV_DIAGNOSTICS}>)
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+            # Every session in the test then checks nghttp2's rule against
+            # sending from a receive callback.
+            target_compile_definitions(yume_h2_carrier_test PRIVATE
+                YUME_TEST_WRAP_NGHTTP2=1)
+            target_link_options(yume_h2_carrier_test PRIVATE
+                "LINKER:--wrap=nghttp2_session_mem_recv2"
+                "LINKER:--wrap=nghttp2_session_mem_send2")
+        endif()
         if(MSVC)
             target_compile_options(yume_h2_carrier_test
                 PRIVATE /UNDEBUG)

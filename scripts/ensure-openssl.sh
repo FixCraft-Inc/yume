@@ -8,9 +8,9 @@
 # the release workflow need the resolved prefix to remain active afterwards.
 
 YUME_OPENSSL_MIN_VERSION="${YUME_OPENSSL_MIN_VERSION:-3.5.0}"
-YUME_OPENSSL_SOURCE_VERSION="3.5.7"
-YUME_OPENSSL_SOURCE_COMMIT="8cf17aaeb4599f8af87fefd810b5b5fee90fe69e"
-YUME_OPENSSL_SOURCE_SHA256="a8c0d28a529ca480f9f36cf5792e2cd21984552a3c8e4aa11a24aa31aeac98e8"
+YUME_OPENSSL_SOURCE_VERSION="3.5.10"
+YUME_OPENSSL_SOURCE_COMMIT="938b2b47eb2a7c2d12fd0f23aa14b560249883ca"
+YUME_OPENSSL_SOURCE_SHA256="809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
 
 yume_openssl_log() {
     if declare -F info >/dev/null 2>&1; then
@@ -141,6 +141,11 @@ yume_openssl_download() {
 # A rejected hunk fails the build. Continuing unpatched would silently produce
 # a library missing the ClientHello properties the parity backend needs, and
 # that failure would only surface later as a wire-gate mismatch.
+#
+# --fuzz=0 makes every context line match. patch(1) places a hunk without
+# context by line number alone, so after a version change it could insert code
+# in the wrong function and still report success.
+# tests/test_project_metadata.py requires context in every hunk.
 # OpenSSL can only offer a certificate-compression algorithm it was compiled
 # with, so brotli is a Configure-time decision, not a runtime one. Chrome offers
 # brotli alone; a build without it can only advertise zlib/zstd, which is a
@@ -162,7 +167,7 @@ yume_openssl_brotli_available() {
 # Short identity for the current patch series, folded into the install prefix.
 #
 # Without this, a cached prefix built from a DIFFERENT series would be reused
-# silently -- the cache key would say "openssl-3.5.7" whether the tree was
+# silently -- the cache key would say "openssl-3.5.10" whether the tree was
 # stock or carried YUME's ClientHello changes. Editing a patch would then appear
 # to do nothing until someone cleared the cache by hand. Hashing the series
 # means a changed patch set is simply a different prefix.
@@ -282,7 +287,7 @@ yume_openssl_apply_patches() {
             return 1
         fi
         yume_openssl_log "Applying OpenSSL patch ${entry}..."
-        if ! patch -p1 --batch --forward --directory="${source_dir}" \
+        if ! patch -p1 --batch --forward --fuzz=0 --directory="${source_dir}" \
                  --input="${series_dir}/${entry}"; then
             yume_openssl_error "OpenSSL patch failed to apply cleanly: ${entry}"
             return 1

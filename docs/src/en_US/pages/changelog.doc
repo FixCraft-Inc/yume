@@ -12,6 +12,13 @@ current behavior and qualification.
 
 ## [Unreleased 0.3.0-dev1]
 
+The pinned OpenSSL source is 3.5.10 instead of 3.5.7, with the same YUME
+changes. It brings the security fixes of OpenSSL 3.5.8 to 3.5.10. OpenSSL
+signs releases since 3.5.8 with a new key, which its previous key certified.
+The patch file now carries context lines and must match them exactly. Without
+them, `patch` placed two changes at the wrong lines of 3.5.10 and still
+reported success.
+
 Client configuration, cluster lists and `yume-setup` refuse IPv6 literal
 server hosts before connecting or provisioning. Use a DNS host with
 `endpoint.connect_address` or a cluster node's `address` to dial IPv6.

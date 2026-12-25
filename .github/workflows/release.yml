@@ -120,7 +120,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(pkg-config --modversion openssl)" = "3.5.7"
+          test "$(pkg-config --modversion openssl)" = "3.5.10"
           openssl list -signature-algorithms | grep -F 'ML-DSA-87'
           cmake -S . -B build-release -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \

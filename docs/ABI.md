@@ -927,7 +927,7 @@ as `YUME_STATUS_INTERNAL_ERROR` after local state is made safe.
 
 The session security provider is `openssl35.ytp1-security`, the provider the
 library links. The cryptographic backend is `openssl-` followed by the loaded
-OpenSSL version, such as `openssl-3.5.7`, in both the manifest and
+OpenSSL version, such as `openssl-3.5.10`, in both the manifest and
 `yume_get_build_info`.
 
 Provider/suite mismatch is a hard `YUME_STATUS_INCOMPATIBLE`. YTP/1 never

@@ -6,7 +6,10 @@ Forwarded: not-needed
 
 --- a/include/openssl/ssl.h.in
 +++ b/include/openssl/ssl.h.in
-@@ -431,0 +432,7 @@
+@@ -429,6 +429,13 @@
+ #define SSL_OP_PREFER_NO_DHE_KEX SSL_OP_BIT(35)
+
+ /*
 + * YUME's Chrome-shaped ClientHello is an opt-in downstream extension. The
 + * option is deliberately outside SSL_OP_ALL so an ordinary SSL_CTX remains
 + * byte-for-byte compatible with upstream OpenSSL.
@@ -14,14 +17,60 @@ Forwarded: not-needed
 +#define SSL_OP_YUME_CHROME_CLIENT_HELLO SSL_OP_BIT(36)
 +
 +/*
-@@ -1345,0 +1353 @@
+  * Option "collections."
+  */
+ #define SSL_OP_NO_SSL_MASK                                 \
+@@ -1343,6 +1350,7 @@
+ #define SSL_CTRL_GET0_IMPLEMENTED_GROUPS 139
+ #define SSL_CTRL_GET_SIGNATURE_NAME 140
+ #define SSL_CTRL_GET_PEER_SIGNATURE_NAME 141
 +#define SSL_CTRL_YUME_CHROME_CLIENT_HELLO 0x5943
-@@ -1364,0 +1373,2 @@
+ #define SSL_CERT_SET_FIRST 1
+ #define SSL_CERT_SET_NEXT 2
+ #define SSL_CERT_SET_SERVER 3
+@@ -1362,6 +1370,8 @@
+ #endif
+ #define SSL_CTX_set_dh_auto(ctx, onoff) \
+     SSL_CTX_ctrl(ctx, SSL_CTRL_SET_DH_AUTO, onoff, NULL)
 +#define SSL_CTX_set_yume_chrome_client_hello(ctx, onoff) \
 +    SSL_CTX_ctrl(ctx, SSL_CTRL_YUME_CHROME_CLIENT_HELLO, onoff, NULL)
+ #define SSL_set_dh_auto(s, onoff) \
+     SSL_ctrl(s, SSL_CTRL_SET_DH_AUTO, onoff, NULL)
+ #ifndef OPENSSL_NO_DEPRECATED_3_0
+--- a/ssl/ssl_lib.c
++++ b/ssl/ssl_lib.c
+@@ -591,6 +591,10 @@
+     sc->psksession_id = NULL;
+     sc->psksession_id_len = 0;
+     sc->hello_retry_request = SSL_HRR_NONE;
++    OPENSSL_cleanse(sc->yume_chrome_grease_seed,
++        sizeof(sc->yume_chrome_grease_seed));
++    sc->yume_chrome_shuffle_seed = 0;
++    sc->yume_chrome_seeded = 0;
+     sc->sent_tickets = 0;
+
+     sc->error = 0;
+@@ -3210,6 +3214,14 @@
+                 &ctx->max_proto_version);
+     case SSL_CTRL_GET_MAX_PROTO_VERSION:
+         return ctx->max_proto_version;
++    case SSL_CTRL_YUME_CHROME_CLIENT_HELLO:
++        if (larg != 0 && larg != 1)
++            return 0;
++        if (larg != 0)
++            ctx->options |= SSL_OP_YUME_CHROME_CLIENT_HELLO;
++        else
++            ctx->options &= ~SSL_OP_YUME_CHROME_CLIENT_HELLO;
++        return 1;
+     default:
+         return ctx->method->ssl_ctx_ctrl(ctx, cmd, larg, parg);
+     }
 --- a/ssl/ssl_local.h
 +++ b/ssl/ssl_local.h
-@@ -1484,0 +1485,9 @@
+@@ -1482,6 +1482,15 @@
+         uint16_t group_id_candidate;
+     } s3;
+
 +    /*
 +     * Private entropy for the opt-in YUME Chrome ClientHello. Keeping this
 +     * separate from ClientHello.random avoids a detectable correlation. The
@@ -31,117 +80,15 @@ Forwarded: not-needed
 +    uint64_t yume_chrome_shuffle_seed;
 +    unsigned int yume_chrome_seeded : 1;
 +
---- a/ssl/ssl_lib.c
-+++ b/ssl/ssl_lib.c
-@@ -593,0 +594,4 @@
-+    OPENSSL_cleanse(sc->yume_chrome_grease_seed,
-+        sizeof(sc->yume_chrome_grease_seed));
-+    sc->yume_chrome_shuffle_seed = 0;
-+    sc->yume_chrome_seeded = 0;
-@@ -3203,0 +3208,8 @@
-+    case SSL_CTRL_YUME_CHROME_CLIENT_HELLO:
-+        if (larg != 0 && larg != 1)
-+            return 0;
-+        if (larg != 0)
-+            ctx->options |= SSL_OP_YUME_CHROME_CLIENT_HELLO;
-+        else
-+            ctx->options &= ~SSL_OP_YUME_CHROME_CLIENT_HELLO;
-+        return 1;
---- a/ssl/statem/statem_clnt.c
-+++ b/ssl/statem/statem_clnt.c
-@@ -1177,0 +1178 @@
-+    unsigned char yume_entropy[13] = { 0 };
-@@ -1228,0 +1230,26 @@
-+    if ((s->options & SSL_OP_YUME_CHROME_CLIENT_HELLO) != 0
-+        && SSL_CONNECTION_IS_DTLS(s)) {
-+        SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_UNSUPPORTED);
-+        return CON_FUNC_ERROR;
-+    }
-+    if ((s->options & SSL_OP_YUME_CHROME_CLIENT_HELLO) != 0
-+        && !s->yume_chrome_seeded) {
-+        if (RAND_bytes_ex(sctx->libctx, yume_entropy, sizeof(yume_entropy), 0)
-+            <= 0) {
-+            OPENSSL_cleanse(yume_entropy, sizeof(yume_entropy));
-+            SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_INTERNAL_ERROR);
-+            return CON_FUNC_ERROR;
-+        }
-+        memcpy(s->yume_chrome_grease_seed, yume_entropy,
-+            sizeof(s->yume_chrome_grease_seed));
-+        memcpy(&s->yume_chrome_shuffle_seed,
-+            yume_entropy + sizeof(s->yume_chrome_grease_seed),
-+            sizeof(s->yume_chrome_shuffle_seed));
-+        /* BoringSSL keeps the two extension GREASE values distinct. */
-+        if ((s->yume_chrome_grease_seed[2] & 0xf0)
-+            == (s->yume_chrome_grease_seed[3] & 0xf0))
-+            s->yume_chrome_grease_seed[3] ^= 0x10;
-+        s->yume_chrome_seeded = 1;
-+        OPENSSL_cleanse(yume_entropy, sizeof(yume_entropy));
-+    }
-+
-@@ -1314,0 +1342,11 @@
-+    }
-+
-+    if ((s->options & SSL_OP_YUME_CHROME_CLIENT_HELLO) != 0) {
-+        const uint16_t grease =
-+            (uint16_t)(((s->yume_chrome_grease_seed[0] & 0xf0) | 0x0a)
-+                * 0x0101);
-+
-+        if (!WPACKET_put_bytes_u16(pkt, grease)) {
-+            SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_INTERNAL_ERROR);
-+            return CON_FUNC_ERROR;
-+        }
---- a/ssl/statem/extensions_clnt.c
-+++ b/ssl/statem/extensions_clnt.c
-@@ -200,0 +201,6 @@
-+    if ((s->options & SSL_OP_YUME_CHROME_CLIENT_HELLO) != 0) {
-+        static const unsigned char uncompressed_only[] = { 0 };
-+
-+        pformats = uncompressed_only;
-+        num_formats = OSSL_NELEM(uncompressed_only);
-+    }
-@@ -248,0 +255,10 @@
-+    if ((s->options & SSL_OP_YUME_CHROME_CLIENT_HELLO) != 0) {
-+        const uint16_t grease =
-+            (uint16_t)(((s->yume_chrome_grease_seed[1] & 0xf0) | 0x0a)
-+                * 0x0101);
-+
-+        if (!WPACKET_put_bytes_u16(pkt, grease)) {
-+            SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_INTERNAL_ERROR);
-+            return EXT_RETURN_FAIL;
-+        }
-+    }
-@@ -595,0 +612,11 @@
-+    if ((s->options & SSL_OP_YUME_CHROME_CLIENT_HELLO) != 0) {
-+        const uint16_t grease =
-+            (uint16_t)(((s->yume_chrome_grease_seed[4] & 0xf0) | 0x0a)
-+                * 0x0101);
-+
-+        if (!WPACKET_put_bytes_u16(pkt, grease)) {
-+            SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_INTERNAL_ERROR);
-+            return EXT_RETURN_FAIL;
-+        }
-+    }
-+
-@@ -734,0 +762,16 @@
-+
-+    if ((s->options & SSL_OP_YUME_CHROME_CLIENT_HELLO) != 0
-+        && !(s->hello_retry_request == SSL_HRR_PENDING
-+            && s->s3.group_id != 0 && s->s3.tmp.pkey == NULL)) {
-+        const uint16_t grease =
-+            (uint16_t)(((s->yume_chrome_grease_seed[1] & 0xf0) | 0x0a)
-+                * 0x0101);
-+
-+        if (!WPACKET_put_bytes_u16(pkt, grease)
-+            || !WPACKET_start_sub_packet_u16(pkt)
-+            || !WPACKET_put_bytes_u8(pkt, 0)
-+            || !WPACKET_close(pkt)) {
-+            SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_INTERNAL_ERROR);
-+            return EXT_RETURN_FAIL;
-+        }
-+    }
+     struct dtls1_state_st *d1; /* DTLSv1 variables */
+     /* callback that allows applications to peek at protocol messages */
+     void (*msg_callback)(int write_p, int version, int content_type,
 --- a/ssl/statem/extensions.c
 +++ b/ssl/statem/extensions.c
-@@ -790,0 +791,163 @@
+@@ -791,6 +791,169 @@
+     return 1;
+ }
+
 +typedef struct yume_extension_block_st {
 +    size_t offset;
 +    size_t length;
@@ -305,8 +252,151 @@ Forwarded: not-needed
 +    return ok;
 +}
 +
-@@ -835,0 +999,4 @@
+ /*
+  * Construct all the extensions relevant to the current |context| and write
+  * them to |pkt|. If this is an extension for a Certificate in a Certificate
+@@ -836,6 +999,10 @@
+         /* On the server side with initialise during ClientHello parsing */
+         custom_ext_init(&s->cert->custext);
+     }
 +    if (!s->server && context == SSL_EXT_CLIENT_HELLO
 +        && (s->options & SSL_OP_YUME_CHROME_CLIENT_HELLO) != 0)
 +        return tls_construct_yume_chrome_extensions(s, pkt, context, x,
 +            chainidx, max_version);
+     if (!custom_ext_add(s, context, pkt, x, chainidx, max_version)) {
+         /* SSLfatal() already called */
+         return 0;
+--- a/ssl/statem/extensions_clnt.c
++++ b/ssl/statem/extensions_clnt.c
+@@ -198,6 +198,12 @@
+
+     /* Add TLS extension ECPointFormats to the ClientHello message */
+     tls1_get_formatlist(s, &pformats, &num_formats);
++    if ((s->options & SSL_OP_YUME_CHROME_CLIENT_HELLO) != 0) {
++        static const unsigned char uncompressed_only[] = { 0 };
++
++        pformats = uncompressed_only;
++        num_formats = OSSL_NELEM(uncompressed_only);
++    }
+
+     if (!WPACKET_put_bytes_u16(pkt, TLSEXT_TYPE_ec_point_formats)
+         /* Sub-packet for formats extension */
+@@ -246,6 +252,16 @@
+         SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_INTERNAL_ERROR);
+         return EXT_RETURN_FAIL;
+     }
++    if ((s->options & SSL_OP_YUME_CHROME_CLIENT_HELLO) != 0) {
++        const uint16_t grease =
++            (uint16_t)(((s->yume_chrome_grease_seed[1] & 0xf0) | 0x0a)
++                * 0x0101);
++
++        if (!WPACKET_put_bytes_u16(pkt, grease)) {
++            SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_INTERNAL_ERROR);
++            return EXT_RETURN_FAIL;
++        }
++    }
+     /* Copy group ID if supported */
+     for (i = 0; i < num_groups; i++) {
+         uint16_t ctmp = pgroups[i];
+@@ -593,6 +609,17 @@
+         return EXT_RETURN_FAIL;
+     }
+
++    if ((s->options & SSL_OP_YUME_CHROME_CLIENT_HELLO) != 0) {
++        const uint16_t grease =
++            (uint16_t)(((s->yume_chrome_grease_seed[4] & 0xf0) | 0x0a)
++                * 0x0101);
++
++        if (!WPACKET_put_bytes_u16(pkt, grease)) {
++            SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_INTERNAL_ERROR);
++            return EXT_RETURN_FAIL;
++        }
++    }
++
+     for (currv = max_version; currv >= min_version; currv--) {
+         if (!WPACKET_put_bytes_u16(pkt, currv)) {
+             SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_INTERNAL_ERROR);
+@@ -733,6 +760,22 @@
+
+     /* Add key shares */
+
++    if ((s->options & SSL_OP_YUME_CHROME_CLIENT_HELLO) != 0
++        && !(s->hello_retry_request == SSL_HRR_PENDING
++            && s->s3.group_id != 0 && s->s3.tmp.pkey == NULL)) {
++        const uint16_t grease =
++            (uint16_t)(((s->yume_chrome_grease_seed[1] & 0xf0) | 0x0a)
++                * 0x0101);
++
++        if (!WPACKET_put_bytes_u16(pkt, grease)
++            || !WPACKET_start_sub_packet_u16(pkt)
++            || !WPACKET_put_bytes_u8(pkt, 0)
++            || !WPACKET_close(pkt)) {
++            SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_INTERNAL_ERROR);
++            return EXT_RETURN_FAIL;
++        }
++    }
++
+     if (s->s3.group_id != 0 && s->s3.tmp.pkey == NULL) {
+         /* new, single key share */
+         group_id = s->s3.group_id;
+--- a/ssl/statem/statem_clnt.c
++++ b/ssl/statem/statem_clnt.c
+@@ -1175,6 +1175,7 @@
+ CON_FUNC_RETURN tls_construct_client_hello(SSL_CONNECTION *s, WPACKET *pkt)
+ {
+     unsigned char *p;
++    unsigned char yume_entropy[13] = { 0 };
+     size_t sess_id_len;
+     int i, protverr;
+ #ifndef OPENSSL_NO_COMP
+@@ -1226,6 +1227,32 @@
+         return CON_FUNC_ERROR;
+     }
+
++    if ((s->options & SSL_OP_YUME_CHROME_CLIENT_HELLO) != 0
++        && SSL_CONNECTION_IS_DTLS(s)) {
++        SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_UNSUPPORTED);
++        return CON_FUNC_ERROR;
++    }
++    if ((s->options & SSL_OP_YUME_CHROME_CLIENT_HELLO) != 0
++        && !s->yume_chrome_seeded) {
++        if (RAND_bytes_ex(sctx->libctx, yume_entropy, sizeof(yume_entropy), 0)
++            <= 0) {
++            OPENSSL_cleanse(yume_entropy, sizeof(yume_entropy));
++            SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_INTERNAL_ERROR);
++            return CON_FUNC_ERROR;
++        }
++        memcpy(s->yume_chrome_grease_seed, yume_entropy,
++            sizeof(s->yume_chrome_grease_seed));
++        memcpy(&s->yume_chrome_shuffle_seed,
++            yume_entropy + sizeof(s->yume_chrome_grease_seed),
++            sizeof(s->yume_chrome_shuffle_seed));
++        /* BoringSSL keeps the two extension GREASE values distinct. */
++        if ((s->yume_chrome_grease_seed[2] & 0xf0)
++            == (s->yume_chrome_grease_seed[3] & 0xf0))
++            s->yume_chrome_grease_seed[3] ^= 0x10;
++        s->yume_chrome_seeded = 1;
++        OPENSSL_cleanse(yume_entropy, sizeof(yume_entropy));
++    }
++
+     /*-
+      * version indicates the negotiated version: for example from
+      * an SSLv2/v3 compatible client hello). The client_version
+@@ -1314,6 +1341,17 @@
+         return CON_FUNC_ERROR;
+     }
+
++    if ((s->options & SSL_OP_YUME_CHROME_CLIENT_HELLO) != 0) {
++        const uint16_t grease =
++            (uint16_t)(((s->yume_chrome_grease_seed[0] & 0xf0) | 0x0a)
++                * 0x0101);
++
++        if (!WPACKET_put_bytes_u16(pkt, grease)) {
++            SSLfatal(s, SSL_AD_INTERNAL_ERROR, ERR_R_INTERNAL_ERROR);
++            return CON_FUNC_ERROR;
++        }
++    }
++
+     if (!ssl_cipher_list_to_bytes(s, SSL_get_ciphers(SSL_CONNECTION_GET_SSL(s)),
+             pkt)) {
+         /* SSLfatal() already called */

@@ -9,9 +9,9 @@
     },
     "openssl": {
       "repository": "https://github.com/openssl/openssl.git",
-      "revision": "8cf17aaeb4599f8af87fefd810b5b5fee90fe69e",
+      "revision": "938b2b47eb2a7c2d12fd0f23aa14b560249883ca",
       "minimum_version": "3.5.0",
-      "source_version": "3.5.7",
+      "source_version": "3.5.10",
       "patch_series": "patches/openssl/series",
       "patch_license": "AGPL-3.0-or-later",
       "license": "Apache-2.0"

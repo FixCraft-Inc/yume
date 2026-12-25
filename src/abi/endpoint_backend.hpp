@@ -405,7 +405,7 @@ std::unique_ptr<BackendKit> open_sealed_kit(
 std::string_view security_provider_identity() noexcept;
 
 // Identity of the cryptographic library that implementation runs on, such as
-// "openssl-3.5.7".
+// "openssl-3.5.10".
 std::string_view crypto_backend_identity() noexcept;
 
 }  // namespace yume::embed

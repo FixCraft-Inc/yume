@@ -10,7 +10,7 @@
   "documentDescribes": [
     "SPDXRef-Package-YUME"
   ],
-  "documentNamespace": "https://github.com/FixCraft-Inc/yume/sbom/a77c7208df36aaba2b719a40ff4c1b4c84ab42dfd9ae9f36e5c28effae66dfd1",
+  "documentNamespace": "https://github.com/FixCraft-Inc/yume/sbom/462c64f24fcdcd5e2156c2369c498b7e6ba133459c16b104526ad86ac8131b18",
   "name": "YUME source dependency SBOM",
   "packages": [
     {
@@ -61,7 +61,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "8cf17aaeb4599f8af87fefd810b5b5fee90fe69e",
+          "referenceLocator": "938b2b47eb2a7c2d12fd0f23aa14b560249883ca",
           "referenceType": "git"
         }
       ],
@@ -69,7 +69,7 @@
       "licenseConcluded": "Apache-2.0 AND AGPL-3.0-or-later",
       "licenseDeclared": "Apache-2.0",
       "name": "openssl",
-      "versionInfo": "3.5.7"
+      "versionInfo": "3.5.10"
     },
     {
       "SPDXID": "SPDXRef-Package-vcpkg-boost-asio",

@@ -169,7 +169,7 @@ class Client:
             "forwards": ["/run/user/1000/yume/chat.sock"],
             "posture": {"transport": "YTP/1", "suite": "ytp1-tls13-h2",
                         "evidence_profile": "chrome151-node24-v1",
-                        "security": "openssl35.ytp1-security", "crypto_backend": "openssl-3.5.7",
+                        "security": "openssl35.ytp1-security", "crypto_backend": "openssl-3.5.10",
                         "limits": {"max_queued_bytes": 4194304, "max_epoch_bytes": 1048576,
                                    "credit_returns_per_window": 2,
                                    "idle_epoch_rotation": False, **self.config.get("limits", {})}},

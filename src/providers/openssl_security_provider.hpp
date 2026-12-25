@@ -21,7 +21,7 @@ inline constexpr std::uint32_t kOpenSslSecurityProviderApiVersion = 1U;
 inline constexpr std::size_t kMaxAuthorizedIdentities = 1024U;
 
 // Names the OpenSSL release this provider runs on as "openssl-" followed by
-// the loaded library's full version text, for example "openssl-3.5.7". A
+// the loaded library's full version text, for example "openssl-3.5.10". A
 // shared build can load a later compatible release than the headers it was
 // compiled with, so the text comes from the runtime library. It is formatted
 // once and may be read from any thread.

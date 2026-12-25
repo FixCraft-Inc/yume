@@ -134,14 +134,31 @@ class MetadataTests(unittest.TestCase):
         for relative in excluded_examples():
             self.assertNotIn(f"{prefix}/{relative}", names)
 
+    def test_openssl_patches_carry_context(self) -> None:
+        """A hunk without context lands by line number, wherever that is."""
+        directory = ROOT / "patches/openssl"
+        series = (directory / "series").read_text(encoding="utf-8").splitlines()
+        names = [line for line in series if line and not line.startswith("#")]
+        self.assertTrue(names)
+        for name in names:
+            text = (directory / name).read_text(encoding="utf-8")
+            hunks = re.split(r"^(?=@@ )", text, flags=re.M)[1:]
+            self.assertTrue(hunks, name)
+            for hunk in hunks:
+                with self.subTest(patch=name, hunk=hunk.splitlines()[0]):
+                    body = hunk.splitlines()[1:]
+                    # An empty line is a blank context line without its space.
+                    self.assertGreaterEqual(
+                        sum(line[:1] in ("", " ") for line in body), 3)
+
     def test_current_metadata_is_coherent(self) -> None:
         dependencies = load_dependencies()
         self.assertRegex(dependencies["basefwx"]["revision"], r"^[0-9a-f]{40}$")
         self.assertEqual(dependencies["openssl"]["minimum_version"], "3.5.0")
-        self.assertEqual(dependencies["openssl"]["source_version"], "3.5.7")
+        self.assertEqual(dependencies["openssl"]["source_version"], "3.5.10")
         self.assertEqual(
             dependencies["openssl"]["revision"],
-            "8cf17aaeb4599f8af87fefd810b5b5fee90fe69e",
+            "938b2b47eb2a7c2d12fd0f23aa14b560249883ca",
         )
         self.assertEqual(dependencies["openssl"]["patch_series"],
                          "patches/openssl/series")
@@ -158,7 +175,7 @@ class MetadataTests(unittest.TestCase):
             package for package in sbom["packages"]
             if package["name"] == "openssl"
         )
-        self.assertEqual(openssl_package["versionInfo"], "3.5.7")
+        self.assertEqual(openssl_package["versionInfo"], "3.5.10")
         self.assertEqual(openssl_package["licenseDeclared"], "Apache-2.0")
         self.assertEqual(
             openssl_package["licenseConcluded"],
@@ -394,7 +411,7 @@ class MetadataTests(unittest.TestCase):
                 programs = root / "programs"
                 programs.mkdir()
                 query = programs / "dpkg-query"
-                version = "3.5.7-1~deb13u3+yume.fixture"
+                version = "3.5.10-1~deb13u3+yume.fixture"
                 query.write_text(
                     "#!/bin/sh\n"
                     "test \"$1\" = -W && test \"$2\" = '-f=${Version}' || exit 24\n"

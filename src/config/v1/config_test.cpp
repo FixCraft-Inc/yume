@@ -328,8 +328,15 @@ void TestTopLevelClosureAndVersion() {
 
     document = ClientDocument();
     document["zzz"] = true;
-    document["schema"] = "wrong";
     ExpectError(document, "/zzz", "unknown key");
+    // A document written for another schema or program is refused by its role
+    // and schema, whatever other keys it holds.
+    document["schema"] = "wrong";
+    ExpectError(document, "/schema", "integer");
+    document["role"] = "peer";
+    ExpectError(document, "/role", "client");
+    document.erase("role");
+    ExpectError(document, "/role", "required key");
 
     constexpr std::array<std::string_view, 9> required{{
         "schema", "role", "endpoint", "suite", "credentials", "cover",
@@ -418,7 +425,8 @@ void TestEndpointValidation() {
     ExpectError(document, "/endpoint/host");
     // The system resolver reads a leading zero as octal, so 010.0.0.1 would
     // reach 8.0.0.1. Neither a host nor an embedded IPv4 tail may have one.
-    for (const char* host : {"010.0.0.1", "192.0.2.010", "::ffff:192.0.2.01"}) {
+    for (const char* host : {"010.0.0.1", "192.0.2.010", "::ffff:192.0.2.01",
+                             "0x7f.0.0.1", "0x7f.1"}) {
         document["endpoint"]["host"] = host;
         ExpectError(document, "/endpoint/host");
     }
@@ -1164,8 +1172,9 @@ Json ForwardAdapterDocument(Json listener) {
 void TestForwardAdapters() {
     Json document = ClientDocument();
     document["adapters"].push_back(ForwardAdapterDocument(
-        {{"listen_address", "::1"}, {"listen_port", 2222},
-         {"destination", {{"host", "git.example.net"}, {"port", 22}}}}));
+        {{"listen_address", "::1"},
+         {"listen_port", 2222},
+         {"destination", {{"host", "Git.Example.net"}, {"port", 22}}}}));
     document["adapters"].push_back(ForwardAdapterDocument(
         {{"listen_path", "/run/user/1000/yume/chat.sock"}}));
     const Config parsed = Parse(document);
@@ -1176,7 +1185,7 @@ void TestForwardAdapters() {
           "the TCP forward listener changed");
     Check(tcp->destination() && tcp->destination()->host == "git.example.net" &&
               tcp->destination()->port == 22,
-          "the forward destination changed");
+          "the forward destination was not kept in lowercase");
     const auto* local = std::get_if<ForwardAdapter>(&parsed.adapters()[2]);
     Check(local != nullptr && !local->destination(), "the UNIX forward was not retained");
     const auto* path = std::get_if<UnixListener>(&local->listener());

@@ -1414,6 +1414,8 @@ void test_pending_write_capacity_admission_and_release() {
 // session's queued-byte count, and the next record found the queue full and
 // failed the session.
 void test_write_cancelled_during_stream_removal_is_released_once() {
+    // Ending the session completes the pending OPEN, so its result outlives it.
+    std::optional<StatusCode> opened;
     TestSession session;
     session.start_to_active();
     session.open_peer_stream();
@@ -1441,7 +1443,6 @@ void test_write_cancelled_during_stream_removal_is_released_once() {
     CHECK(codes[0] != StatusCode::Ok && codes[1] == StatusCode::Cancelled);
 
     const std::size_t sent_before = session.carrier->sent.size();
-    std::optional<StatusCode> opened;
     session.engine->async_open(
         "echo", ServiceKind::ByteStream,
         [&](auto result) { opened = result.status().code(); });
@@ -3592,6 +3593,8 @@ void test_crossed_abort_data_credit_and_terminal_barrier() {
     const std::array<std::byte, 4U> payload{};
     session.carrier->deliver(protected_wire(
         0U, 2U, frame(ytp1::RecordType::Data, 1U, payload)));
+    // Discarded data spent flow credit, so the traffic totals include it.
+    CHECK(session.engine->traffic().payload_bytes_received == payload.size());
     session.carrier->deliver(protected_wire(
         0U, 3U, credit_frame(ytp1::RecordType::StreamCredit, 1U, 16U)));
     const std::array<std::byte, 1U> aborted{std::byte{4}};
@@ -5170,10 +5173,12 @@ void test_session_refuses_epochs_below_either_minimum() {
         SessionLimits limits;
         limits.max_epoch_bytes = limits_case.local_max;
         limits.min_epoch_bytes = limits_case.local_min;
+        // Ending the session completes a pending start, so its result
+        // outlives it.
+        std::optional<StatusCode> started;
         TestSession session(true, false, limits);
         session.trace->peer_epoch_bytes = limits_case.peer_max;
         session.trace->peer_min_epoch_bytes = limits_case.peer_min;
-        std::optional<StatusCode> started;
         session.engine->async_start(
             [&](Status status) { started = status.code(); });
         const Buffer response = auth_message(ytp1::AuthMessageType::Response,

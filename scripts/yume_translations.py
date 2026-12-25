@@ -19,6 +19,7 @@ CATALOG = ROOT / "translations/catalog.json"
 ID_RE = re.compile(r"^[a-z][a-z0-9]*(?:\.[a-z0-9]+)*$")
 TAG_RE = re.compile(r"</?[A-Za-z][^>]*>")
 TOKEN_RE = re.compile(r"%(?:\d+\$)?[-+# 0,(]*\d*(?:\.\d+)?[sdif]|%\d+")
+QT_ID_RE = re.compile(r'\bq[st]TrId\s*\(\s*"([^"]*)"')
 DIRECT_QT_RE = re.compile(r"\bqsTr\s*\(|(?<![A-Za-z0-9_])tr\s*\(")
 LANGS = ("ru", "ja", "uk")
 # A catalog language is a lowercase ISO 639 code, with a script subtag where
@@ -157,9 +158,11 @@ def load(path: Path = CATALOG) -> dict:
     except (OSError, json.JSONDecodeError) as e: raise SystemExit(f"catalog: {e}")
     return data
 
-def runtime_source_errors(root: Path = ROOT) -> list[str]:
-    """Reject source-text lookups so the catalog ID is the runtime identity."""
+def runtime_source_errors(data: dict, root: Path = ROOT) -> list[str]:
+    """Reject source-text lookups so the catalog ID is the runtime identity,
+    and literal IDs the catalog lacks, which the desktop would show as they are."""
     errors = []
+    known = {m.get("id") for m in data.get("messages", [])}
     paths = list((root / "src/gui").glob("**/*.cpp"))
     paths += list((root / "src/gui").glob("**/*.hpp"))
     paths += list((root / "src/gui").glob("**/*.qml"))
@@ -169,6 +172,10 @@ def runtime_source_errors(root: Path = ROOT) -> list[str]:
         for match in DIRECT_QT_RE.finditer(text):
             line = text.count("\n", 0, match.start()) + 1
             errors.append(f"{path.relative_to(root)}:{line}: use qsTrId/qtTrId with a catalog ID")
+        for match in QT_ID_RE.finditer(text):
+            if match.group(1) not in known:
+                line = text.count("\n", 0, match.start()) + 1
+                errors.append(f"{path.relative_to(root)}:{line}: unknown message ID {match.group(1)}")
     return errors
 
 def translation_errors(where: str, lang: str, value: str, message: dict, actual: list, data: dict) -> list[str]:
@@ -381,7 +388,7 @@ def main():
     if args.command=='validate':
         errors=validate(load(args.catalog));
         if args.catalog == CATALOG:
-            errors += runtime_source_errors()
+            errors += runtime_source_errors(data)
         if errors: print("\n".join(errors),file=sys.stderr); return 1
         checked = load(args.catalog)
         community = [f"{l} {community_coverage(checked, l):.0%}" for l in community_languages(checked)]

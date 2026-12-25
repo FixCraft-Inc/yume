@@ -502,10 +502,13 @@ esac
             )
             self._write_executable(
                 fake_bin / "python3",
-                """#!/bin/sh
+                f"""#!/bin/sh
+if [ "$2" = "--print-runtime-files" ]; then
+    exec "{sys.executable}" "$@"
+fi
 while [ "$#" -gt 0 ]; do
     if [ "$1" = "--output" ]; then
-        printf '{}\n' >"$2"
+        printf '{{}}\n' >"$2"
         exit 0
     fi
     shift

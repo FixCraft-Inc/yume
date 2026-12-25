@@ -16,25 +16,13 @@
 
 #include "common/secure_erase.hpp"
 
-#if defined(_WIN32)
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#include <sddl.h>
-#else
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 namespace yume::security {
 namespace {
 
-#if !defined(_WIN32)
 class FileDescriptor {
 public:
     explicit FileDescriptor(int fd = -1) noexcept : fd_(fd) {}
@@ -56,7 +44,6 @@ public:
 private:
     int fd_;
 };
-#endif
 
 void SetWriteError(std::string* error,
                    const char* action,
@@ -95,200 +82,6 @@ void AppendCleanupError(std::string* error,
         // runs out of memory.
     }
 }
-
-#if defined(_WIN32)
-
-class LocalSecurityDescriptor {
-public:
-    LocalSecurityDescriptor() = default;
-    ~LocalSecurityDescriptor() {
-        if (value_) (void)::LocalFree(value_);
-    }
-
-    LocalSecurityDescriptor(const LocalSecurityDescriptor&) = delete;
-    LocalSecurityDescriptor& operator=(const LocalSecurityDescriptor&) = delete;
-
-    PSECURITY_DESCRIPTOR* out() noexcept { return &value_; }
-    PSECURITY_DESCRIPTOR get() const noexcept { return value_; }
-
-private:
-    PSECURITY_DESCRIPTOR value_{nullptr};
-};
-
-bool ensure_private_directory_windows(const std::filesystem::path& path,
-                                      std::string* error) {
-    LocalSecurityDescriptor descriptor;
-    if (::ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            L"D:P(A;;FA;;;SY)(A;;FA;;;OW)", SDDL_REVISION_1,
-            descriptor.out(), nullptr) == 0) {
-        SetWriteError(error, "create private directory security descriptor",
-                      static_cast<int>(::GetLastError()),
-                      std::system_category());
-        return false;
-    }
-
-    SECURITY_ATTRIBUTES attributes{};
-    attributes.nLength = sizeof(attributes);
-    attributes.lpSecurityDescriptor = descriptor.get();
-    attributes.bInheritHandle = FALSE;
-
-    std::filesystem::path current = path.root_path();
-    std::vector<std::filesystem::path> components;
-    for (const auto& part : path.relative_path()) {
-        if (part.empty()) continue;
-        if (part == "." || part == "..") {
-            if (error) {
-                *error = "private directory path contains an unsafe component";
-            }
-            return false;
-        }
-        components.push_back(part);
-    }
-    if (components.empty()) {
-        if (error) *error = "private directory path has no components";
-        return false;
-    }
-
-    for (std::size_t index = 0; index < components.size(); ++index) {
-        current /= components[index];
-        bool created = false;
-        if (::CreateDirectoryW(current.c_str(), &attributes) != 0) {
-            created = true;
-        } else {
-            const DWORD create_error = ::GetLastError();
-            if (create_error != ERROR_ALREADY_EXISTS) {
-                SetWriteError(error, "create private directory",
-                              static_cast<int>(create_error),
-                              std::system_category());
-                return false;
-            }
-        }
-
-        const DWORD attributes_value = ::GetFileAttributesW(current.c_str());
-        if (attributes_value == INVALID_FILE_ATTRIBUTES ||
-            (attributes_value & FILE_ATTRIBUTE_DIRECTORY) == 0 ||
-            (attributes_value & FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
-            if (error) {
-                *error = "private directory path must contain only "
-                         "non-reparse directories";
-            }
-            return false;
-        }
-
-        const bool final_component = index + 1U == components.size();
-        if ((created || final_component) &&
-            ::SetFileSecurityW(current.c_str(), DACL_SECURITY_INFORMATION,
-                               descriptor.get()) == 0) {
-            SetWriteError(error, "protect private directory",
-                          static_cast<int>(::GetLastError()),
-                          std::system_category());
-            return false;
-        }
-    }
-    return true;
-}
-
-bool RemovePartialFile(const std::filesystem::path& path,
-                       std::string* error) noexcept {
-    if (::DeleteFileW(path.c_str()) != 0) {
-        return true;
-    }
-    AppendCleanupError(
-        error, "remove partial private file",
-        static_cast<int>(::GetLastError()), std::system_category());
-    return false;
-}
-
-bool WriteNewPrivateFile(const std::filesystem::path& path,
-                         std::span<const std::uint8_t> contents,
-                         std::string* error) {
-    // Protected DACL: full access for the file owner and LocalSystem only.
-    // Applying it through SECURITY_ATTRIBUTES makes the file private at the
-    // instant CREATE_NEW succeeds; there is no create-then-tighten window.
-    PSECURITY_DESCRIPTOR descriptor = nullptr;
-    if (::ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            L"D:P(A;;FA;;;SY)(A;;FA;;;OW)",
-            SDDL_REVISION_1,
-            &descriptor,
-            nullptr) == 0) {
-        SetWriteError(
-            error, "create private file security descriptor",
-            static_cast<int>(::GetLastError()), std::system_category());
-        return false;
-    }
-
-    SECURITY_ATTRIBUTES attributes{};
-    attributes.nLength = sizeof(attributes);
-    attributes.lpSecurityDescriptor = descriptor;
-    attributes.bInheritHandle = FALSE;
-    const HANDLE handle = ::CreateFileW(
-        path.c_str(),
-        GENERIC_WRITE,
-        0,
-        &attributes,
-        CREATE_NEW,
-        FILE_ATTRIBUTE_NORMAL,
-        nullptr);
-    ::LocalFree(descriptor);
-    if (handle == INVALID_HANDLE_VALUE) {
-        SetWriteError(
-            error, "create private file",
-            static_cast<int>(::GetLastError()), std::system_category());
-        return false;
-    }
-
-    auto close_and_remove = [&](const char* action,
-                                DWORD error_number) noexcept {
-        SetWriteError(
-            error, action, static_cast<int>(error_number),
-            std::system_category());
-        if (::CloseHandle(handle) == 0) {
-            AppendCleanupError(
-                error, "close partial private file",
-                static_cast<int>(::GetLastError()), std::system_category());
-        }
-        RemovePartialFile(path, error);
-        return false;
-    };
-
-    std::size_t offset = 0;
-    while (offset < contents.size()) {
-        const std::size_t remaining = contents.size() - offset;
-        const DWORD chunk = static_cast<DWORD>(
-            std::min<std::size_t>(
-                remaining,
-                static_cast<std::size_t>(
-                    std::numeric_limits<DWORD>::max())));
-        DWORD written = 0;
-        if (::WriteFile(
-                handle, contents.data() + offset, chunk, &written, nullptr) == 0) {
-            const DWORD write_error = ::GetLastError();
-            return close_and_remove("write private file", write_error);
-        }
-        if (written == 0) {
-            return close_and_remove("write private file", ERROR_WRITE_FAULT);
-        }
-        offset += static_cast<std::size_t>(written);
-    }
-
-    if (::FlushFileBuffers(handle) == 0) {
-        const DWORD flush_error = ::GetLastError();
-        return close_and_remove("flush private file", flush_error);
-    }
-
-    if (::CloseHandle(handle) == 0) {
-        const DWORD close_error = ::GetLastError();
-        SetWriteError(
-            error, "close private file", static_cast<int>(close_error),
-            std::system_category());
-        RemovePartialFile(path, error);
-        return false;
-    }
-    if (error) error->clear();
-    return true;
-}
-
-#else
 
 FileDescriptor open_private_parent_directory(
     const std::filesystem::path& raw_path,
@@ -530,8 +323,6 @@ bool WriteNewPrivateFileAt(int parent_fd,
     return true;
 }
 
-#endif
-
 // Creates or tightens the final directory to an owner-only, non-reparse
 // directory. Existing ancestors are not re-permissioned. The final component
 // is rejected if it is a symlink/reparse point or is not owned by the current
@@ -544,11 +335,7 @@ bool ensure_private_directory(const std::filesystem::path& path,
         return false;
     }
 
-#if defined(_WIN32)
-    return ensure_private_directory_windows(path, error);
-#else
     return ensure_private_directory_posix(path, error);
-#endif
 }
 
 }  // namespace
@@ -604,16 +391,8 @@ std::vector<std::uint8_t> read_private_file_strict(
     const std::filesystem::path& path,
     std::size_t maximum_bytes,
     std::string_view description) {
-    const std::string label = description.empty()
-        ? std::string("private file")
-        : std::string(description);
-#if defined(_WIN32)
-    (void)path;
-    (void)maximum_bytes;
-    throw std::runtime_error(
-        "YUME protected " + label +
-        " files are currently Linux/POSIX only");
-#else
+    const std::string label = description.empty() ? std::string("private file")
+                                                  : std::string(description);
     if (path.empty() || path.native().find('\0') != std::string::npos) {
         throw std::runtime_error(label + " path is invalid");
     }
@@ -687,7 +466,6 @@ std::vector<std::uint8_t> read_private_file_strict(
         break;
     }
     return contents;
-#endif
 }
 
 std::vector<std::uint8_t> ReadPrivateKeyFileStrict(

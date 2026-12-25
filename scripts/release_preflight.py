@@ -78,13 +78,6 @@ def openssl_dependency() -> dict[str, str]:
         raise SystemExit(f"Invalid OpenSSL dependency metadata: {error}") from error
 
 
-def liboqs_dependency() -> dict[str, str]:
-    try:
-        return load_dependencies()["liboqs"]
-    except (DependencyError, KeyError) as error:
-        raise SystemExit(f"Invalid liboqs dependency metadata: {error}") from error
-
-
 def transport_dependency() -> dict[str, object]:
     try:
         return active_profile_metadata()
@@ -188,9 +181,7 @@ def validate_workflow_guards() -> None:
     codeql_yml = (ROOT / ".github" / "workflows" / "codeql.yml").read_text(encoding="utf-8")
     cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
     openssl_helper = (ROOT / "scripts" / "ensure-openssl.sh").read_text(encoding="utf-8")
-    liboqs_helper = (ROOT / "scripts" / "build-liboqs-target.sh").read_text(encoding="utf-8")
     openssl = openssl_dependency()
-    liboqs = liboqs_dependency()
     required_release = (
         "linux-desktop-0.3.0",
         "libbrotli-dev",
@@ -271,17 +262,6 @@ def validate_workflow_guards() -> None:
     ):
         require(needle in openssl_helper,
                 f"OpenSSL helper is missing required release guard: {needle}")
-    require(liboqs["minimum_version"] == "0.16.0",
-            "liboqs dependency minimum changed without updating release guards")
-    require(liboqs["revision"] in liboqs_helper,
-            "liboqs helper source commit does not match dependency metadata")
-    for needle in (
-        'LIBOQS_PINNED_VERSION="0.16.0"',
-        'LIBOQS_PINNED_SHA256="162d5b510518ee5f285f82fa1f16402a885176e818bf1b1a4c3c91c9a2f01eae"',
-        'actual_hash="$(sha256sum',
-    ):
-        require(needle in liboqs_helper,
-                f"liboqs helper is missing required release guard: {needle}")
     require("branches: [main, DEV]" in ci_yml, "ci.yml must cover main and DEV")
     require("scripts/check_dependency_sbom.py --check" in ci_yml,
             "CI preflight must reject stale declared-dependency SBOM metadata")

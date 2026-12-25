@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <limits>
 
+#include "common/dns_name.hpp"
+
 namespace yume::providers {
 namespace {
 
@@ -35,42 +37,16 @@ void append_bytes(std::vector<std::byte>* output,
 
 std::optional<std::string> canonicalize_ytp1_h2_server_name(
     std::string_view server_name) noexcept {
-    if (server_name.empty() ||
-        server_name.size() > kYtp1H2AdmissionMaxServerNameBytes ||
-        server_name.front() == '.' || server_name.back() == '.') {
+    if (!common::valid_dns_name(server_name, common::DnsNameCase::Any))
         return std::nullopt;
-    }
     try {
         std::string canonical(server_name);
         std::transform(canonical.begin(), canonical.end(), canonical.begin(),
-                       [](unsigned char ch) {
-                           return static_cast<char>(
-                               ch >= 'A' && ch <= 'Z' ? ch + ('a' - 'A') : ch);
+                       [](char ch) {
+                           return ch >= 'A' && ch <= 'Z'
+                                      ? static_cast<char>(ch - 'A' + 'a')
+                                      : ch;
                        });
-        std::size_t label_begin = 0U;
-        while (label_begin < canonical.size()) {
-            const std::size_t dot = canonical.find('.', label_begin);
-            const std::size_t label_end =
-                dot == std::string::npos ? canonical.size() : dot;
-            const std::size_t label_size = label_end - label_begin;
-            if (label_size == 0U || label_size > 63U ||
-                canonical[label_begin] == '-' ||
-                canonical[label_end - 1U] == '-') {
-                return std::nullopt;
-            }
-            for (std::size_t index = label_begin; index < label_end; ++index) {
-                const unsigned char ch = static_cast<unsigned char>(
-                    canonical[index]);
-                if (!((ch >= 'a' && ch <= 'z') ||
-                      (ch >= '0' && ch <= '9') || ch == '-')) {
-                    return std::nullopt;
-                }
-            }
-            if (dot == std::string::npos) {
-                break;
-            }
-            label_begin = dot + 1U;
-        }
         return canonical;
     } catch (...) {
         return std::nullopt;

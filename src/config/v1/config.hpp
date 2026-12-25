@@ -19,6 +19,7 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include "common/ip_network.hpp"
+#include "common/version.hpp"
 
 namespace yume::config::v1 {
 
@@ -62,11 +63,11 @@ inline constexpr bool kDefaultIdleEpochRotation = false;
 // and sends a rekey exchange after every burst of traffic, which a browser
 // session does not show.
 
-inline constexpr std::string_view kSuiteId = "ytp1-tls13-h2";
-inline constexpr std::string_view kSecureChannelProvider = "tls13-native";
-inline constexpr std::string_view kFrontDoorProvider = "h2-web";
-inline constexpr std::string_view kCarrierProvider = "h2-duplex";
-inline constexpr std::string_view kSessionComponent = "ytp1-hybrid";
+inline constexpr std::string_view kSuiteId = kTransportSuite;
+using yume::kCarrierProvider;
+using yume::kFrontDoorProvider;
+using yume::kSecureChannelProvider;
+using yume::kSessionComponent;
 
 enum class Role {
     Client,
@@ -830,6 +831,12 @@ bool IsIpAddressLiteral(std::string_view value);
 // ABI checks a destination of a declared family by the same rule.
 bool IsIpv4Literal(std::string_view value) noexcept;
 bool IsIpv6Literal(std::string_view value) noexcept;
+
+// Why value is no file reference, or null when it is one: a path of at most
+// kMaxFileReferenceBytes without control characters, surrounding whitespace,
+// home expansion, a URI scheme, a ".." component or inline key material.
+// Every reader of a reference applies this rule, the identity stores' too.
+const char* FileReferenceProblem(std::string_view value) noexcept;
 
 // Bounds input and nesting, applies the run settings and delegates to Parse.
 // No path is opened and no credential material is read by either entry

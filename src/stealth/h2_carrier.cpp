@@ -422,7 +422,9 @@ public:
 #if YUME_ENABLE_DEV_DIAGNOSTICS
         diagnostics::Stopwatch feed_timer(collect_timing_);
 #endif
+        receiving_ = true;
         const auto rv = nghttp2_session_mem_recv2(session_.get(), data, size);
+        receiving_ = false;
 #if YUME_ENABLE_DEV_DIAGNOSTICS
         stats_.h2_feed_calls += 1;
         stats_.h2_feed_bytes += size;
@@ -2119,8 +2121,11 @@ private:
                           HeaderValue(headers, ":path"));
     }
 
+    // nghttp2 forbids sending from inside a receive callback, directly or
+    // through a call the callback makes. Whatever a callback submits stays
+    // queued until Feed() flushes after the input.
     void Flush() {
-        if (failed()) return;
+        if (failed() || receiving_) return;
         ObserveCarrierWindowState();
         const std::size_t trace_output_before = serialized_output_.size();
 #if YUME_ENABLE_DEV_DIAGNOSTICS
@@ -2246,6 +2251,8 @@ private:
     std::string authority_;
     std::string error_;
     bool callback_failed_{false};
+    // Set while nghttp2_session_mem_recv2 runs, see Flush().
+    bool receiving_{false};
     std::int32_t priming_stream_id_{-1};
     std::int32_t css_stream_id_{-1};
     std::int32_t js_stream_id_{-1};

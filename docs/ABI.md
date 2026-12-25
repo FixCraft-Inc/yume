@@ -420,7 +420,11 @@ can retry after the cause is resolved and `yume_endpoint_stop(endpoint, 0)`
 settles `FAILED` through `STOPPING` to `STOPPED`. Start accepts only `CREATED`
 or `STOPPED`; a direct retry from `FAILED` returns `YUME_STATUS_INVALID_STATE`
 without starting work or emitting lifecycle events. A client start
-that outlives its deadline reports `YUME_STATUS_TIMEOUT`. Declared adapters,
+that outlives its deadline reports `YUME_STATUS_TIMEOUT`. A client whose server
+name does not resolve, or whose server refuses the connection, reports
+`YUME_STATUS_NOT_FOUND`. A server that does not answer the TCP connection
+within 10 seconds reports `YUME_STATUS_CLOSED`, or `YUME_STATUS_TIMEOUT` when
+the caller's own deadline is shorter. Declared adapters,
 a `control` socket, a `cluster` or `circuits` section and reverse-proxy
 cover report `YUME_STATUS_UNSUPPORTED` instead of starting without them. Never infer a status from the message.
 
@@ -466,7 +470,8 @@ is sent.
 `yume_open_options` contains a service name, stream/packet kind, and an
 optional typed destination. Custom named services omit the suffix or use
 destination kind `NONE`. Hostname, IPv4, and IPv6 descriptors are validated
-strictly, including a nonzero port. Clients send the destination with
+strictly, including a nonzero port. A hostname is a lowercase DNS name and not
+a number such as `010.0.0.1`, which a resolver would read as an address. Clients send the destination with
 the named service to the native server. Its direct TCP adapter authorizes the
 request, resolves hostnames, checks every resolved address against configured
 destinations, and only then connects. Application-accepted named services

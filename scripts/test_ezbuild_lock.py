@@ -53,10 +53,11 @@ class BuildLockTest(unittest.TestCase):
             "PATH": str(programs) + os.pathsep + os.environ["PATH"],
         }
 
-    def invoke(self, directory: str, clean: bool = False) -> subprocess.CompletedProcess:
+    def invoke(self, directory: str, clean: bool = False,
+               start: Path | None = None) -> subprocess.CompletedProcess:
         return subprocess.run(
             ["bash", str(self.repo / "ezbuild.sh"), "--clean" if clean else "--no-pull"],
-            cwd=self.repo, env={**self.environment, "YUME_BUILD_DIR": directory},
+            cwd=start or self.repo, env={**self.environment, "YUME_BUILD_DIR": directory},
             text=True, capture_output=True, timeout=10, check=False)
 
     @contextlib.contextmanager
@@ -91,6 +92,19 @@ class BuildLockTest(unittest.TestCase):
         result = self.invoke(str(self.build), clean=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertFalse(self.build.exists())
+
+    def test_starting_elsewhere_leaves_that_directory_alone(self) -> None:
+        other = self.root / "other"
+        (other / "build").mkdir(parents=True)
+        kept = other / "build/kept"
+        kept.write_text("another project's output\n")
+        for clean in (False, True):
+            with self.subTest(clean=clean):
+                result = self.invoke("build", clean=clean, start=other)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(sorted(path.name for path in other.iterdir()), ["build"])
+                self.assertTrue(kept.is_file())
+        self.assertFalse(self.build.exists(), "clean missed this checkout's own build")
 
     def test_clean_refuses_source_and_ancestors(self) -> None:
         # Even a broken safety check must only delete this test's own tree.

@@ -19,6 +19,50 @@ The patch file now carries context lines and must match them exactly. Without
 them, `patch` placed two changes at the wrong lines of 3.5.10 and still
 reported success.
 
+`yume-doctor` reads keys, applies file sizes and loads the cover site with
+`yumed`'s own code, so it no longer accepts a kit that `yumed` refuses, such as
+one with an `EC PRIVATE KEY` block or a hidden file in the cover site.
+`yumed --validate` also refuses a cover site that cannot load and a service
+without an adapter, and `yume --validate` refuses packet adapters without a
+numeric server address. `cluster-add` checks the configuration it writes
+before it changes any file, and `remove-client` returns exit status 3 when the
+client is removed but the change is incomplete.
+
+A forward destination may be written in either case. Before, an uppercase
+letter passed validation and then stopped the client from starting. SOCKS5
+requests and the C ABI refuse a host name made only of numbers, such as
+`010.0.0.1`, which the server's resolver would read as 8.0.0.1.
+
+A new kit's certificate comes from a CA named after the host. Earlier kits named
+it `YUME 0.3 Local Setup CA`, which every visitor could read. `yume-doctor`
+reports such a certificate, and [Operations](../OPERATIONS.md#public-endpoints)
+describes replacing it.
+
+The HTTP/2 carrier no longer sends from inside a receive callback, which its
+library forbids. Cancelling a TCP connection during its last writes no longer
+keeps the connection in memory. The connect deadline also covers an
+application's socket protection step, and a cancelled name lookup reports that
+it was cancelled.
+
+The website's checksum page reads digests from GitHub's release record. It
+tried to read the `.sha256` files, which GitHub does not let another site fetch,
+so it could never show one. `ezbuild.sh` works on its own checkout from any
+directory. Before, it wrote its log to the directory it was started from, and
+could update that directory's repository or delete its `build`. In the desktop
+app, refusals from an unsafe kits folder and a bad kit name are translated.
+
+Errors say what failed. A configuration is refused first by its role and
+schema, on the command line as in the C ABI, then by any other key. `yume` and
+`yumed` print why they stopped by name, such as `address-in-use`, instead of a
+number. A state file error names the file and keeps the cause. When a packet
+adapter cannot start, `yumed` reports that error even if the cleanup after it
+fails too. Traffic totals include data that arrived for a stream this side had
+just cancelled, since that data spent flow credit.
+
+The unfinished Windows branches are gone from the native sources, which build
+for Linux and Android. The `YUME_PCH` CMake option, unused helper scripts and
+the separate liboqs build script are removed.
+
 Client configuration, cluster lists and `yume-setup` refuse IPv6 literal
 server hosts before connecting or provisioning. Use a DNS host with
 `endpoint.connect_address` or a cluster node's `address` to dial IPv6.

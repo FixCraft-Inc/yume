@@ -18,7 +18,8 @@ development, with an independent security review planned.
 ## What it does
 
 Applications reach `yume` through a local SOCKS5 listener (TCP CONNECT and UDP
-ASSOCIATE), or the whole Linux machine routes through a managed TUN device.
+ASSOCIATE), through a local port forwarded to one destination or service, or
+the whole Linux machine routes through a managed TUN device.
 By default, `yume` carries connections over one session to `yumed`, which
 opens the destination sockets allowed by its policy. Configured TCP circuits
 can instead leave through two or three servers in one operator's cluster.
@@ -83,7 +84,7 @@ private keys, so move client files over a trusted channel.
 
 | Program | Purpose |
 | --- | --- |
-| `yume` | Client: SOCKS5 TCP/UDP listener and Linux managed TUN |
+| `yume` | Client: SOCKS5 TCP/UDP listener, local forwards and Linux managed TUN |
 | `yumed` | Server: TLS/HTTP/2 front door, cover site, authentication, policy and exit |
 | `yume-setup` | Creates server and client kits, adds and removes clients |
 | `yume-doctor` | Checks configuration and credential files |

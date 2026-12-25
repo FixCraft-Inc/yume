@@ -580,22 +580,6 @@
       }
     },
     {
-      "id": "add.the.kit.your.server.s.owner.gave.you.then.connect",
-      "source": "Add the kit your server's owner gave you, then connect.",
-      "context": "Android AppStrings",
-      "owner": "android.app.i18n",
-      "notes": "Preserve technical terms and formatting placeholders.",
-      "translations": {
-        "ru": "Добавьте набор, который дал владелец сервера, и подключайтесь.",
-        "ja": "サーバーの管理者から受け取ったキットを追加してから、接続してください。",
-        "uk": "Додайте набір, який дав власник сервера, і підключайтеся.",
-        "zh-Hans": "添加服务器管理员提供给您的套件，然后连接。"
-      },
-      "requirements": {
-        "placeholders": []
-      }
-    },
-    {
       "id": "add.a.kit",
       "source": "Add a kit",
       "context": "Android AppStrings",
@@ -1092,7 +1076,7 @@
         "ru": "Эта версия Yume или сервер не принимают настройки этого набора. Если вы меняли его настройку, сбросьте её. Иначе попросите у владельца сервера новый набор.",
         "ja": "このキットの設定は、このバージョンの Yume またはサーバーで受け付けられません。チューニングを変更した場合は元に戻してください。それ以外の場合は、サーバーの管理者に新しいキットを依頼してください。",
         "uk": "Ця версія Yume або сервер не приймають налаштування цього набору. Якщо ви змінювали його налаштування, скиньте їх. Інакше попросіть у власника сервера новий набір.",
-        "zh-Hans": "此版本的 Yume 或服务器不接受该套件的设置。如果你更改过它的调优，请重置。否则请向服务器所有者索取新的套件。"
+        "zh-Hans": "此版本的 Yume 或服务器不接受该套件的设置。如果您更改过它的调优，请重置。否则请向服务器所有者索取新的套件。"
       },
       "requirements": {
         "placeholders": []
@@ -4332,7 +4316,7 @@
         "ru": "\"Разработка на основе open source — один из самых вдохновляющих опытов в создании программного обеспечения. Вам не нужно ждать, пока кто-то исправит проблему или добавит новую функцию — вы можете создать решение самостоятельно.\"",
         "ja": "「オープンソースを土台に開発することは、ソフトウェア開発で最も力を与えてくれる体験の一つです。問題の修正や機能の追加を誰かに待つ必要はなく、自分で解決策を作ることができます。」",
         "uk": "\"Розробка на основі open source — один із найсильніших досвідів у програмуванні. Не потрібно чекати, поки хтось виправить проблему чи додасть функцію — ви можете створити рішення самі.\"",
-        "zh-Hans": "“基于开源进行开发，是软件开发中最能赋予人力量的体验之一。你不必等待别人修复问题或添加功能——你可以自己动手构建解决方案。”"
+        "zh-Hans": "“基于开源进行开发，是软件开发中最能赋予人力量的体验之一。您不必等待别人修复问题或添加功能——您可以自己动手构建解决方案。”"
       },
       "requirements": {
         "placeholders": []
@@ -4355,25 +4339,6 @@
           "%1"
         ],
         "character_limit": 80
-      }
-    },
-    {
-      "id": "route.hops",
-      "source": "%d hops",
-      "context": "Route summary",
-      "owner": "desktop.gui.Labels",
-      "notes": "Plural count; keep %d numeric.",
-      "translations": {
-        "ru": "%d переходов",
-        "ja": "%d ホップ",
-        "uk": "%d переходів",
-        "zh-Hans": "%d 跳"
-      },
-      "requirements": {
-        "placeholders": [
-          "%d"
-        ],
-        "plural": "count"
       }
     },
     {
@@ -6186,9 +6151,9 @@
       },
       "maintainer_review": true,
       "translations": {
-        "ru": "Сейчас нельзя построить маршрут из %1. yume предлагает маршрут из %2 через:",
+        "ru": "Сейчас нельзя построить настроенный маршрут (%1). yume предлагает маршрут (%2) через:",
         "ja": "現在、%1の経路は構築できません。yume は次を経由する %2の経路を提案しています：",
-        "uk": "Зараз неможливо побудувати маршрут із %1. yume пропонує маршрут із %2 через:",
+        "uk": "Зараз неможливо побудувати налаштований маршрут (%1). yume пропонує маршрут (%2) через:",
         "zh-Hans": "目前无法建立 %1的路径。yume 提议改用 %2的路径，经过："
       },
       "platform": "desktop"
@@ -7639,9 +7604,9 @@
         ]
       },
       "translations": {
-        "ru": "до %1, разрешённых набором",
+        "ru": "минимум, разрешённый набором: %1",
         "ja": "キットで承認された %1まで",
-        "uk": "до %1, схвалених набором",
+        "uk": "мінімум, схвалений набором: %1",
         "zh-Hans": "套件已预先批准，最短 %1"
       },
       "platform": "desktop"
@@ -8263,16 +8228,16 @@
       "source": "%1 hops",
       "context": "Desktop GUI",
       "owner": "src/gui",
-      "notes": "Desktop runtime message; preserve technical terms and placeholder order/signature.",
+      "notes": "The number is always 2 or 3. Other messages insert this text, so keep it in the form that follows a colon. Preserve the placeholder.",
       "requirements": {
         "placeholders": [
           "%1"
         ]
       },
       "translations": {
-        "ru": "%1 переходов",
+        "ru": "%1 перехода",
         "ja": "%1 ホップ",
-        "uk": "%1 переходів",
+        "uk": "%1 переходи",
         "zh-Hans": "%1 跳"
       }
     },
@@ -8622,25 +8587,6 @@
         "ja": "キット名ではありません",
         "uk": "Неприпустиме ім’я набору",
         "zh-Hans": "不是有效的套件名称"
-      },
-      "platform": "desktop"
-    },
-    {
-      "id": "desktop.not.a.kit.directory",
-      "source": "%1 is not a kit directory",
-      "context": "Desktop GUI diagnostics",
-      "owner": "src/gui",
-      "notes": "Desktop UI diagnostic; preserve Qt placeholders and technical terms.",
-      "requirements": {
-        "placeholders": [
-          "%1"
-        ]
-      },
-      "translations": {
-        "ru": "%1 не является каталогом набора",
-        "ja": "%1 はキットディレクトリではありません",
-        "uk": "%1 не є каталогом набору",
-        "zh-Hans": "%1 不是套件目录"
       },
       "platform": "desktop"
     },
@@ -9716,22 +9662,6 @@
       "maintainer_review": true
     },
     {
-      "id": "provider.ready",
-      "source": "Provisioned",
-      "context": "Android optional provider presentation",
-      "owner": "android.app.consumer",
-      "notes": "Provider means an explicitly selected service operator. Issuer means its separately accepted authorization server. Keep service API and transport access deadlines distinct.",
-      "requirements": {
-        "placeholders": []
-      },
-      "translations": {
-        "ru": "Доступ настроен",
-        "ja": "設定済み",
-        "uk": "Доступ налаштовано",
-        "zh-Hans": "已配置"
-      }
-    },
-    {
       "id": "provider.suspended",
       "source": "Access paused. Choose your server again to continue.",
       "context": "Android optional provider presentation",
@@ -9926,23 +9856,6 @@
         "uk": "Очікуваний ключ сервера",
         "zh-Hans": "预期的服务器密钥"
       }
-    },
-    {
-      "id": "provider.code.refused",
-      "source": "The kit or opening code was refused. Request the code again and retry once.",
-      "context": "Android optional provider presentation",
-      "owner": "android.app.consumer",
-      "notes": "Provider means an explicitly selected service operator. Issuer means its separately accepted authorization server. Keep service API and transport access deadlines distinct.",
-      "requirements": {
-        "placeholders": []
-      },
-      "translations": {
-        "ru": "Набор или код открытия не принят. Запросите код снова и повторите попытку один раз.",
-        "ja": "キットまたは開封コードが拒否されました。コードを再度入手し、一度だけ再試行してください。",
-        "uk": "Набір або код відкриття не прийнято. Запросіть код знову та повторіть спробу один раз.",
-        "zh-Hans": "套件或打开代码被拒绝。请重新获取代码，然后重试一次。"
-      },
-      "maintainer_review": true
     },
     {
       "id": "provider.signed.in",

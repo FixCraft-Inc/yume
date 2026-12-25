@@ -16,6 +16,7 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <optional>
 #include <utility>
 
 #include <QDir>
@@ -837,6 +838,28 @@ private slots:
         QVERIFY(!remove_kit(places, QStringLiteral("linked"), error));
         QVERIFY(QFileInfo(link).isSymLink());
         QVERIFY(QDir(outside).exists());
+
+        QVERIFY(::chmod(QFile::encodeName(places.kits).constData(), 0777) == 0);
+        QVERIFY(!remove_kit(places, QStringLiteral("linked"), error));
+        QCOMPARE(error,
+                 QStringLiteral(
+                     "the kits root is not a safe directory of this user"));
+    }
+
+    void kit_import_explains_a_refused_name() {
+        if (g_rtl) QSKIP("the left-to-right run covers kit storage");
+        QTemporaryDir storage;
+        QVERIFY(storage.isValid());
+        const Places places{storage.filePath(QStringLiteral("kits")), {}, {}};
+        QObject context;
+        std::optional<QString> refused;
+        import_kit(&context, places, storage.filePath(QStringLiteral("sealed")),
+                   QStringLiteral(".hidden"), QByteArray("code"),
+                   [&](const QString& error) { refused = error; });
+        QTRY_VERIFY(refused.has_value());
+        QCOMPARE(*refused, qtTrId("desktop.invalid.kit.name"));
+        QVERIFY(*refused != QStringLiteral("desktop.invalid.kit.name"));
+        QVERIFY(!QFileInfo::exists(places.kits));
     }
 
     void keyboard_kit_rename_cancels_and_keeps_selection() {

@@ -547,6 +547,9 @@ class ChromeNativeWireTests(unittest.TestCase):
             self.assertEqual(len(grease_exts), 2)
             self.assertEqual(len(set(grease_exts)), 2)
 
+            # Chrome puts no GREASE value here, so the raw list must match.
+            self.assertEqual(raw_u16_vector(bodies[0x000D], 2), self.cap_sigalgs)
+
             self.assertTrue(is_grease(shares[0][0]))
             self.assertEqual(shares[0][0], groups[0],
                              "supported_groups and key_share must share GREASE")

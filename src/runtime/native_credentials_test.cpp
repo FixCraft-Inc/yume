@@ -62,10 +62,8 @@ extern "C" [[noreturn]] void __wrap___cxa_throw(void* exception,
 #include "ytp/protocol.hpp"
 #include "ytp/security.hpp"
 
-#if !defined(_WIN32)
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 namespace {
 
@@ -162,7 +160,6 @@ struct Identity final {
 class Directory final {
 public:
     Directory() {
-#if !defined(_WIN32)
         std::array<char, 44> candidate{};
         constexpr std::string_view kTemplate =
             "/tmp/yume-native-credentials.XXXXXX";
@@ -170,9 +167,6 @@ public:
         const char* created = ::mkdtemp(candidate.data());
         check(created != nullptr, "test private directory creation failed");
         path_ = created;
-#else
-        throw std::runtime_error("protected credential tests require POSIX");
-#endif
     }
     ~Directory() {
         std::error_code ignored;
@@ -654,7 +648,6 @@ void test_file_boundaries(Fixture& fixture) {
     check(!fixture.load_server().ok(), "group-readable credential accepted");
     std::filesystem::permissions(path, std::filesystem::perms::owner_read |
                                            std::filesystem::perms::owner_write);
-#if !defined(_WIN32)
     const auto alias = fixture.directory.path() / "credentials/alias.key";
     std::filesystem::create_symlink("admission.key", alias);
     auto config = fixture.server_config;
@@ -670,7 +663,6 @@ void test_file_boundaries(Fixture& fixture) {
                                    fixture.directory.path())
                .ok(),
           "FIFO credential accepted");
-#endif
     check(fixture.load_server().ok(),
           "valid credentials did not recover after rejected inputs");
 }
@@ -1241,8 +1233,11 @@ void test_cluster_membership(Fixture& fixture) {
     check(load(config).status().code() == StatusCode::FailedPrecondition,
           "a state file of another cluster was accepted");
     fixture.write("cluster-state.json", "{}");
-    check(load(config).status().code() == StatusCode::InvalidArgument,
+    const auto malformed = load(config).status();
+    check(malformed.code() == StatusCode::InvalidArgument,
           "a malformed state file was accepted");
+    check(malformed.message().find(state_path.string()) != std::string::npos,
+          "a refused state file was not named");
     std::filesystem::remove(state_path);
     check(take(load(config)).cluster->saved_serial == 0U,
           "a missing state file did not start from nothing");
@@ -1344,6 +1339,12 @@ void test_client_circuits(Fixture& fixture) {
           "a foreign circuits state was not written");
     check(load().status().code() == StatusCode::FailedPrecondition,
           "a circuits state of another cluster was accepted");
+    fixture.write("circuits-state.json", "{}");
+    const auto malformed = load().status();
+    check(
+        malformed.code() == StatusCode::InvalidArgument &&
+            malformed.message().find(state_path.string()) != std::string::npos,
+        "a malformed circuits state was accepted or not named");
     check(saved::write_state(state_path, {operator_key.id, 7U}).ok(),
           "the circuits state was not written");
     loaded = take(load());

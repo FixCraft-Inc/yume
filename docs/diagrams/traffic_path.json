@@ -18,7 +18,7 @@
       "kind": "client",
       "title": "yume",
       "sub": "on your device",
-      "note": "Collects traffic from applications and sends it to the server inside one long-lived connection that looks like a browser visiting a website.",
+      "note": "Collects traffic from applications and sends it to the server inside one long-lived connection that opens the way a browser visit does.",
       "source": [
         "src/runtime/native_client_runtime.cpp"
       ]

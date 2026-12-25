@@ -6,13 +6,13 @@
 
 #include "config/v1/config.hpp"
 
+#include "common/dns_name.hpp"
 #include "common/egress_address.hpp"
 #include "common/service_name.hpp"
 #include "common/version.hpp"
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <charconv>
 #include <initializer_list>
 #include <limits>
@@ -27,7 +27,7 @@ namespace {
 
 using Json = nlohmann::json;
 
-constexpr std::size_t kMaxHostBytes = 253;
+constexpr std::size_t kMaxHostBytes = common::kMaxDnsNameBytes;
 constexpr std::size_t kMaxProfileBytes = 128;
 constexpr std::size_t kMaxInterfaceNameBytes = 15;
 
@@ -261,31 +261,11 @@ bool IsIpv6(std::string_view value) noexcept {
            left_units + right_units < 8;
 }
 
-bool IsDnsName(std::string_view value) {
-    if (value.empty() || value.size() > kMaxHostBytes) return false;
-    const bool numeric_dots_only =
-        std::all_of(value.begin(), value.end(), [](char ch) {
-            return (ch >= '0' && ch <= '9') || ch == '.';
-        });
-    if (numeric_dots_only) return false;
-
-    std::size_t start = 0;
-    while (start <= value.size()) {
-        const std::size_t end = value.find('.', start);
-        const std::string_view label = value.substr(
-            start, end == std::string_view::npos ? value.size() - start
-                                                 : end - start);
-        if (label.empty() || label.size() > 63 ||
-            !IsAsciiAlnum(label.front()) || !IsAsciiAlnum(label.back()) ||
-            !std::all_of(label.begin(), label.end(), [](char ch) {
-                return IsAsciiAlnum(ch) || ch == '-';
-            })) {
-            return false;
-        }
-        if (end == std::string_view::npos) break;
-        start = end + 1;
-    }
-    return true;
+// A name in either case. A number is no name, and one that is no IPv4 literal
+// either would reach an address nobody wrote.
+bool IsDnsName(std::string_view value) noexcept {
+    return common::valid_dns_name(value, common::DnsNameCase::Any) &&
+           !common::numeric_host_name(value);
 }
 
 bool IsIpLiteral(std::string_view value) {
@@ -327,36 +307,8 @@ bool HasParentTraversal(std::string_view value) {
 
 void ValidateFileReference(std::string_view value,
                            const std::string& pointer) {
-    if (value.empty()) {
-        Fail(pointer, "file reference must not be empty");
-    }
-    if (value.size() > kMaxFileReferenceBytes) {
-        Fail(pointer,
-             "file reference must be at most " +
-                 std::to_string(kMaxFileReferenceBytes) + " bytes");
-    }
-    if (std::any_of(value.begin(), value.end(), [](char ch) {
-            const auto byte = static_cast<unsigned char>(ch);
-            return byte < 0x20 || byte == 0x7f;
-        })) {
-        Fail(pointer, "file reference must not contain control characters");
-    }
-    if (std::isspace(static_cast<unsigned char>(value.front())) != 0 ||
-        std::isspace(static_cast<unsigned char>(value.back())) != 0) {
-        Fail(pointer, "file reference must not have surrounding whitespace");
-    }
-    if (value.front() == '~') {
-        Fail(pointer, "file reference must not depend on home expansion");
-    }
-    if (value.find("://") != std::string_view::npos) {
-        Fail(pointer, "file reference must be a path, not a URI");
-    }
-    if (value == "." || HasParentTraversal(value)) {
-        Fail(pointer, "file reference must not contain parent traversal");
-    }
-    if (LooksLikeInlineSecret(value)) {
-        Fail(pointer, "inline credential material is forbidden; use a file path");
-    }
+    if (const char* problem = FileReferenceProblem(value))
+        Fail(pointer, problem);
 }
 
 FileReference ParseFileReference(const Json& object,
@@ -557,7 +509,7 @@ std::string ParseProfile(const Json& value, const std::string& pointer) {
     }
     // The build qualifies exactly one profile and always presents it, so a
     // document naming another one would load and silently run with the
-    // built-in geometry. yume-doctor refuses the same input with this text.
+    // built-in geometry.
     if (profile != kEvidenceProfile) {
         Fail(pointer, "profile is not qualified by this build");
     }
@@ -949,8 +901,8 @@ TunNetwork parse_tun_network(const Json& value, const std::string& pointer, std:
     for (std::size_t i = 0; i < domains.size(); ++i) {
         const auto item = IndexPointer(JoinPointer(dns_pointer, "domains"), i);
         auto text = ReadString(domains.at(i), item, kMaxHostBytes);
-        if (text != "." && (!IsDnsName(text) || text.back() == '.' ||
-            std::any_of(text.begin(), text.end(), [](char ch) { return ch >= 'A' && ch <= 'Z'; })))
+        if (text != "." &&
+            (!common::valid_dns_name(text) || common::numeric_host_name(text)))
             Fail(item, "must be a lowercase DNS routing domain or '.'");
         if (std::find(result.dns_domains.begin(), result.dns_domains.end(), text) != result.dns_domains.end())
             Fail(item, "duplicate routing domain");
@@ -1102,14 +1054,22 @@ std::vector<Adapter> ParseAdapters(const Json& adapters,
                                   {"host", "port"});
                 const std::string host_pointer =
                     JoinPointer(destination_pointer, "host");
-                const auto& host =
+                auto host =
                     ReadString(value.at("host"), host_pointer, kMaxHostBytes);
                 if (!IsClientHost(host)) {
                     Fail(host_pointer, "must be an IP literal or DNS host name");
                 }
+                // An OPEN carries a name in lowercase.
+                std::transform(
+                    host.begin(), host.end(), host.begin(), [](char ch) {
+                        return ch >= 'A' && ch <= 'Z'
+                                   ? static_cast<char>(ch - 'A' + 'a')
+                                   : ch;
+                    });
                 destination = ForwardDestination{
-                    host, ParsePort(value.at("port"),
-                                    JoinPointer(destination_pointer, "port"))};
+                    std::move(host),
+                    ParsePort(value.at("port"),
+                              JoinPointer(destination_pointer, "port"))};
             }
             parsed.emplace_back(ForwardAdapter(service, std::move(listener),
                                                std::move(destination)));
@@ -1419,12 +1379,46 @@ bool IsIpv6Literal(std::string_view value) noexcept {
     return IsIpv6(value);
 }
 
+const char* FileReferenceProblem(std::string_view value) noexcept {
+    if (value.empty()) return "file reference must not be empty";
+    if (value.size() > kMaxFileReferenceBytes)
+        return "file reference is too long";
+    if (std::any_of(value.begin(), value.end(), [](char ch) {
+            const auto byte = static_cast<unsigned char>(ch);
+            return byte < 0x20 || byte == 0x7f;
+        })) {
+        return "file reference must not contain control characters";
+    }
+    if (value.front() == ' ' || value.back() == ' ')
+        return "file reference must not have surrounding whitespace";
+    if (value.front() == '~')
+        return "file reference must not depend on home expansion";
+    if (value.find("://") != std::string_view::npos)
+        return "file reference must be a path, not a URI";
+    if (value == "." || HasParentTraversal(value))
+        return "file reference must not contain parent traversal";
+    if (LooksLikeInlineSecret(value))
+        return "inline credential material is forbidden, use a file path";
+    return nullptr;
+}
+
 ValidationError::ValidationError(std::string json_pointer, std::string detail)
     : std::runtime_error(FormatValidationMessage(json_pointer, detail)),
       json_pointer_(std::move(json_pointer)),
       detail_(std::move(detail)) {}
 
 Config Parse(const nlohmann::json& document) {
+    // The role and the schema come first, so a document written for another
+    // schema or program is refused by them and not by the first key that
+    // schema 1 does not know.
+    if (!document.is_object()) Fail("", "must be an object");
+    for (const std::string_view key : {"role", "schema"}) {
+        if (!document.contains(key))
+            Fail(JoinPointer("", key), "required key is missing");
+    }
+    const Role role = ParseRole(document.at("role"));
+    static_cast<void>(ReadBoundedUnsigned(document.at("schema"), "/schema",
+                                          kSchema, kSchema));
     CheckClosedObject(
         document, "",
         {"schema", "role", "endpoint", "suite", "credentials", "cover",
@@ -1432,14 +1426,6 @@ Config Parse(const nlohmann::json& document) {
         {"schema", "role", "endpoint", "suite", "credentials", "cover",
          "services", "adapters", "limits"});
 
-    const std::uint32_t schema =
-        ReadBoundedUnsigned(document.at("schema"), "/schema", kSchema, kSchema);
-    if (schema != kSchema) {
-        // ReadBoundedUnsigned already enforces this. Keep the invariant local
-        // if the supported schema range ever becomes wider.
-        Fail("/schema", "unsupported schema");
-    }
-    const Role role = ParseRole(document.at("role"));
     Endpoint endpoint = ParseEndpoint(document.at("endpoint"), role);
     Suite suite = ParseSuite(document.at("suite"));
     Credentials credentials =

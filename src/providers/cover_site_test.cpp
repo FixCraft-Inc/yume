@@ -7,6 +7,7 @@
 #include "test_support/allocation_failure.hpp"
 
 #include "providers/cover_site.hpp"
+#include "stealth/cover_profile.hpp"
 
 #include <cstdlib>
 #include <fstream>
@@ -14,11 +15,11 @@
 #include <limits>
 #include <new>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 
-#if !defined(_WIN32)
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 namespace {
 thread_local int allocation_failure_after = -1;
@@ -35,7 +36,6 @@ void check_test_allocation(std::size_t) {
 }
 }
 
-
 namespace {
 using namespace yume::providers;
 using yume::engine::StatusCode;
@@ -45,7 +45,6 @@ void require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
 }
 
-#if !defined(_WIN32)
 class SiteFiles final {
 public:
     SiteFiles() {
@@ -325,6 +324,30 @@ void test_startup_allocation_failures_are_contained() {
     require(completed, "allocation failure sweep did not reach successful startup");
 }
 
+// The directory walk runs in yumed and in yume-doctor, which holds keys, so
+// no allocation failure in it may end the process.
+void test_directory_allocation_failures_are_contained() {
+    SiteFiles files;
+    files.write("404.html", "<title>Not found</title>");
+    require(fs::create_directory(files.root() / "assets"),
+            "cannot create assets");
+    files.write("assets/index.html", "<title>Assets</title>");
+    for (int index = 0; index < 10'000; ++index) {
+        allocation_failure_after = index;
+        allocation_failed = false;
+        const auto result = CoverSite::load_directory(files.root());
+        allocation_failure_after = -1;
+        if (!allocation_failed) {
+            require(result.ok(), "directory load failed without a fault");
+            return;
+        }
+        require(result.status().code() == StatusCode::ResourceExhausted ||
+                    result.status().code() == StatusCode::InvalidArgument,
+                "an allocation failure in the directory walk was not refused");
+    }
+    require(false, "the sweep did not reach a successful directory load");
+}
+
 void test_directory_snapshot_and_bounds() {
     SiteFiles files;
     files.write("404.html", "<title>Not found</title>");
@@ -357,7 +380,42 @@ void test_directory_snapshot_and_bounds() {
     require(fs::remove(files.root() / "404.html"), "cannot remove test 404");
     require(!CoverSite::load_directory(files.root()).ok(), "missing 404 accepted");
 }
-#endif
+
+void test_profile_cover_names_what_it_refuses() {
+    SiteFiles files;
+    files.write("404.html", "<title>Page unavailable</title>");
+    const auto& profile = yume::cover_profile::active();
+    const auto refused = [&](std::string_view detail) {
+        const auto result = load_profile_cover(files.root(), profile);
+        return !result.ok() &&
+               result.status().message().find(detail) != std::string_view::npos;
+    };
+    require(!profile.assets.empty(), "the profile requests no asset");
+    const auto first = std::string(profile.assets.front().path);
+    require(refused("lacks an asset the browser profile requests: " + first),
+            "a missing profile asset was not named");
+    for (const auto& asset : profile.assets) {
+        const auto relative = fs::path(asset.path).relative_path();
+        fs::create_directories(files.root() / relative.parent_path());
+        files.write(relative, "asset");
+    }
+    require(load_profile_cover(files.root(), profile).ok(),
+            "a complete profile cover did not load");
+
+    files.write(".secret", "not public");
+    require(refused("hidden, linked or special entry: /.secret"),
+            "a hidden entry was not named");
+    require(fs::remove(files.root() / ".secret"),
+            "cannot remove test hidden file");
+
+    auto deep = files.root();
+    for (int level = 0; level < kMaxCoverDirectoryLevels; ++level) deep /= "d";
+    fs::create_directories(deep);
+    require(load_profile_cover(files.root(), profile).ok(),
+            "the deepest permitted directory was refused");
+    fs::create_directory(deep / "d");
+    require(refused("nested too deeply"), "excessive directory depth accepted");
+}
 
 }  // namespace
 
@@ -365,7 +423,6 @@ int main(int argc, char** argv) {
     yume::test::before_allocate_on_any_thread.store(check_test_allocation);
 
     try {
-#if !defined(_WIN32)
         // The Node protocol test compares these native bytes with its live
         // reference. Date belongs to the H2 encoder, not this snapshot.
         if (argc == 4 && std::string_view(argv[1]) == "--method-response") {
@@ -384,14 +441,9 @@ int main(int argc, char** argv) {
         test_configuration_and_retained_bounds();
         test_file_confinement_and_special_files();
         test_startup_allocation_failures_are_contained();
+        test_directory_allocation_failures_are_contained();
         test_directory_snapshot_and_bounds();
-#else
-        (void)argc;
-        (void)argv;
-        require(!CoverSite::load(".", {{"/", "index.html", "text/html"}},
-                                    "missing.html").ok(),
-                "unsupported platform failed to close file confinement boundary");
-#endif
+        test_profile_cover_names_what_it_refuses();
         return 0;
     } catch (const std::exception& exception) {
         allocation_failure_after = -1;

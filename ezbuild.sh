@@ -7,6 +7,9 @@ set -euo pipefail
 # YUME ezbuild: install dependencies and build the native Linux programs.
 
 EZBUILD_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Everything below, git, the build directory and the log included, belongs to
+# this checkout, whatever directory the script was started from.
+cd "${EZBUILD_REPO_ROOT}"
 # shellcheck source=scripts/lib/user_context.sh
 source "${EZBUILD_REPO_ROOT}/scripts/lib/user_context.sh"
 

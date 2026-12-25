@@ -21,6 +21,7 @@
 #include "engine/route_provider.hpp"
 #include "providers/asio_execution_context.hpp"
 #include "providers/asio_tcp_byte_channel_provider.hpp"
+#include "providers/cover_site.hpp"
 #include "providers/system_resolver.hpp"
 #include "runtime/native_credentials.hpp"
 #include "stealth/outer_carrier_observer.hpp"
@@ -262,6 +263,12 @@ struct NativePeerSession final {
     std::string identity;
     std::chrono::steady_clock::time_point admitted_at;
 };
+
+// A server configuration's cover site, loaded and checked as the endpoint
+// starts with it. A reverse-proxy cover fails with FailedPrecondition.
+engine::Result<std::shared_ptr<const providers::CoverSite>> load_native_cover(
+    const config::v1::Config& config,
+    const std::filesystem::path& config_base_directory);
 
 class NativeEndpoint final {
 public:

@@ -19,7 +19,7 @@
 #include "engine/session_engine.hpp"
 #include "engine/status.hpp"
 #include "providers/asio_execution_context.hpp"
-#include "runtime/native_client_runtime.hpp"
+#include "runtime/native_client_status.hpp"
 #include "runtime/native_endpoint.hpp"
 
 namespace yume::runtime {

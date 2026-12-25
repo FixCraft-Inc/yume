@@ -32,9 +32,7 @@
 #include <utility>
 #include <vector>
 
-#if !defined(_WIN32)
 #include <sys/socket.h>
-#endif
 
 #include <boost/asio/post.hpp>
 #include <boost/asio/io_context.hpp>
@@ -56,7 +54,6 @@
 #include "ytp/protocol.hpp"
 #include "ytp/security.hpp"
 
-#if !defined(_WIN32)
 namespace test_allocation_failure {
 
 // One-shot injection targets a selected actor turn. Sustained injection covers
@@ -108,9 +105,6 @@ void check_test_allocation(std::size_t size) {
     if (test_allocation_failure::consume()) throw std::bad_alloc();
 }
 }
-
-
-#endif
 
 namespace yume::providers {
 namespace {
@@ -1419,7 +1413,6 @@ void test_tcp_read_waits_for_data(RequestFactory& requests) {
     server.wait();
 }
 
-#if !defined(_WIN32)
 // An idle connection's pending read holds no read buffer. Phones keep many
 // idle connections open, and each used to hold max_tcp_read_bytes.
 void test_idle_tcp_read_holds_no_buffer(RequestFactory& requests) {
@@ -1462,7 +1455,6 @@ void test_idle_tcp_read_holds_no_buffer(RequestFactory& requests) {
     channel->close();
     server.wait();
 }
-#endif
 
 void test_udp_round_trip_and_truncation(RequestFactory& requests) {
     UdpServer server([](Udp::socket& socket) {
@@ -2060,11 +2052,9 @@ void test_operation_cancellation_is_independent(RequestFactory& requests) {
     AsioDirectRouteLimits limits;
     limits.max_tcp_write_bytes = 128U * 1024U;
     auto provider = make_provider(runtime, limits, [](NativeSocket socket) {
-#if !defined(_WIN32)
         int size = 1;
-        CHECK(::setsockopt(static_cast<int>(socket.handle), SOL_SOCKET, SO_SNDBUF,
-                           &size, sizeof(size)) == 0);
-#endif
+        CHECK(::setsockopt(static_cast<int>(socket.handle), SOL_SOCKET,
+                           SO_SNDBUF, &size, sizeof(size)) == 0);
         return Status::success();
     });
     auto request = requests.make(ipv4_destination(
@@ -2137,6 +2127,38 @@ void test_provider_cancel_pending_open(RequestFactory& requests) {
     CHECK(result.status().code() == StatusCode::Cancelled);
 }
 
+// The connect deadline covers the socket protector, and an open cancelled
+// meanwhile reports the cancellation, not the deadline it also missed.
+void test_connect_deadline_covers_protection(RequestFactory& requests,
+                                             bool tcp) {
+    using namespace std::chrono_literals;
+    boost::asio::io_context peer_context;
+    Tcp::acceptor tcp_peer(peer_context,
+                           {boost::asio::ip::address_v4::loopback(), 0U});
+    Udp::socket udp_peer(peer_context,
+                         {boost::asio::ip::address_v4::loopback(), 0U});
+    const auto request = requests.make(ipv4_destination(
+        tcp ? ytp1::TransportProtocol::Tcp : ytp1::TransportProtocol::Udp,
+        tcp ? tcp_peer.local_endpoint().port()
+            : udp_peer.local_endpoint().port()));
+    for (const bool cancelled : {false, true}) {
+        IoRuntime runtime;
+        AsioDirectRouteLimits limits;
+        limits.connect_timeout = 1ms;
+        AsioDirectRouteProvider* cancel_target = nullptr;
+        auto provider = make_provider(runtime, limits, [&](NativeSocket) {
+            if (cancelled) cancel_target->cancel();
+            std::this_thread::sleep_for(25ms);
+            return Status::success();
+        });
+        cancel_target = provider.get();
+        const auto result = open_route(runtime, provider, request);
+        CHECK(!result.ok());
+        CHECK(result.status().code() ==
+              (cancelled ? StatusCode::Cancelled : StatusCode::Closed));
+    }
+}
+
 void test_socket_protector_failures(RequestFactory& requests) {
     IoRuntime runtime;
     std::atomic<unsigned int> calls{0U};
@@ -2166,7 +2188,6 @@ void test_socket_protector_failures(RequestFactory& requests) {
     CHECK(failed.status().code() == StatusCode::Internal);
 }
 
-#if !defined(_WIN32)
 struct CompletionRecord final {
     unsigned calls{0U};
     StatusCode code{StatusCode::Internal};
@@ -2374,15 +2395,12 @@ void test_open_allocation_failure_releases_capacity(RequestFactory& requests) {
     }
     CHECK(failures > 0U && successes > 0U);
 }
-#endif
 
 }  // namespace
 }  // namespace yume::providers
 
 int main(int argc, char** argv) {
-#if !defined(_WIN32)
     yume::test::before_allocate_on_any_thread.store(check_test_allocation);
-#endif
 
     try {
         if (argc == 2 && std::string_view(argv[1]) == "--read-end") {
@@ -2404,9 +2422,7 @@ int main(int argc, char** argv) {
         yume::providers::test_tcp_round_trip_and_half_close(requests);
         yume::providers::test_tcp_reset_is_terminal_read_failure(requests);
         yume::providers::test_tcp_read_waits_for_data(requests);
-#if !defined(_WIN32)
         yume::providers::test_idle_tcp_read_holds_no_buffer(requests);
-#endif
         yume::providers::test_udp_round_trip_and_truncation(requests);
         yume::providers::test_dns_and_connect_errors(requests);
         yume::providers::test_active_capacity_and_release(requests);
@@ -2418,11 +2434,14 @@ int main(int argc, char** argv) {
         yume::providers::test_operation_cancellation_is_independent(requests);
         yume::providers::test_provider_cancel_pending_open(requests);
         yume::providers::test_socket_protector_failures(requests);
+        yume::providers::test_connect_deadline_covers_protection(requests,
+                                                                 true);
+        yume::providers::test_connect_deadline_covers_protection(requests,
+                                                                 false);
         for (const bool tcp : {false, true}) {
             yume::providers::test_resolved_route_policy(requests, tcp);
             yume::providers::test_dns_policy_before_any_connect(requests, tcp);
         }
-#if !defined(_WIN32)
         for (const bool tcp : {false, true}) {
             for (const auto action : {yume::providers::CleanupAction::Cancel,
                     yume::providers::CleanupAction::Close,
@@ -2434,8 +2453,8 @@ int main(int argc, char** argv) {
             yume::providers::test_pending_dns_under_sustained_allocation_failure(requests, tcp, true);
             yume::providers::test_pending_dns_under_sustained_allocation_failure(requests, tcp, false);
         }
-        yume::providers::test_open_allocation_failure_releases_capacity(requests);
-#endif
+        yume::providers::test_open_allocation_failure_releases_capacity(
+            requests);
         std::cout << "Asio direct-route provider tests passed\n";
         return 0;
     } catch (const std::exception& exception) {

@@ -78,10 +78,11 @@ std::vector<X509Ptr> read_certificates(const providers::keys::KeyContext& keys,
 // Whether certificate names host, an IP literal or a DNS name, as a TLS
 // client checks it.
 bool certificate_names(X509* certificate, std::string_view host);
-// Whether certificate chains to one of trust as a TLS server certificate at
-// security level 2, now.
+// Whether chain's first certificate leads to one of trust as a TLS server
+// certificate at security level 2, now. The rest of chain are intermediates,
+// which a TLS server sends along and a client uses without trusting them.
 bool verify_server_certificate(const providers::keys::KeyContext& keys,
-                               X509* certificate,
+                               std::span<const X509Ptr> chain,
                                std::span<const X509Ptr> trust);
 // Whether a certificate's notAfter is still ahead.
 bool certificate_current(X509* certificate);

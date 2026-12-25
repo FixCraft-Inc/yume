@@ -196,12 +196,6 @@
       <extracomment>source: No server yet; context: Android AppStrings; owner: android.app.i18n; Preserve technical terms and formatting placeholders.</extracomment>
       <translation>还没有服务器</translation>
     </message>
-    <message id="add.the.kit.your.server.s.owner.gave.you.then.connect">
-      <location filename="catalog:add.the.kit.your.server.s.owner.gave.you.then.connect" line="1"/>
-      <source></source>
-      <extracomment>source: Add the kit your server's owner gave you, then connect.; context: Android AppStrings; owner: android.app.i18n; Preserve technical terms and formatting placeholders.</extracomment>
-      <translation>添加服务器管理员提供给您的套件，然后连接。</translation>
-    </message>
     <message id="add.a.kit">
       <location filename="catalog:add.a.kit" line="1"/>
       <source></source>
@@ -386,7 +380,7 @@
       <location filename="catalog:this.kit.s.configuration.is.not.one.this.version.of.yum" line="1"/>
       <source></source>
       <extracomment>source: This kit's settings are not ones this version of Yume or the server accepts. If you changed its tuning, reset it. Otherwise ask the server's owner for a new kit.; context: Android AppStrings; owner: android.app.i18n; Shown when this library cannot run the kit, or when the server refuses the kit's limits, such as how often keys rotate. Preserve technical terms and formatting placeholders.</extracomment>
-      <translation>此版本的 Yume 或服务器不接受该套件的设置。如果你更改过它的调优，请重置。否则请向服务器所有者索取新的套件。</translation>
+      <translation>此版本的 Yume 或服务器不接受该套件的设置。如果您更改过它的调优，请重置。否则请向服务器所有者索取新的套件。</translation>
     </message>
     <message id="vpn.interface.failed">
       <location filename="catalog:vpn.interface.failed" line="1"/>
@@ -1592,19 +1586,13 @@
       <location filename="catalog:building.on.open.source.is.one.of.the.most.empowering.e" line="1"/>
       <source></source>
       <extracomment>source: "Building on open source is one of the most empowering experiences in software development. You do not have to wait for someone else to fix an issue or add a feature — you can build the solution yourself."; context: Android AppStrings; owner: android.app.i18n; Preserve technical terms and formatting placeholders.</extracomment>
-      <translation>“基于开源进行开发，是软件开发中最能赋予人力量的体验之一。你不必等待别人修复问题或添加功能——你可以自己动手构建解决方案。”</translation>
+      <translation>“基于开源进行开发，是软件开发中最能赋予人力量的体验之一。您不必等待别人修复问题或添加功能——您可以自己动手构建解决方案。”</translation>
     </message>
     <message id="accessibility.copy.value">
       <location filename="catalog:accessibility.copy.value" line="1"/>
       <source></source>
       <extracomment>source: Copy %1; context: Accessible copy action; owner: desktop.gui.CopyRow; Keep the action verb and the value label; %1 is the label.</extracomment>
       <translation>复制%1</translation>
-    </message>
-    <message id="route.hops">
-      <location filename="catalog:route.hops" line="1"/>
-      <source></source>
-      <extracomment>source: %d hops; context: Route summary; owner: desktop.gui.Labels; Plural count; keep %d numeric.</extracomment>
-      <translation>%1 跳</translation>
     </message>
     <message id="desktop.gbit.s">
       <location filename="catalog:desktop.gbit.s" line="1"/>
@@ -2923,7 +2911,7 @@
     <message id="desktop.1.hops">
       <location filename="catalog:desktop.1.hops" line="1"/>
       <source></source>
-      <extracomment>source: %1 hops; context: Desktop GUI; owner: src/gui; Desktop runtime message; preserve technical terms and placeholder order/signature.</extracomment>
+      <extracomment>source: %1 hops; context: Desktop GUI; owner: src/gui; The number is always 2 or 3. Other messages insert this text, so keep it in the form that follows a colon. Preserve the placeholder.</extracomment>
       <translation>%1 跳</translation>
     </message>
     <message id="desktop.1.hop.route">
@@ -3045,12 +3033,6 @@
       <source></source>
       <extracomment>source: not a kit name; context: Desktop GUI diagnostics; owner: src/gui; Desktop UI diagnostic; preserve Qt placeholders and technical terms.</extracomment>
       <translation>不是有效的套件名称</translation>
-    </message>
-    <message id="desktop.not.a.kit.directory">
-      <location filename="catalog:desktop.not.a.kit.directory" line="1"/>
-      <source></source>
-      <extracomment>source: %1 is not a kit directory; context: Desktop GUI diagnostics; owner: src/gui; Desktop UI diagnostic; preserve Qt placeholders and technical terms.</extracomment>
-      <translation>%1 不是套件目录</translation>
     </message>
     <message id="desktop.cannot.remove.kit">
       <location filename="catalog:desktop.cannot.remove.kit" line="1"/>
@@ -3436,12 +3418,6 @@
       <extracomment>source: Browser sign-in is unavailable in this build. A verified application registration is required.; context: Android optional provider presentation; owner: android.app.consumer; Provider means an explicitly selected service operator. Issuer means its separately accepted authorization server. Keep service API and transport access deadlines distinct.</extracomment>
       <translation>此构建无法通过浏览器登录。需要经过验证的应用注册。</translation>
     </message>
-    <message id="provider.ready">
-      <location filename="catalog:provider.ready" line="1"/>
-      <source></source>
-      <extracomment>source: Provisioned; context: Android optional provider presentation; owner: android.app.consumer; Provider means an explicitly selected service operator. Issuer means its separately accepted authorization server. Keep service API and transport access deadlines distinct.</extracomment>
-      <translation>已配置</translation>
-    </message>
     <message id="provider.suspended">
       <location filename="catalog:provider.suspended" line="1"/>
       <source></source>
@@ -3513,12 +3489,6 @@
       <source></source>
       <extracomment>source: Expected server key; context: Android optional provider presentation; owner: android.app.consumer; Provider means an explicitly selected service operator. Issuer means its separately accepted authorization server. Keep service API and transport access deadlines distinct.</extracomment>
       <translation>预期的服务器密钥</translation>
-    </message>
-    <message id="provider.code.refused">
-      <location filename="catalog:provider.code.refused" line="1"/>
-      <source></source>
-      <extracomment>source: The kit or opening code was refused. Request the code again and retry once.; context: Android optional provider presentation; owner: android.app.consumer; Provider means an explicitly selected service operator. Issuer means its separately accepted authorization server. Keep service API and transport access deadlines distinct.</extracomment>
-      <translation>套件或打开代码被拒绝。请重新获取代码，然后重试一次。</translation>
     </message>
     <message id="provider.signed.in">
       <location filename="catalog:provider.signed.in" line="1"/>

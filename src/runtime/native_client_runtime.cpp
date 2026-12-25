@@ -8,10 +8,12 @@
 
 #include <algorithm>
 #include <new>
+#include <optional>
 #include <string>
 #include <utility>
 #include <variant>
 
+#include "common/ip_network.hpp"
 #include "engine/session_engine.hpp"
 #include "engine/stream_handler.hpp"
 #include "runtime/circuit_pool.hpp"
@@ -59,6 +61,16 @@ std::string describe(std::string_view prefix, const Status& status) {
         text += status.message();
     }
     return text;
+}
+
+// The numeric address the client connects to first, which a managed TUN's
+// routes must leave out.
+std::optional<common::IpInterfaceAddress> numeric_first_hop(
+    const config::v1::Config& config) {
+    const auto& address =
+        std::get<config::v1::ClientEndpoint>(config.endpoint()).first_hop();
+    return common::parse_canonical_ip_interface(
+        address + (address.find(':') == std::string::npos ? "/32" : "/128"));
 }
 
 }  // namespace
@@ -197,6 +209,23 @@ struct NativeClientRuntime::State final : std::enable_shared_from_this<State> {
     bool closing{false};
 };
 
+Status check_client_runtime_config(const config::v1::Config& config) {
+    if (config.role() != config::v1::Role::Client)
+        return Status(StatusCode::InvalidArgument,
+                      "a client configuration is required");
+    const bool packets = std::any_of(
+        config.adapters().begin(), config.adapters().end(),
+        [](const auto& adapter) {
+            return std::holds_alternative<config::v1::PacketAdapter>(adapter);
+        });
+    if (packets && !numeric_first_hop(config))
+        return Status(StatusCode::InvalidArgument,
+                      "packet adapters require a numeric transport host, "
+                      "endpoint.connect_address "
+                      "or SOCKS5 proxy");
+    return Status::success();
+}
+
 engine::Result<std::shared_ptr<NativeClientRuntime>> NativeClientRuntime::create(
     std::shared_ptr<providers::AsioExecutionContext> context,
     const config::v1::Config& config,
@@ -212,6 +241,8 @@ engine::Result<std::shared_ptr<NativeClientRuntime>> NativeClientRuntime::create
     }
     context->require_context();
     try {
+        if (auto checked = check_client_runtime_config(config); !checked.ok())
+            return Created(std::move(checked));
         auto state = std::make_shared<State>(context, report, options,
                                              std::move(on_stopped));
         SessionKeeperOptions keeping;
@@ -263,14 +294,9 @@ engine::Result<std::shared_ptr<NativeClientRuntime>> NativeClientRuntime::create
             }
         }
         if (!state->packets.empty()) {
-            // The client's own connection must stay outside the tunnel.
-            const auto& address = std::get<config::v1::ClientEndpoint>(config.endpoint()).first_hop();
-            state->transport_address = common::parse_canonical_ip_interface(
-                address + (address.find(':') == std::string::npos ? "/32" : "/128"));
-            if (!state->transport_address)
-                return Created(Status(StatusCode::InvalidArgument,
-                    "packet adapters require a numeric transport host, endpoint.connect_address "
-                    "or SOCKS5 proxy"));
+            // The client's own connection must stay outside the tunnel. The
+            // check above made sure this address is numeric.
+            state->transport_address = numeric_first_hop(config);
         }
         NativeEndpointOptions endpoint_options;
         endpoint_options.max_sessions = 1U;

@@ -30,16 +30,3 @@ yume_real_uid() {
     fi
     printf '%s\n' "${uid}"
 }
-
-yume_real_gid() {
-    local gid
-    gid="$(id -g)"
-    if [[ -n "${SUDO_USER:-}" ]]; then
-        local sudo_gid
-        sudo_gid="$(id -g "${SUDO_USER}" 2>/dev/null || true)"
-        if [[ -n "${sudo_gid}" ]]; then
-            gid="${sudo_gid}"
-        fi
-    fi
-    printf '%s\n' "${gid}"
-}

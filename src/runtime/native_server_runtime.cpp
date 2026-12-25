@@ -600,6 +600,32 @@ struct NativeServerRuntime::State final : std::enable_shared_from_this<State> {
     }
 };
 
+Status check_server_runtime_config(const config::v1::Config& config) {
+    if (config.role() != config::v1::Role::Server)
+        return Status(StatusCode::InvalidArgument,
+                      "a server configuration is required");
+    for (const auto& service : config.services()) {
+        if (!has_runtime_adapter(config, service)) {
+            return Status(StatusCode::FailedPrecondition,
+                          "service '" + service.name() +
+                              "' needs a direct, module or packet adapter, or "
+                              "an application embedding it through the C ABI");
+        }
+    }
+#ifdef __linux__
+    const auto& endpoint =
+        std::get<config::v1::ServerEndpoint>(config.endpoint());
+    for (const auto& adapter : config.adapters()) {
+        const auto* packet = std::get_if<config::v1::PacketAdapter>(&adapter);
+        if (!packet) continue;
+        if (auto routes = validate_packet_routes(*packet, endpoint);
+            !routes.ok())
+            return routes;
+    }
+#endif
+    return Status::success();
+}
+
 engine::Result<std::shared_ptr<NativeServerRuntime>> NativeServerRuntime::create(
     std::shared_ptr<providers::AsioExecutionContext> context,
     const config::v1::Config& config,
@@ -612,13 +638,8 @@ engine::Result<std::shared_ptr<NativeServerRuntime>> NativeServerRuntime::create
     }
     context->require_context();
     try {
-        for (const auto& service : config.services()) {
-            if (!has_runtime_adapter(config, service)) {
-                return Created(Status(StatusCode::FailedPrecondition,
-                    "service '" + service.name() +
-                    "' needs a direct, module or packet adapter, or an application embedding it through the C ABI"));
-            }
-        }
+        if (auto checked = check_server_runtime_config(config); !checked.ok())
+            return Created(std::move(checked));
         auto state = std::make_shared<State>(context, config);
         state->on_stopped = std::make_shared<Stopped>(std::move(on_stopped));
         state->report = runtime_options.report;
@@ -633,8 +654,6 @@ engine::Result<std::shared_ptr<NativeServerRuntime>> NativeServerRuntime::create
                 return Created(Status(StatusCode::FailedPrecondition,
                     "managed packet adapters require Linux"));
 #else
-                auto status = validate_packet_routes(*packet, endpoint);
-                if (!status.ok()) return Created(std::move(status));
                 auto created = NativePacketAdapter::create(context, *packet);
                 if (!created.ok()) return Created(created.status());
                 auto handler = std::move(created).take_value();
@@ -819,17 +838,13 @@ engine::Status NativeServerRuntime::start() {
                         }
                     });
             } catch (...) {
-                const auto cleanup = network->close();
-                if (!cleanup.ok()) {
-                    state->close();
-                    return cleanup;
-                }
+                if (!network->close().ok()) state->say("TUN cleanup failed");
                 throw;
             }
             if (!status.ok()) {
-                const auto cleanup = network->close();
+                if (!network->close().ok()) state->say("TUN cleanup failed");
                 state->close();
-                return cleanup.ok() ? status : cleanup;
+                return status;
             }
         }
 #endif

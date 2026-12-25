@@ -82,7 +82,7 @@ def check_community_languages(data: dict) -> None:
     refused(lambda d: d["community_languages"].update(en=d["community_languages"].pop("de")), "and not English")
     refused(lambda d: d["maintained_language_details"]["ru"].update(credits=[]), "at least one translator")
     refused(lambda d: d["maintained_language_details"].pop("uk"), "cover exactly the maintained languages")
-    refused(lambda d: [m for m in d["messages"] if m["id"] == "route.hops"][0]["translations"].update(de="Hops"), "placeholders")
+    refused(lambda d: [m for m in d["messages"] if m["id"] == "desktop.1.hops"][0]["translations"].update(de="Hops"), "placeholders")
     check_language_tags(data)
     low = with_community(data, 0.5)
     if not any("below the 80% floor" in error for error in mod.validate(low)):
@@ -232,7 +232,7 @@ def main() -> int:
     args = parser.parse_args()
     data = mod.load()
     errors = mod.validate(data)
-    errors += mod.runtime_source_errors()
+    errors += mod.runtime_source_errors(data)
     if args.android_root:
         errors += mod.android_source_errors(data, args.android_root)
     if errors:
@@ -265,6 +265,17 @@ def main() -> int:
             if not actual.is_file() or actual.read_bytes() != expected.read_bytes():
                 raise SystemExit(f"stale Android ID catalog: {actual}")
 
+    # The desktop shows an ID the catalog lacks as it stands.
+    with tempfile.TemporaryDirectory() as tmp:
+        gui = Path(tmp) / "src/gui"
+        gui.mkdir(parents=True)
+        (gui / "page.qml").write_text('text: qsTrId("nav.back")\ntext: qsTrId("no.such.message")\n')
+        (gui / "store.cpp").write_text('error = qtTrId(\n    "no.such.reason");\n')
+        if mod.runtime_source_errors(data, Path(tmp)) != [
+                "src/gui/page.qml:2: unknown message ID no.such.message",
+                "src/gui/store.cpp:1: unknown message ID no.such.reason"]:
+            raise SystemExit("an unknown desktop message ID was accepted")
+
     # English edits keep typed identities stable; a removed ID must fail validation.
     import copy
     changed = copy.deepcopy(data)
@@ -283,14 +294,12 @@ def main() -> int:
         assert mod.android_source_errors(data, out)
 
     by_id = {m["id"]: m for m in data["messages"]}
-    required = {"nav.back", "preparing.language", "posture.server.detail", "accessibility.copy.value", "route.hops"}
+    required = {"nav.back", "preparing.language", "posture.server.detail", "accessibility.copy.value"}
     missing = required - by_id.keys()
     if missing:
         raise SystemExit("representative catalog IDs missing: " + ", ".join(sorted(missing)))
     if not by_id["posture.server.detail"]["requirements"].get("multiline"):
         raise SystemExit("technical explanation must declare multiline formatting")
-    if by_id["route.hops"]["requirements"].get("plural") != "count":
-        raise SystemExit("count-sensitive route message must declare plural=count")
 
     check_community_languages(data)
     check_language_scripts(data)

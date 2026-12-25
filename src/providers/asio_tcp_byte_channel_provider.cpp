@@ -570,20 +570,17 @@ public:
     }
 
     void request_cancel() noexcept override {
-        {
-            std::lock_guard<std::mutex> lock(submission_mutex_);
-            cancel_through_ = next_operation_id_ - 1U;
-        }
-        request_control();
+        std::lock_guard<std::mutex> lock(submission_mutex_);
+        if (close_requested_) return;
+        cancel_through_ = next_operation_id_ - 1U;
+        submit_control();
     }
 
     void request_close() noexcept {
-        {
-            std::lock_guard<std::mutex> lock(submission_mutex_);
-            if (close_requested_) return;
-            close_requested_ = true;
-        }
-        request_control();
+        std::lock_guard<std::mutex> lock(submission_mutex_);
+        if (close_requested_) return;
+        close_requested_ = true;
+        submit_control();
     }
 
 private:
@@ -747,7 +744,7 @@ private:
                     operation.cancellation_token.register_callback(
                         [weak = this->weak_from_this()]() noexcept {
                             if (auto self = weak.lock()) {
-                                self->request_control();
+                                self->request_operation_cancel();
                             }
                         });
                 if (!registration.ok()) {
@@ -820,7 +817,7 @@ private:
                     operation.cancellation_token.register_callback(
                         [weak = this->weak_from_this()]() noexcept {
                             if (auto self = weak.lock()) {
-                                self->request_control();
+                                self->request_operation_cancel();
                             }
                         });
                 if (!registration.ok()) {
@@ -852,7 +849,16 @@ private:
         }
     }
 
-    void request_control() noexcept {
+    void request_operation_cancel() noexcept {
+        std::lock_guard<std::mutex> lock(submission_mutex_);
+        if (close_requested_) return;
+        submit_control();
+    }
+
+    // Called with submission_mutex_ held and never after a close was
+    // submitted. A cancel racing close is queued before close returns or not
+    // at all, so nothing keeps this channel alive after the final drain.
+    void submit_control() noexcept {
         channels_->context()->submit(control_, this->shared_from_this());
     }
 
@@ -1332,11 +1338,14 @@ private:
         boost::system::error_code ignored;
         socket_.cancel(ignored);
         socket_.close(ignored);
-        finish(Result<std::unique_ptr<ByteChannel>>(
-            cancellation_requested_.load(std::memory_order_acquire)
-                ? cancelled_status()
-                : Status::diagnostic(StatusCode::Closed,
-                                     "TCP endpoint connection timed out")));
+        finish(Result<std::unique_ptr<ByteChannel>>(connect_timeout_status()));
+    }
+
+    Status connect_timeout_status() const noexcept {
+        return cancellation_requested_.load(std::memory_order_acquire)
+                   ? cancelled_status()
+                   : Status::diagnostic(StatusCode::Closed,
+                                        "TCP endpoint connection timed out");
     }
 
     static Status resolution_failure(const Status& status) noexcept {
@@ -1429,10 +1438,8 @@ private:
                 }
                 if (connect_timer_.expiry() <=
                     std::chrono::steady_clock::now()) {
-                    finish(
-                        Result<std::unique_ptr<ByteChannel>>(Status::diagnostic(
-                            StatusCode::Closed,
-                            "TCP endpoint connection timed out")));
+                    finish(Result<std::unique_ptr<ByteChannel>>(
+                        connect_timeout_status()));
                     return;
                 }
                 socket_.async_connect(

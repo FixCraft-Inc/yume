@@ -426,22 +426,7 @@ def timed_download(socks_port: int | None, host: str, port: int, seconds: float)
             raise session.SessionFailure("the stream ended before its first byte")
         first_byte = time.monotonic()
         check.feed(chunk)
-        half, stop = first_byte + seconds / 2, first_byte + seconds
-        at_half = None
-        while (now := time.monotonic()) < stop:
-            if at_half is None and now >= half:
-                at_half = (now, check.offset)
-            chunk = connection.recv(1 << 20)
-            if not chunk:
-                raise session.SessionFailure("the stream ended before the measurement window")
-            check.feed(chunk)
-        finished = time.monotonic()
-    elapsed = finished - first_byte
-    half_time, half_bytes = at_half or (first_byte, 0)
-    tail = finished - half_time
-    return {"first_byte_ms": round((first_byte - started) * 1000, 2), "bytes": check.offset,
-            "seconds": round(elapsed, 3), "mbit_s": round(check.offset * 8 / 1e6 / elapsed, 2),
-            "tail_mbit_s": round((check.offset - half_bytes) * 8 / 1e6 / tail, 2) if tail > 0 else 0.0}
+        return wan.measure_window(connection, check, started, first_byte, seconds)
 
 
 def small_request(socks_port: int | None, host: str, port: int) -> float:
@@ -460,26 +445,7 @@ def small_request(socks_port: int | None, host: str, port: int) -> float:
 
 def parallel_downloads(socks_port: int | None, host: str, port: int, seconds: float,
                        streams: int) -> dict[str, object]:
-    results: list[dict[str, float] | None] = [None] * streams
-    errors: list[str] = []
-
-    def worker(index: int) -> None:
-        try:
-            results[index] = timed_download(socks_port, host, port, seconds)
-        except (session.SessionFailure, OSError) as error:
-            errors.append(f"stream {index}: {error}")
-
-    threads = [threading.Thread(target=worker, args=(index,), daemon=True) for index in range(streams)]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join(timeout=seconds + 90)
-    if errors or any(thread.is_alive() for thread in threads) or any(result is None for result in results):
-        raise session.SessionFailure("parallel downloads failed: " + (", ".join(errors) or "a download did not finish"))
-    finished = [result for result in results if result is not None]
-    tails = [result["tail_mbit_s"] for result in finished]
-    return {"streams": finished, "aggregate_tail_mbit_s": round(sum(tails), 2),
-            "fairness": round(wan.fairness_index(tails), 3)}
+    return wan.parallel_downloads(socks_port, host, port, seconds, streams, timed_download)
 
 
 def summarize(downloads: dict[str, list[dict[str, float]]],

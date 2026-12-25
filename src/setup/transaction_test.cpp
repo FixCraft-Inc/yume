@@ -15,9 +15,10 @@
 #include <dirent.h>
 #include <unistd.h>
 
-// Exercise the private transaction owner without generating a whole cluster
-// for every allocation. The linked archive supplies the other setup units.
-#include "setup/cluster.cpp"
+#include "setup/actions.hpp"
+#include "setup/changes.hpp"
+#include "setup/files.hpp"
+#include "setup/provision.hpp"
 #include "test_support/allocation_failure.hpp"
 
 namespace {
@@ -26,6 +27,11 @@ using namespace yume::setup;
 
 void require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
+}
+
+std::string read_text(const fs::path& path) {
+    const auto bytes = read_bounded(path, kMaxJsonBytes);
+    return {bytes.begin(), bytes.end()};
 }
 
 const char* close_target = nullptr;
@@ -93,7 +99,7 @@ void test_changes(const fs::path& scratch) {
     } catch (const SetupError&) {
         refused = true;
     }
-    require(refused && read_ascii(file) == "transaction contents",
+    require(refused && read_text(file) == "transaction contents",
             "exclusive-create refusal deleted an existing file");
 }
 
@@ -141,7 +147,7 @@ void test_add_client(const fs::path& scratch) {
     const auto kit = init_kit(init);
     const auto authorized = kit / "server/credentials/authorized";
     const auto store_path = kit / "server/credentials/authorized-keys.json";
-    const auto original_store = read_ascii(store_path);
+    const auto original_store = read_text(store_path);
     for (const auto* suffix : {"-composite.pub.pem", "-access.psk"}) {
         AddClientOptions add;
         add.server = kit / "server";
@@ -166,7 +172,7 @@ void test_add_client(const fs::path& scratch) {
         require(!fs::exists(public_path) && !fs::exists(psk_path) &&
                     !fs::exists(add.output),
                 "add-client rollback orphaned authorization or client files");
-        require(read_ascii(store_path) == original_store,
+        require(read_text(store_path) == original_store,
                 "failed add-client changed the authorization store");
     }
     std::puts(

@@ -859,6 +859,29 @@ void test_accepted_socket_owner_lifetime_and_active_close() {
     CHECK(queued.calls->load(std::memory_order_relaxed) == 1U);
 }
 
+// A cancel that arrives after close and the final drain has no runner left.
+// Queued anyway, it would keep the channel and its context alive forever.
+void test_cancel_after_the_final_drain_keeps_nothing_alive() {
+    auto context = require(AsioExecutionContext::create(ExecutorAffinity(96U)));
+    const std::weak_ptr<AsioExecutionContext> lifetime = context;
+    auto owner = require(AsioTcpAcceptedChannelOwner::create(context));
+    auto pair = connected_pair(context->executor());
+    std::unique_ptr<ByteChannel> channel;
+    boost::asio::post(context->executor(), [&]() {
+        channel = require(owner->adopt(std::move(pair.first)));
+    });
+    context->poll();
+    channel->close();
+    pair.second.close();
+    context->finish();
+    context->run();
+    channel->cancel();
+    channel.reset();
+    owner.reset();
+    context.reset();
+    CHECK(lifetime.expired());
+}
+
 // A test that fails before its client connects destroys the server with
 // its accept still blocked. That must end the accept, not wait for it.
 void test_tcp_server_teardown_without_a_client() {
@@ -1780,6 +1803,8 @@ int main(int argc, char** argv) {
         yume::providers::test_tcp_server_teardown_without_a_client();
         yume::providers::test_dns_round_trip_order_and_half_close();
         yume::providers::test_protector_fail_throw_and_refused_connect();
+        yume::providers::
+            test_cancel_after_the_final_drain_keeps_nothing_alive();
         yume::providers::test_connect_deadline_covers_protection_and_attempts();
         yume::providers::test_operation_bounds_cancel_and_close();
         yume::providers::test_submission_operation_and_byte_bounds();

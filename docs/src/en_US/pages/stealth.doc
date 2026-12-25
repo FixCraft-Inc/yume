@@ -136,8 +136,14 @@ plaintext YUME marker or downgrade response.
 `yumed` terminates public TLS and HTTP/2 and serves cover from an immutable
 static site it loads from a confined directory at start. The site must hold the
 assets the active browser profile loads, or startup fails. Requests select
-preloaded routes, so serving cover reads no file and resolves no name. By
-default a file is at most 1 MiB and the whole site at most 16 MiB.
+preloaded routes, so serving cover reads no file and resolves no name.
+
+The site's limits are fixed. A file is at most 1 MiB and the whole site at most
+16 MiB. The directory holds at most 256 files and directories, nested at most
+16 levels, and serves at most 256 routes, where each `index.html` counts twice
+because its directory's URL serves it too. A hidden file, a symlink or a
+special file anywhere in it fails startup. `yume-doctor` and
+`yumed --validate` load the site the same way and name the entry they refuse.
 
 `yumed` picks its TLS cipher the way the captured Node server does, from its
 own order and not from the client's: AES-256-GCM, ChaCha20-Poly1305, then

@@ -292,8 +292,8 @@ void ClientProfileConfigurator::apply_stealth_profile(tls_fingerprint::BrowserPr
     if (native_chrome_client_hello_ &&
         SSL_CTX_ctrl(ctx, kYumeChromeClientHelloCtrl, 1, nullptr) != 1) {
         throw std::runtime_error(
-            "tls_backend openssl-chrome151 requires YUME's pinned, patched "
-            "OpenSSL 3.5.10; stock libssl cannot provide Chrome ClientHello parity");
+            "the Chrome TLS profile requires YUME's pinned, patched OpenSSL "
+            "3.5.10, because stock libssl cannot send its ClientHello");
     }
 
     configure_cipher_suites(profile_info->cipher_suites);
@@ -513,8 +513,8 @@ void ClientProfileConfigurator::configure_cert_compression(
     }
     if (native_chrome_client_hello_) {
         throw std::runtime_error(
-            "tls_backend openssl-chrome151 requires certificate compression "
-            "(" + requested + "); rebuild pinned OpenSSL with enable-brotli");
+            "the Chrome TLS profile requires certificate compression (" +
+            requested + "), so rebuild the pinned OpenSSL with enable-brotli");
     }
     warnings_.push_back(
         "TLS profile degraded: this OpenSSL build cannot offer certificate "
@@ -544,8 +544,9 @@ void ClientProfileConfigurator::configure_supported_groups(
     }
     if (native_chrome_client_hello_) {
         throw std::runtime_error(
-            "tls_backend openssl-chrome151 requires the exact supported_groups "
-            "and key_share list: " + groups_string);
+            "the Chrome TLS profile requires the exact supported_groups "
+            "and key_share list: " +
+            groups_string);
     }
 
     // The "*" key_share prefix is newer than the groups-list API itself. If the

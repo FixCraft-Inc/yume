@@ -41,9 +41,6 @@ using Json = nlohmann::json;
 using engine::Result;
 using engine::Status;
 using engine::StatusCode;
-constexpr std::size_t kMaxPemBytes = 256U * 1024U;
-constexpr std::size_t kMaxStoreBytes = 1024U * 1024U;
-constexpr std::size_t kMaxAdminIdentities = 4096U;
 
 namespace keys = providers::keys;
 using CredentialError = keys::KeyError;
@@ -100,41 +97,10 @@ struct Pkcs8Deleter final {
     }
 };
 
-bool ascii_space(char value) noexcept {
-    return value == ' ' || value == '\t' || value == '\r' || value == '\n';
-}
-
 std::filesystem::path resolve_reference(const std::filesystem::path& base,
                                         std::string_view text) {
-    require(
-        !text.empty() && text.size() <= config::v1::kMaxFileReferenceBytes &&
-            !ascii_space(text.front()) && !ascii_space(text.back()) &&
-            text.front() != '~' && text.find("://") == std::string_view::npos &&
-            !text.starts_with("-----BEGIN") && text != ".",
-        "credential file reference is invalid");
-    require(std::all_of(text.begin(), text.end(),
-                        [](unsigned char value) {
-                            return value >= 0x20U && value != 0x7fU;
-                        }),
-            "credential file reference contains a control character");
-    require(!(text.size() == 64 &&
-              std::all_of(text.begin(), text.end(),
-                          [](unsigned char value) {
-                              return (value >= '0' && value <= '9') ||
-                                     (value >= 'a' && value <= 'f') ||
-                                     (value >= 'A' && value <= 'F');
-                          })),
-            "inline credential material is forbidden");
-    std::size_t begin = 0;
-    do {
-        const auto end = text.find_first_of("/\\", begin);
-        require(text.substr(
-                    begin, end == std::string_view::npos ? end : end - begin) !=
-                    "..",
-                "credential file reference contains parent traversal");
-        if (end == std::string_view::npos) break;
-        begin = end + 1;
-    } while (begin <= text.size());
+    if (const char* problem = config::v1::FileReferenceProblem(text))
+        throw CredentialError(problem);
     std::filesystem::path path(text);
     return path.is_absolute() ? path : base / path;
 }

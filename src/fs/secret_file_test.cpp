@@ -9,17 +9,8 @@
 #include <string>
 #include <vector>
 
-#if defined(_WIN32)
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <process.h>
-#include <windows.h>
-#include <aclapi.h>
-#else
 #include <sys/stat.h>
 #include <unistd.h>
-#endif
 
 namespace {
 
@@ -30,11 +21,7 @@ bool Throws(Fn&& fn) {
 }
 
 int ProcessId() {
-#if defined(_WIN32)
-    return ::_getpid();
-#else
     return static_cast<int>(::getpid());
-#endif
 }
 
 std::string ReadAll(const std::filesystem::path& path) {
@@ -56,66 +43,9 @@ void WriterContract() {
         exclusive_path, first, &write_error));
     assert(write_error.empty());
 
-#if defined(_WIN32)
-    std::wstring path_text = exclusive_path.native();
-    PACL dacl = nullptr;
-    PSECURITY_DESCRIPTOR descriptor = nullptr;
-    const DWORD security_status = ::GetNamedSecurityInfoW(
-        path_text.data(),
-        SE_FILE_OBJECT,
-        DACL_SECURITY_INFORMATION,
-        nullptr,
-        nullptr,
-        &dacl,
-        nullptr,
-        &descriptor);
-    assert(security_status == ERROR_SUCCESS);
-    assert(dacl != nullptr);
-    SECURITY_DESCRIPTOR_CONTROL control = 0;
-    DWORD revision = 0;
-    assert(::GetSecurityDescriptorControl(
-        descriptor, &control, &revision) != 0);
-    assert((control & SE_DACL_PROTECTED) != 0);
-    assert(dacl->AceCount == 2);
-
-    std::array<std::uint8_t, SECURITY_MAX_SID_SIZE> system_sid{};
-    std::array<std::uint8_t, SECURITY_MAX_SID_SIZE> owner_rights_sid{};
-    DWORD system_sid_size = static_cast<DWORD>(system_sid.size());
-    DWORD owner_rights_sid_size =
-        static_cast<DWORD>(owner_rights_sid.size());
-    assert(::CreateWellKnownSid(
-        WinLocalSystemSid,
-        nullptr,
-        system_sid.data(),
-        &system_sid_size) != 0);
-    assert(::CreateWellKnownSid(
-        WinCreatorOwnerRightsSid,
-        nullptr,
-        owner_rights_sid.data(),
-        &owner_rights_sid_size) != 0);
-
-    bool saw_system = false;
-    bool saw_owner_rights = false;
-    for (DWORD index = 0; index < dacl->AceCount; ++index) {
-        void* raw_ace = nullptr;
-        assert(::GetAce(dacl, index, &raw_ace) != 0);
-        const auto* ace = static_cast<const ACCESS_ALLOWED_ACE*>(raw_ace);
-        assert(ace->Header.AceType == ACCESS_ALLOWED_ACE_TYPE);
-        assert((ace->Mask & FILE_ALL_ACCESS) == FILE_ALL_ACCESS);
-        const PSID sid = const_cast<DWORD*>(&ace->SidStart);
-        saw_system = saw_system ||
-            (::EqualSid(sid, system_sid.data()) != 0);
-        saw_owner_rights = saw_owner_rights ||
-            (::EqualSid(sid, owner_rights_sid.data()) != 0);
-    }
-    assert(saw_system);
-    assert(saw_owner_rights);
-    ::LocalFree(descriptor);
-#else
     struct stat exclusive_info {};
     assert(::stat(exclusive_path.c_str(), &exclusive_info) == 0);
     assert((exclusive_info.st_mode & 0777) == 0600);
-#endif
 
     const std::vector<std::uint8_t> replacement{'x'};
     assert(!yume::security::WriteFileExclusive0600(
@@ -144,7 +74,6 @@ void WriterContract() {
         !yume::security::WriteFileExclusive0600(invalid, first, &write_error));
     assert(!std::filesystem::exists(missing_parent));
 
-#if !defined(_WIN32)
     const auto symlink_path = base / "private-material-link.bin";
     const auto symlink_target = base / "symlink-target.bin";
     {
@@ -168,12 +97,10 @@ void WriterContract() {
         escaped, replacement, &write_error,
         yume::security::PrivateParentPolicy::RequireExisting));
     assert(!std::filesystem::exists(real_parent / "escaped.bin"));
-#endif
 
     std::filesystem::remove_all(base);
 }
 
-#if !defined(_WIN32)
 void Write(const std::filesystem::path& path,
            const std::string& value,
            mode_t mode) {
@@ -252,14 +179,11 @@ void PrivateKeyLoadContract() {
 
     std::filesystem::remove_all(base);
 }
-#endif
 
 }  // namespace
 
 int main() {
     WriterContract();
-#if !defined(_WIN32)
     PrivateKeyLoadContract();
-#endif
     return 0;
 }

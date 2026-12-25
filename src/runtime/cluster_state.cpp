@@ -37,9 +37,17 @@ bool is_fingerprint(const std::string& value) noexcept {
     return value.size() == 64U && encoding::is_lower_hex(value);
 }
 
-Result<std::optional<SavedState>> refused(const char* message) {
+// The server's cluster state and a client's circuits state share this format,
+// so a message names the file itself.
+Status failed(StatusCode code, const std::filesystem::path& path,
+              const std::string& reason) {
+    return Status::diagnostic(code, "'" + path.string() + "' " + reason);
+}
+
+Result<std::optional<SavedState>> refused(const std::filesystem::path& path,
+                                          const char* reason) {
     return Result<std::optional<SavedState>>(
-        Status::diagnostic(StatusCode::InvalidArgument, message));
+        failed(StatusCode::InvalidArgument, path, reason));
 }
 
 }  // namespace
@@ -53,7 +61,7 @@ Result<std::optional<SavedState>> read_state(
             return Result<std::optional<SavedState>>(
                 std::optional<SavedState>());
         }
-        if (error) return refused("the cluster state file cannot be inspected");
+        if (error) return refused(path, "cannot be inspected");
         std::vector<std::uint8_t> bytes;
         try {
             bytes = security::read_private_file_strict(path, kMaxStateBytes,
@@ -61,9 +69,7 @@ Result<std::optional<SavedState>> read_state(
         } catch (const std::bad_alloc&) {
             throw;
         } catch (...) {
-            return refused(
-                "the cluster state file is not a private regular file of this "
-                "user");
+            return refused(path, "is not a private regular file of this user");
         }
         const auto document =
             Json::parse(bytes.begin(), bytes.end(), nullptr, false);
@@ -74,12 +80,12 @@ Result<std::optional<SavedState>> read_state(
             document["schema"].get<std::uint64_t>() != 1U ||
             !document["cluster"].is_string() ||
             !document["serial"].is_number_unsigned()) {
-            return refused("the cluster state file is malformed");
+            return refused(path, "is not a valid state file");
         }
         SavedState state{document["cluster"].get<std::string>(),
                          document["serial"].get<std::uint64_t>()};
         if (!is_fingerprint(state.cluster) || state.serial == 0U) {
-            return refused("the cluster state file is malformed");
+            return refused(path, "is not a valid state file");
         }
         return Result<std::optional<SavedState>>(
             std::optional<SavedState>(std::move(state)));
@@ -106,24 +112,21 @@ Status write_state(const std::filesystem::path& path,
         next += ".new";
         // A file left by an interrupted write is replaced.
         if (::unlink(next.c_str()) != 0 && errno != ENOENT) {
-            return Status::diagnostic(
-                StatusCode::FailedPrecondition,
-                "the cluster state file cannot be replaced");
+            return failed(StatusCode::FailedPrecondition, path,
+                          "cannot be replaced");
         }
         std::string error;
         const auto* data = reinterpret_cast<const std::uint8_t*>(text.data());
         if (!security::WriteFileExclusive0600(
                 next, std::span<const std::uint8_t>(data, text.size()), &error,
                 security::PrivateParentPolicy::RequireExisting)) {
-            return Status::diagnostic(
-                StatusCode::FailedPrecondition,
-                "the cluster state file cannot be written: " + error);
+            return failed(StatusCode::FailedPrecondition, path,
+                          "cannot be written: " + error);
         }
         if (std::rename(next.c_str(), path.c_str()) != 0) {
             (void)::unlink(next.c_str());
-            return Status::diagnostic(
-                StatusCode::FailedPrecondition,
-                "the cluster state file cannot be replaced");
+            return failed(StatusCode::FailedPrecondition, path,
+                          "cannot be replaced");
         }
         auto parent = path.parent_path();
         if (parent.empty()) parent = ".";
@@ -132,9 +135,8 @@ Status write_state(const std::filesystem::path& path,
         const bool flushed = directory >= 0 && ::fsync(directory) == 0;
         if (directory >= 0) (void)::close(directory);
         if (!flushed) {
-            return Status::diagnostic(
-                StatusCode::FailedPrecondition,
-                "the cluster state directory cannot be flushed");
+            return failed(StatusCode::FailedPrecondition, parent,
+                          "cannot be flushed");
         }
         return Status::success();
     } catch (const std::bad_alloc&) {
@@ -152,9 +154,8 @@ Status check_state_directory_writable(
         const int directory =
             ::open(parent.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
         if (directory < 0) {
-            return Status::diagnostic(
-                StatusCode::FailedPrecondition,
-                "the cluster state directory cannot be opened for writing");
+            return failed(StatusCode::FailedPrecondition, parent,
+                          "cannot be opened as the state directory");
         }
         const std::string probe =
             ".yume-state-write-test-" + std::to_string(::getpid());
@@ -164,20 +165,17 @@ Status check_state_directory_writable(
         if (file < 0) {
             const int error = errno;
             (void)::close(directory);
-            return Status::diagnostic(
-                StatusCode::FailedPrecondition,
-                error == EEXIST
-                    ? "the cluster state directory has a stale write probe"
-                    : "the cluster state directory is not writable");
+            return failed(StatusCode::FailedPrecondition, parent,
+                          error == EEXIST ? "has a stale write probe"
+                                          : "is not writable");
         }
         const bool closed = ::close(file) == 0;
         const bool removed = ::unlinkat(directory, probe.c_str(), 0) == 0;
         const bool flushed = ::fsync(directory) == 0;
         (void)::close(directory);
         if (!closed || !removed || !flushed) {
-            return Status::diagnostic(
-                StatusCode::FailedPrecondition,
-                "the cluster state directory cannot be flushed after writing");
+            return failed(StatusCode::FailedPrecondition, parent,
+                          "cannot be flushed after writing");
         }
         return Status::success();
     } catch (const std::bad_alloc&) {

@@ -22,7 +22,7 @@
 #include "providers/asio_execution_context.hpp"
 #include "runtime/circuit_status.hpp"
 #include "runtime/message_log.hpp"
-#include "runtime/native_client_runtime.hpp"
+#include "runtime/native_client_status.hpp"
 #include "runtime/native_server_runtime.hpp"
 
 namespace yume::runtime {

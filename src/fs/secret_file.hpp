@@ -22,10 +22,9 @@ enum class PrivateParentPolicy {
 };
 
 // Creates a new regular file without following or replacing an existing path.
-// POSIX files are mode 0600 from creation onward; Windows files receive a
-// protected owner-and-LocalSystem-only DACL at creation. On failure, returns
-// false, records a diagnostic when error is non-null, and attempts to remove
-// a partial file (including any cleanup failure in the diagnostic).
+// The file is mode 0600 from creation onward. On failure, returns false,
+// records a diagnostic when error is non-null, and attempts to remove a
+// partial file (including any cleanup failure in the diagnostic).
 // Empty filenames and embedded NULs are refused before creating directories.
 bool WriteFileExclusive0600(const std::filesystem::path& path,
                             std::span<const std::uint8_t> contents,
@@ -52,11 +51,6 @@ std::vector<std::uint8_t> read_private_file_strict(
 // The validated descriptor is the one that is read, so there is no window in
 // which the checked path and the read path can diverge. Throws on any
 // violation; the caller is responsible for wiping the returned bytes.
-//
-// Windows has no equivalent enforcement yet and this throws there, as
-// read_private_file_strict does. Loosening it to "read whatever the ACL allows"
-// would let an unprotected identity file sign a session, so it stays closed
-// until protected Windows loading exists.
 std::vector<std::uint8_t> ReadPrivateKeyFileStrict(
     const std::filesystem::path& path);
 

@@ -196,12 +196,6 @@
       <extracomment>source: No server yet; context: Android AppStrings; owner: android.app.i18n; Preserve technical terms and formatting placeholders.</extracomment>
       <translation>Сервера ще немає</translation>
     </message>
-    <message id="add.the.kit.your.server.s.owner.gave.you.then.connect">
-      <location filename="catalog:add.the.kit.your.server.s.owner.gave.you.then.connect" line="1"/>
-      <source></source>
-      <extracomment>source: Add the kit your server's owner gave you, then connect.; context: Android AppStrings; owner: android.app.i18n; Preserve technical terms and formatting placeholders.</extracomment>
-      <translation>Додайте набір, який дав власник сервера, і підключайтеся.</translation>
-    </message>
     <message id="add.a.kit">
       <location filename="catalog:add.a.kit" line="1"/>
       <source></source>
@@ -1600,12 +1594,6 @@
       <extracomment>source: Copy %1; context: Accessible copy action; owner: desktop.gui.CopyRow; Keep the action verb and the value label; %1 is the label.</extracomment>
       <translation>Копіювати %1</translation>
     </message>
-    <message id="route.hops">
-      <location filename="catalog:route.hops" line="1"/>
-      <source></source>
-      <extracomment>source: %d hops; context: Route summary; owner: desktop.gui.Labels; Plural count; keep %d numeric.</extracomment>
-      <translation>%1 переходів</translation>
-    </message>
     <message id="desktop.gbit.s">
       <location filename="catalog:desktop.gbit.s" line="1"/>
       <source></source>
@@ -2216,7 +2204,7 @@
       <location filename="catalog:desktop.no.route.of.can.be.built.right.now.yume.proposes.a.rout" line="1"/>
       <source></source>
       <extracomment>source: No route of %1 can be built right now. yume proposes a route of %2 through:; context: Desktop RouteReviewDialog.qml; owner: src/gui/qml/RouteReviewDialog.qml; Desktop UI message; preserve Qt placeholders and technical terms.</extracomment>
-      <translation>Зараз неможливо побудувати маршрут із %1. yume пропонує маршрут із %2 через:</translation>
+      <translation>Зараз неможливо побудувати налаштований маршрут (%1). yume пропонує маршрут (%2) через:</translation>
     </message>
     <message id="desktop.none.yet.import.one.on.the.connect.page">
       <location filename="catalog:desktop.none.yet.import.one.on.the.connect.page" line="1"/>
@@ -2708,7 +2696,7 @@
       <location filename="catalog:desktop.down.to.approved.in.the.kit" line="1"/>
       <source></source>
       <extracomment>source: down to %1 approved in the kit; context: Desktop OverviewPage.qml; owner: src/gui/qml/OverviewPage.qml; Desktop UI message; preserve Qt placeholders and technical terms.</extracomment>
-      <translation>до %1, схвалених набором</translation>
+      <translation>мінімум, схвалений набором: %1</translation>
     </message>
     <message id="desktop.for.example.work">
       <location filename="catalog:desktop.for.example.work" line="1"/>
@@ -2923,8 +2911,8 @@
     <message id="desktop.1.hops">
       <location filename="catalog:desktop.1.hops" line="1"/>
       <source></source>
-      <extracomment>source: %1 hops; context: Desktop GUI; owner: src/gui; Desktop runtime message; preserve technical terms and placeholder order/signature.</extracomment>
-      <translation>%1 переходів</translation>
+      <extracomment>source: %1 hops; context: Desktop GUI; owner: src/gui; The number is always 2 or 3. Other messages insert this text, so keep it in the form that follows a colon. Preserve the placeholder.</extracomment>
+      <translation>%1 переходи</translation>
     </message>
     <message id="desktop.1.hop.route">
       <location filename="catalog:desktop.1.hop.route" line="1"/>
@@ -3045,12 +3033,6 @@
       <source></source>
       <extracomment>source: not a kit name; context: Desktop GUI diagnostics; owner: src/gui; Desktop UI diagnostic; preserve Qt placeholders and technical terms.</extracomment>
       <translation>Неприпустиме ім’я набору</translation>
-    </message>
-    <message id="desktop.not.a.kit.directory">
-      <location filename="catalog:desktop.not.a.kit.directory" line="1"/>
-      <source></source>
-      <extracomment>source: %1 is not a kit directory; context: Desktop GUI diagnostics; owner: src/gui; Desktop UI diagnostic; preserve Qt placeholders and technical terms.</extracomment>
-      <translation>%1 не є каталогом набору</translation>
     </message>
     <message id="desktop.cannot.remove.kit">
       <location filename="catalog:desktop.cannot.remove.kit" line="1"/>
@@ -3436,12 +3418,6 @@
       <extracomment>source: Browser sign-in is unavailable in this build. A verified application registration is required.; context: Android optional provider presentation; owner: android.app.consumer; Provider means an explicitly selected service operator. Issuer means its separately accepted authorization server. Keep service API and transport access deadlines distinct.</extracomment>
       <translation>У цій збірці вхід через браузер недоступний. Потрібна підтверджена реєстрація застосунку.</translation>
     </message>
-    <message id="provider.ready">
-      <location filename="catalog:provider.ready" line="1"/>
-      <source></source>
-      <extracomment>source: Provisioned; context: Android optional provider presentation; owner: android.app.consumer; Provider means an explicitly selected service operator. Issuer means its separately accepted authorization server. Keep service API and transport access deadlines distinct.</extracomment>
-      <translation>Доступ налаштовано</translation>
-    </message>
     <message id="provider.suspended">
       <location filename="catalog:provider.suspended" line="1"/>
       <source></source>
@@ -3513,12 +3489,6 @@
       <source></source>
       <extracomment>source: Expected server key; context: Android optional provider presentation; owner: android.app.consumer; Provider means an explicitly selected service operator. Issuer means its separately accepted authorization server. Keep service API and transport access deadlines distinct.</extracomment>
       <translation>Очікуваний ключ сервера</translation>
-    </message>
-    <message id="provider.code.refused">
-      <location filename="catalog:provider.code.refused" line="1"/>
-      <source></source>
-      <extracomment>source: The kit or opening code was refused. Request the code again and retry once.; context: Android optional provider presentation; owner: android.app.consumer; Provider means an explicitly selected service operator. Issuer means its separately accepted authorization server. Keep service API and transport access deadlines distinct.</extracomment>
-      <translation>Набір або код відкриття не прийнято. Запросіть код знову та повторіть спробу один раз.</translation>
     </message>
     <message id="provider.signed.in">
       <location filename="catalog:provider.signed.in" line="1"/>

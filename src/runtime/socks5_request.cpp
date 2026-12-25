@@ -13,6 +13,8 @@
 
 #include <boost/asio/ip/address.hpp>
 
+#include "common/dns_name.hpp"
+
 namespace yume::runtime::socks5 {
 namespace {
 using engine::NetworkProtocol;
@@ -61,6 +63,8 @@ std::optional<RouteDestination> destination_from_name(NetworkProtocol protocol,
     boost::system::error_code error;
     const auto address = boost::asio::ip::make_address(name, error);
     if (error) {
+        // The server's resolver would read 010.0.0.1 as 8.0.0.1.
+        if (common::numeric_host_name(name)) return std::nullopt;
         return take(RouteDestination::dns_name(protocol, std::move(name), port));
     }
     if (address.is_v4()) {

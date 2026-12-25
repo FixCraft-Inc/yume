@@ -49,9 +49,7 @@ Result<cluster::Routes> accept_served_routes(
             if (const auto saved = cluster::write_state(
                     circuits.state, {circuits.cluster, view.serial});
                 !saved.ok()) {
-                return Accepted(Status::diagnostic(
-                    StatusCode::FailedPrecondition,
-                    "the circuits state file could not be written"));
+                return Accepted(saved);
             }
             circuits.saved = view.serial;
         }

@@ -996,38 +996,6 @@ tbody tr:last-child td {
   border-block: var(--rule-hairline) solid var(--color-rule);
 }
 
-.hash-block-spaced {
-  margin-block-start: var(--space-md);
-}
-
-.hash-value {
-  margin-block-start: var(--space-xs);
-  border-radius: var(--radius-sm);
-  color: var(--color-ink-soft);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-}
-
-.hash-value.truncated::after {
-  margin-inline-start: var(--space-xs);
-  color: var(--color-accent-strong);
-  content: "expand";
-  font-family: var(--font-body);
-  font-size: var(--text-xs);
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  transition: text-decoration-color var(--dur-short) var(--ease-out);
-}
-
-.hash-value.truncated:hover::after {
-  text-decoration-color: currentcolor;
-}
-
-.hash-value.expanded::after {
-  content: "collapse";
-}
-
 .link-quiet {
   display: inline-flex;
   min-height: 2.75rem;

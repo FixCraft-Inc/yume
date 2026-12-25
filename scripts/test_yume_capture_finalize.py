@@ -6,7 +6,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import stat
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,6 +19,8 @@ from yume_capture_finalize import (
     FinalizeError,
     finalize_capture,
 )
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class CaptureFinalizeTest(unittest.TestCase):
@@ -208,6 +213,22 @@ class CaptureFinalizeTest(unittest.TestCase):
             with self.assertRaisesRegex(FinalizeError, "cannot open capture input"):
                 finalize_capture(root)
             self.assertFalse((root / "complete.json").exists())
+
+    def test_capture_scripts_store_what_the_finalizer_requires(self) -> None:
+        listed = subprocess.run(
+            [sys.executable, str(ROOT / "scripts/yume_capture_finalize.py"),
+             "--print-runtime-files"],
+            capture_output=True, text=True, check=True, timeout=30).stdout.splitlines()
+        self.assertEqual(listed, list(EXPECTED_RUNTIME_FILES))
+        for name in listed:
+            self.assertTrue((ROOT / name).is_file(), name)
+        for arm in ("capture_chrome151_runs.sh", "capture_yume151_runs.sh"):
+            text = (ROOT / "tools/cover-node" / arm).read_text(encoding="utf-8")
+            self.assertIn("yume_capture_finalize.py\" --print-runtime-files", text)
+            # A file the script runs from its stored copy has to be stored.
+            used = set(re.findall(r"\$runtime_root/([\w./-]+\.\w+)", text))
+            self.assertTrue(used)
+            self.assertLessEqual(used, set(listed), arm)
 
     def test_environment_fifo_is_rejected_without_blocking(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

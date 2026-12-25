@@ -21,7 +21,7 @@ tested and where.
 | --- | --- |
 | Path observer | TLS metadata plus encrypted size, timing, direction, and volume |
 | Active prober | Opens arbitrary TLS/HTTP requests and repeats captured admission attempts |
-| Cover backend | Handles bounded ordinary web traffic; must never receive YTP records or secrets |
+| Website visitor | Receives the cover site, static files that `yumed` loads at start and serves from its own process |
 | YUME server operator | Terminates TLS/YTP, holds server credentials, authenticates client identities, and sees direct destinations and unprotected application bytes |
 | Client host | Holds one client identity and access PSK and sees local application plaintext |
 | Application peer | Receives an authenticated YUME identity and named service, not proof that either endpoint is uncompromised |
@@ -87,9 +87,13 @@ profile ID. Its nonce reservation expires by monotonic time, and its TLS
 exporter prevents reuse on another connection. Saturated replay or promotion
 capacity also stays on the cover path.
 
-The cover backend receives only bounded ordinary HTTP behavior and is isolated
-from key material and promoted channels. Backend failure still produces
-ordinary cover failure semantics.
+`yumed` serves the cover site itself, in the process that holds the server's
+keys. The site is static files read once at start, so a request selects a
+preloaded page, reaches no other program and opens no file. No separate process
+stands between the web front and the keys. A fault in the code that parses TLS,
+HTTP/2 or the admission request is therefore a fault in the key-holding
+process. Reverse-proxy cover is not available, and `yumed` refuses to start
+with it configured.
 
 This limits protocol fingerprint and asymmetric-work exposure; it cannot
 prevent link saturation, kernel-state exhaustion, or all TLS handshake denial

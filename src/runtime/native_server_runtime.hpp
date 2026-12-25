@@ -22,7 +22,7 @@
 #include "config/v1/config.hpp"
 #include "engine/status.hpp"
 #include "providers/asio_execution_context.hpp"
-#include "runtime/native_client_runtime.hpp"
+#include "runtime/native_client_status.hpp"
 
 namespace yume::runtime {
 
@@ -86,6 +86,12 @@ inline constexpr std::size_t kNativeDefaultMaxEventLoops = 16U;
 // mask, at most kNativeDefaultMaxEventLoops, and one with a cluster or a
 // packet adapter. One for a client.
 std::size_t native_event_loops(const config::v1::Config& config) noexcept;
+
+// What a valid server configuration still needs before NativeServerRuntime
+// can serve it: an adapter behind every service, and managed routes that keep
+// the listeners reachable. create() starts with this check and yumed
+// --validate reports it without starting.
+engine::Status check_server_runtime_config(const config::v1::Config& config);
 
 struct NativeServerRuntimeOptions final {
     // The SystemResolver helper for destination names of direct adapters.

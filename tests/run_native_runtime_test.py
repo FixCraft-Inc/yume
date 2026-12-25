@@ -307,6 +307,54 @@ def check_egress_list_validation(yumed: Path, kit: Path, environment: dict[str, 
             f"--validate accepted a missing egress list: {result.returncode} {result.stderr.strip()}")
 
 
+def check_start_refusals(yumed: Path, yume: Path, kit: Path, environment: dict[str, str]) -> None:
+    """--validate refuses what start would refuse after reading the credentials."""
+    hidden_cover = kit / "server/hidden-cover"
+    shutil.copytree(kit / "server/cover-site", hidden_cover)
+    (hidden_cover / ".hidden").write_text("page", encoding="utf-8")
+
+    def unserved(config: dict) -> None:
+        config["services"].append({**config["services"][0], "name": "unserved"})
+
+    def hidden(config: dict) -> None:
+        config["cover"]["root"]["file"] = "hidden-cover"
+
+    def proxied(config: dict) -> None:
+        del config["cover"]["root"]
+        config["cover"]["reverse_proxy"] = {"url": "http://127.0.0.1:8080"}
+
+    def named_host(config: dict) -> None:
+        del config["endpoint"]["connect_address"]
+        config["services"] = [{"name": "ip", "kind": "packet", "max_concurrent_streams": 1}]
+        config["adapters"] = [{"kind": "packet", "service": "ip", "interface_name": "ytp-check",
+                               "mtu": 1420, "network": {
+                                   "addresses": ["10.71.0.2/32"], "routes": ["10.71.0.1/32"],
+                                   "local_networks": ["10.71.0.2/32"],
+                                   "peer_networks": ["10.71.0.1/32"],
+                                   "dns": {"servers": [], "domains": []}}}]
+
+    for program, source, change, detail in (
+        (yumed, "server/yumed.json", unserved,
+         "configuration cannot run: service 'unserved' needs a direct"),
+        (yumed, "server/yumed.json", hidden,
+         "cover site is invalid: "),
+        (yumed, "server/yumed.json", proxied,
+         "cover site is invalid: native reverse-proxy cover is not implemented"),
+        (yume, "client/yume.json", named_host,
+         "configuration cannot run: packet adapters require a numeric transport host"),
+    ):
+        config = json.loads((kit / source).read_text(encoding="utf-8"))
+        change(config)
+        variant = (kit / source).with_name(f"{change.__name__}.json")
+        variant.write_text(json.dumps(config), encoding="utf-8")
+        result = subprocess.run([str(program), "--config", str(variant), "--validate"],
+                                env=environment, capture_output=True, text=True, timeout=30,
+                                check=False)
+        if result.returncode != 2 or detail not in result.stderr:
+            raise session.SessionFailure(
+                f"--validate accepted {change.__name__}: {result.returncode} {result.stderr.strip()}")
+
+
 PROXY_USERNAME = b"proxy-user"
 PROXY_PASSWORD = b"proxy-secret-password"
 
@@ -686,6 +734,7 @@ def run(yumed: Path, yume: Path, openssl: Path, *, dns_fixture: bool = False,
         validate(yumed, kit / "server/yumed.json", environment)
         validate(yume, kit / "client/yume.json", environment)
         check_egress_list_validation(yumed, kit, environment)
+        check_start_refusals(yumed, yume, kit, environment)
         if module is not None:
             check_module_validation(yumed, kit, service.socket, environment)
 

@@ -18,6 +18,10 @@
 
 #include "engine/status.hpp"
 
+namespace yume::cover_profile {
+struct Profile;
+}  // namespace yume::cover_profile
+
 namespace yume::providers {
 
 struct CoverFile final {
@@ -35,6 +39,9 @@ struct CoverLimits final {
     // Header name/value bytes per response, including the fixed 405.
     std::size_t max_header_bytes{1024U};
 };
+
+// Levels of directories below a cover root, the root's own entries included.
+inline constexpr int kMaxCoverDirectoryLevels = 16;
 
 struct CoverResponse final {
     int status_code{404};
@@ -56,9 +63,10 @@ public:
 
     // Load an operator-owned tree with index.html at / and 404.html for misses.
     // Every regular file becomes an exact route; nested index.html also maps
-    // to its directory URL. Hidden entries, links, special files, excessive
-    // depth and enumeration limits fail startup. FileRoot owns content reads;
-    // enumeration never makes request-time filesystem access necessary.
+    // to its directory URL. Hidden entries, links, special files, more than
+    // kMaxCoverDirectoryLevels levels and the limits' entry and route counts
+    // fail, naming the entry. FileRoot owns content reads; enumeration never
+    // makes request-time filesystem access necessary.
     static engine::Result<std::shared_ptr<const CoverSite>> load_directory(
         const std::filesystem::path& root, CoverLimits limits = {}) noexcept;
 
@@ -83,5 +91,12 @@ private:
     std::map<std::string, Representation, std::less<>> routes_;
     Representation not_found_;
 };
+
+// The cover site a server starts with: the tree at root, which must also
+// serve every asset the browser profile requests. yumed's start, its
+// --validate and yume-doctor all load a site through this, so they agree.
+engine::Result<std::shared_ptr<const CoverSite>> load_profile_cover(
+    const std::filesystem::path& root,
+    const cover_profile::Profile& profile) noexcept;
 
 }  // namespace yume::providers

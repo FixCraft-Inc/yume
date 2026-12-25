@@ -13,9 +13,7 @@
 #include <optional>
 #include <utility>
 
-#if !defined(_WIN32)
 #include <sys/resource.h>
-#endif
 
 #include <boost/asio/post.hpp>
 #include <boost/asio/steady_timer.hpp>
@@ -311,11 +309,21 @@ SessionLimits session_limits(const config::v1::ResourceLimits& config) {
 }
 }  // namespace
 
+engine::Result<std::shared_ptr<const CoverSite>> load_native_cover(
+    const config::v1::Config& config,
+    const std::filesystem::path& config_base_directory) {
+    using Loaded = engine::Result<std::shared_ptr<const CoverSite>>;
+    const auto* cover = std::get_if<config::v1::StaticCover>(&config.cover());
+    if (cover == nullptr)
+        return Loaded(Status(StatusCode::FailedPrecondition,
+                             "native reverse-proxy cover is not implemented"));
+    auto root = std::filesystem::path(cover->root().path());
+    if (root.is_relative()) root = config_base_directory / root;
+    return providers::load_profile_cover(root, cover_profile::active());
+}
+
 namespace {
 
-// The sessions of each authenticated identity across a server's contexts,
-// in admission order, for max_sessions. Victims are chosen under the lock
-// and stopped by the caller after it, since stop runs teardown callbacks.
 // An endpoint whose sessions the registry may mark replaced. It stops them
 // on its own context, since a session's teardown runs its completions on
 // the calling thread.
@@ -328,6 +336,9 @@ protected:
     ~ReplacementOwner() = default;
 };
 
+// The sessions of each authenticated identity across a server's contexts,
+// in admission order, for max_sessions. Victims are chosen under the lock
+// and stopped by the caller after it, since stop runs teardown callbacks.
 class SessionRegistry final {
 public:
     using Owners = std::vector<std::shared_ptr<ReplacementOwner>>;
@@ -343,8 +354,7 @@ public:
         auto& entries = by_identity_[identity];
         Owners owners;
         owners.reserve(entries.size() + 1U);
-        entries.push_back(
-            {++admissions_, session, session.get(), std::move(owner), false});
+        entries.push_back({session, session.get(), std::move(owner), false});
         mark_beyond_locked(entries, limit, owners);
         return owners;
     }
@@ -407,7 +417,6 @@ public:
 
 private:
     struct Entry final {
-        std::uint64_t admitted;
         // An expired entry no longer counts, so a later session at the same
         // address never matches it.
         std::weak_ptr<SessionEngine> session;
@@ -437,7 +446,6 @@ private:
     }
 
     std::mutex mutex_;
-    std::uint64_t admissions_{0U};
     std::unordered_map<std::string, std::vector<Entry>> by_identity_;
 };
 
@@ -1421,17 +1429,7 @@ Result<std::shared_ptr<NativeEndpoint>> NativeEndpoint::create(
                 state->options.socket_protector ||
                 state->options.outer_carrier_trace)
                 throw Status(StatusCode::InvalidArgument);
-            const auto* cover_config = std::get_if<config::v1::StaticCover>(&config.cover());
-            if (!cover_config) throw Status(StatusCode::FailedPrecondition,
-                "native reverse-proxy cover is not implemented");
-            auto root = std::filesystem::path(cover_config->root().path());
-            if (root.is_relative()) root = base_directory / root;
-            auto cover = require(CoverSite::load_directory(root));
-            for (const auto& asset : cover_profile::active().assets) {
-                if (cover->respond("GET", asset.path).status_code != 200)
-                    throw Status(StatusCode::InvalidArgument,
-                        "cover site is missing a required browser profile asset");
-            }
+            auto cover = require(load_native_cover(config, base_directory));
             const auto& endpoint = std::get<config::v1::ServerEndpoint>(config.endpoint());
             std::shared_ptr<admission::ReplayCache> replay;
             if (served) {
@@ -1628,19 +1626,14 @@ constexpr std::size_t kDefaultOpenFileLimit = 1024U;
 }  // namespace
 
 std::size_t open_file_limit() noexcept {
-#if defined(_WIN32)
-    return kDefaultOpenFileLimit;
-#else
     rlimit limit{};
     if (getrlimit(RLIMIT_NOFILE, &limit) != 0) return kDefaultOpenFileLimit;
     if (limit.rlim_cur == RLIM_INFINITY || limit.rlim_cur > kMaxOpenFileLimit)
         return kMaxOpenFileLimit;
     return static_cast<std::size_t>(limit.rlim_cur);
-#endif
 }
 
 std::size_t raise_open_file_limit() noexcept {
-#if !defined(_WIN32)
     rlimit limit{};
     if (getrlimit(RLIMIT_NOFILE, &limit) == 0 && limit.rlim_cur != RLIM_INFINITY &&
         limit.rlim_cur < kMaxOpenFileLimit && limit.rlim_cur < limit.rlim_max) {
@@ -1652,7 +1645,6 @@ std::size_t raise_open_file_limit() noexcept {
         // the soft limit as it was.
         static_cast<void>(setrlimit(RLIMIT_NOFILE, &raised));
     }
-#endif
     return open_file_limit();
 }
 

@@ -70,8 +70,16 @@ std::filesystem::path config_reference(const std::filesystem::path& server,
                                        std::string_view key);
 
 // A server directory's yumed.json, which must be a schema-1 server
-// configuration. what names the directory in the error.
+// configuration. what names the directory in the error. Only the schema and
+// role are checked, so a client or node can still be removed from a server
+// whose configuration has another error.
 Json read_server_config(const std::filesystem::path& server,
                         const std::string& what);
+// The configuration's endpoint.port. path names the file in the error.
+std::int64_t server_port(const Json& config, const std::filesystem::path& path);
+// The text of a yumed.json a command has added to, checked by the parser
+// yumed uses, so setup never writes a configuration yumed would refuse.
+std::string server_config_text(const Json& config,
+                               const std::filesystem::path& path);
 
 }  // namespace yume::setup

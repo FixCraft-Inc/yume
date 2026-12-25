@@ -25,8 +25,8 @@ namespace yume::tls_stealth {
 // callers own logging. On failure discard the partially configured context.
 // Offering the browser's TLS/ALPN range does not authorize a negotiated
 // transport: each caller must enforce its required version and protocol.
-// Diagnostic mode serves clienthello_dump and the CLI's explicit diagnostic
-// backend, exercised by tests/test_yume_native_tls_wire.py.
+// Diagnostic mode serves clienthello_dump only, which
+// tests/test_yume_native_tls_wire.py runs.
 std::vector<std::string> configure_client_profile(
     SSL_CTX* context, tls_fingerprint::BrowserProfile profile,
     bool native_chrome_client_hello);

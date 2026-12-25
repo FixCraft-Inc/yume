@@ -14,35 +14,20 @@
 #include <string>
 #include <vector>
 
-#if !defined(_WIN32)
 #include <sys/stat.h>
 #include <unistd.h>
 #include <utime.h>
-#endif
 
 namespace {
 
 namespace fs = std::filesystem;
 
 fs::path make_temp_dir() {
-#if defined(_WIN32)
-    for (unsigned int attempt = 0; attempt < 32; ++attempt) {
-        const auto path = fs::temp_directory_path() /
-            ("yume-bounded-file-test-" + std::to_string(
-                 std::chrono::steady_clock::now().time_since_epoch().count()) +
-             "-" + std::to_string(attempt));
-        std::error_code error;
-        if (fs::create_directory(path, error)) return path;
-    }
-    assert(false && "could not create temporary test directory");
-    return {};
-#else
     std::string pattern =
         (fs::temp_directory_path() / "yume-bounded-file-test-XXXXXX").string();
     const char* created = ::mkdtemp(pattern.data());
     assert(created != nullptr);
     return fs::canonical(created);
-#endif
 }
 
 class TempDir final {
@@ -126,7 +111,6 @@ void test_special_paths_are_not_missing() {
     assert(!existed);
     assert(!error.empty());
 
-#if !defined(_WIN32)
     const auto target = directory.path() / "target";
     const auto link = directory.path() / "link";
     write_text(target, "must not be followed");
@@ -143,10 +127,8 @@ void test_special_paths_are_not_missing() {
     ::alarm(3);  // A regression must fail the test, not hang the test worker.
     assert(!yume::runtime::read_text_file_bounded(fifo, 64, &contents, &error));
     ::alarm(0);
-#endif
 }
 
-#if !defined(_WIN32)
 void test_confined_root_is_pinned_across_rename() {
     TempDir directory;
     const fs::path root = directory.path() / "root";
@@ -192,7 +174,6 @@ void test_confined_root_is_pinned_across_rename() {
     fs::remove_all(moved);
     fs::remove_all(replacement);
 }
-#endif
 
 }  // namespace
 
@@ -200,8 +181,6 @@ int main() {
     test_optional_absence_is_explicit();
     test_regular_file_and_bound();
     test_special_paths_are_not_missing();
-#if !defined(_WIN32)
     test_confined_root_is_pinned_across_rename();
-#endif
     return 0;
 }

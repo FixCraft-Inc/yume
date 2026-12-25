@@ -87,8 +87,8 @@ bool contains(const std::vector<std::string_view>& list,
     return std::find(list.begin(), list.end(), item) != list.end();
 }
 
-// A negative number is a value, as it was for the earlier tool, while any
-// other word that starts with a dash is an option.
+// A negative number is a value, while any other word that starts with a dash
+// is an option.
 bool looks_like_value(std::string_view text) {
     if (!text.starts_with("-")) return true;
     text.remove_prefix(1);
@@ -163,7 +163,7 @@ Arguments parse(int argc, char** argv) {
     return arguments;
 }
 
-// An integer as the earlier tool read one: optional sign and decimal digits.
+// An optional sign and decimal digits.
 // A value beyond int64 saturates, so the action's own range check refuses it.
 std::optional<std::int64_t> integer(const Arguments& arguments,
                                     std::string_view name) {

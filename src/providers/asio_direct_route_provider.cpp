@@ -1856,9 +1856,12 @@ private:
             return;
         }
         cancel_lookup();
-        finish(Result<RouteConnection>(Status::diagnostic(
-            StatusCode::NotFound,
-            "direct-route destination resolution timed out")));
+        finish(Result<RouteConnection>(
+            cancellation_requested_.load(std::memory_order_acquire)
+                ? cancelled_status()
+                : Status::diagnostic(
+                      StatusCode::NotFound,
+                      "direct-route destination resolution timed out")));
     }
 
     void complete_connect_timeout(
@@ -1875,9 +1878,21 @@ private:
             udp_socket_.cancel(ignored);
             udp_socket_.close(ignored);
         }
-        finish(Result<RouteConnection>(Status::diagnostic(
-            StatusCode::Closed,
-            "direct-route destination connection timed out")));
+        finish(Result<RouteConnection>(connect_timeout_status()));
+    }
+
+    Status connect_timeout_status() const noexcept {
+        return cancellation_requested_.load(std::memory_order_acquire)
+                   ? cancelled_status()
+                   : Status::diagnostic(
+                         StatusCode::Closed,
+                         "direct-route destination connection timed out");
+    }
+
+    // The protector may block for longer than the whole deadline, and its
+    // timer cannot fire meanwhile.
+    bool connect_deadline_passed() const noexcept {
+        return connect_timer_.expiry() <= std::chrono::steady_clock::now();
     }
 
     Tcp::endpoint tcp_literal_endpoint() const {
@@ -1989,6 +2004,10 @@ private:
                     finish(Result<RouteConnection>(std::move(protection)));
                     return;
                 }
+                if (connect_deadline_passed()) {
+                    finish(Result<RouteConnection>(connect_timeout_status()));
+                    return;
+                }
                 tcp_socket_.async_connect(
                     endpoint,
                     [self = shared_from_this()](
@@ -2032,6 +2051,10 @@ private:
                     provider_->protector());
                 if (!protection.ok()) {
                     finish(Result<RouteConnection>(std::move(protection)));
+                    return;
+                }
+                if (connect_deadline_passed()) {
+                    finish(Result<RouteConnection>(connect_timeout_status()));
                     return;
                 }
                 udp_socket_.async_connect(

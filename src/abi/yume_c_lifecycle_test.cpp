@@ -104,11 +104,9 @@ public:
     explicit TestBackend(PublicationProbe& probe) : probe_(probe) {}
     BackendIo start(std::uint32_t, const std::shared_ptr<StartCancellation>&,
                     std::string&) override {
-        running_ = true;
         return BackendIo::Ok;
     }
-    void stop() noexcept override { running_ = false; }
-    bool running() const noexcept override { return running_; }
+    void stop() noexcept override {}
     BackendStatus status() const override { return {}; }
     BackendMessage message_after(std::uint64_t) const override { return {}; }
     BackendIo retry_now() noexcept override { return BackendIo::Invalid; }
@@ -139,7 +137,6 @@ public:
 
 private:
     PublicationProbe& probe_;
-    std::atomic<bool> running_{false};
 };
 
 enum class Lifecycle { Unchanged, Stop, Restart };

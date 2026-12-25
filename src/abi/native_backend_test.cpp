@@ -1040,6 +1040,10 @@ void test_session_count_retirement(const std::filesystem::path& kit) {
     CHECK(client.status().sessions == 1U);
     client.stop();
     CHECK(client.status().sessions == 1U);
+    // docs/ABI.md states what a client start reports when nothing listens.
+    server.stop();
+    CHECK(client.start(10'000U, nullptr, error) == BackendIo::NotFound);
+    client.stop();
 }
 
 void test_open_deadline_admission(const std::filesystem::path& kit,

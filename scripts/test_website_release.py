@@ -26,7 +26,7 @@ def release(tag="v0.3.0"):
         "tag_name": tag, "draft": False, "prerelease": False,
         "published_at": "2026-01-01T00:00:00Z",
         "assets": [
-            {"name": name, "state": "uploaded", "size": 128,
+            {"name": name, "state": "uploaded", "size": 128, "digest": f"sha256:{DIGEST}",
              "browser_download_url": f"{REPOSITORY}/releases/download/{tag}/{name}"}
             for name in PUBLISHED_FILES
         ],
@@ -58,9 +58,8 @@ class WebsiteReleaseTest(unittest.TestCase):
               requests.push(url);
               if (url === fixture.latest)
                 return {{status: fixture.status, ok: fixture.status === 200, json: async () => fixture.release}};
-              if (fixture.release?.assets.some(a => a.browser_download_url === url && a.name.endsWith(".sha256")))
-                return {{ok: true, text: async () => "{DIGEST}  filename"}};
-              throw new Error("unexpected request");
+              // GitHub's download host answers no cross-origin request.
+              throw new TypeError("Failed to fetch");
             }};
             </script>{script}<body>{self.page}
             <script>
@@ -102,7 +101,15 @@ class WebsiteReleaseTest(unittest.TestCase):
         self.assertEqual(result["hashes"], [DIGEST, DIGEST])
         urls = {asset["browser_download_url"] for asset in data["assets"]}
         self.assertTrue(set(result["links"]) <= urls)
-        self.assertCountEqual(result["requests"], [LATEST, *(url for url in urls if url.endswith(".sha256"))])
+        self.assertEqual(result["requests"], [LATEST])
+
+    def test_a_missing_or_foreign_digest_is_not_shown(self):
+        for digest in (None, "", "sha512:" + "f" * 128, "sha256:" + "f" * 63):
+            with self.subTest(digest=digest):
+                data = release()
+                for asset in data["assets"]:
+                    asset["digest"] = digest
+                self.assertEqual(self.visit(data=data)["hashes"], ["Unavailable", "Unavailable"])
 
     def test_partial_publication(self):
         for missing in PUBLISHED_FILES:

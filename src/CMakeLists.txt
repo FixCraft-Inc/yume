@@ -55,10 +55,9 @@ endfunction()
 # -Wcast-qual, -Wold-style-cast.
 function(yume_apply_warnings target)
     # Record every target that went through here, so the audit at the bottom
-    # of this file can prove none were missed. This is not bookkeeping for its
-    # own sake: yume_abi, yume_abi_test and yume_secure_materials_test each
-    # silently escaped the warning set once, and yume_abi is the single file
-    # in the tree where warnings matter most.
+    # of this file can prove none were missed. Targets have silently escaped
+    # the warning set before, yume_abi among them, and yume_abi is the single
+    # file in the tree where warnings matter most.
     set_property(GLOBAL APPEND PROPERTY YUME_WARNED_TARGETS "${target}")
     if(NOT YUME_WARNINGS)
         return()
@@ -95,12 +94,6 @@ function(yume_apply_warnings target)
             # from compiling any first-party translation unit.
             target_compile_options(${target} PRIVATE -Wno-error=tsan)
         endif()
-    elseif(MSVC)
-        target_compile_options(${target} PRIVATE
-            /W4
-            $<$<COMPILE_LANGUAGE:CXX>:/permissive->
-            $<$<BOOL:${YUME_WARNINGS_AS_ERRORS}>:/WX>
-        )
     endif()
 endfunction()
 
@@ -165,61 +158,7 @@ function(yume_apply_perf_opts target)
                 $<$<CONFIG:MinSizeRel>:${_yume_lto_flag}>
             )
         endif()
-    elseif(MSVC)
-        target_compile_options(${target} PRIVATE
-            $<$<CONFIG:Release>:/O2>
-            $<$<CONFIG:RelWithDebInfo>:/O2>
-            $<$<CONFIG:MinSizeRel>:/O2>
-            $<$<CONFIG:Release>:/Oi>
-            $<$<CONFIG:RelWithDebInfo>:/Oi>
-            $<$<CONFIG:MinSizeRel>:/Oi>
-            $<$<CONFIG:Release>:/Ot>
-            $<$<CONFIG:RelWithDebInfo>:/Ot>
-            $<$<CONFIG:MinSizeRel>:/Ot>
-            $<$<CONFIG:Release>:/Oy>
-            $<$<CONFIG:RelWithDebInfo>:/Oy>
-            $<$<CONFIG:MinSizeRel>:/Oy>
-        )
-        if(YUME_FAST_MATH)
-            target_compile_options(${target} PRIVATE
-                $<$<CONFIG:Release>:/fp:fast>
-                $<$<CONFIG:RelWithDebInfo>:/fp:fast>
-                $<$<CONFIG:MinSizeRel>:/fp:fast>
-            )
-        endif()
-        if(YUME_LTO AND NOT _yume_shared_abi_input)
-            target_compile_options(${target} PRIVATE
-                $<$<CONFIG:Release>:/GL>
-                $<$<CONFIG:RelWithDebInfo>:/GL>
-                $<$<CONFIG:MinSizeRel>:/GL>
-            )
-            target_link_options(${target} PRIVATE
-                $<$<CONFIG:Release>:/LTCG>
-                $<$<CONFIG:RelWithDebInfo>:/LTCG>
-                $<$<CONFIG:MinSizeRel>:/LTCG>
-            )
-        endif()
     endif()
-endfunction()
-
-# Optional developer-only precompiled header. Measured on this tree with GCC:
-# <boost/asio.hpp> costs about 1.8 s and <nlohmann/json.hpp> about 1.0 s of
-# front-end time *per translation unit*, and roughly 90 TUs pull one or both.
-# Only third-party headers are listed. CMake builds a separate PCH for each
-# target using that target's compile definitions; no YUME header is frozen into
-# the developer cache.
-#
-# PRIVATE on purpose: a PCH must never leak into consumers. Never enabled in
-# CI, release, sanitizer, or shared-ABI lanes (see YUME_PCH in the root file).
-function(yume_apply_pch target)
-    if(NOT YUME_PCH)
-        return()
-    endif()
-    target_precompile_headers(${target} PRIVATE
-        <boost/asio.hpp>
-        <boost/asio/ssl.hpp>
-        <nlohmann/json.hpp>
-    )
 endfunction()
 
 # ----------------------------------------------------------------------
@@ -386,15 +325,13 @@ if(YUME_BUILD_NATIVE_PROVIDERS)
     yume_assert_exact_link_dependencies(yume_system_resolver
         yume_engine yume_asio_execution_context Boost::system yume_child_process)
 
-    if(NOT WIN32)
-        add_executable(yume-resolver providers/system_resolver_main.cpp)
-        target_link_libraries(yume-resolver PRIVATE yume_system_resolver_helper)
-        yume_apply_perf_opts(yume-resolver)
-        # SystemResolver refuses a helper that group or others may modify,
-        # whatever the build's umask.
-        add_custom_command(TARGET yume-resolver POST_BUILD
-            COMMAND chmod 0755 "$<TARGET_FILE:yume-resolver>" VERBATIM)
-    endif()
+    add_executable(yume-resolver providers/system_resolver_main.cpp)
+    target_link_libraries(yume-resolver PRIVATE yume_system_resolver_helper)
+    yume_apply_perf_opts(yume-resolver)
+    # SystemResolver refuses a helper that group or others may modify,
+    # whatever the build's umask.
+    add_custom_command(TARGET yume-resolver POST_BUILD
+        COMMAND chmod 0755 "$<TARGET_FILE:yume-resolver>" VERBATIM)
 endif()
 
 # Concrete direct TCP/connected-UDP egress belongs to the native provider
@@ -561,8 +498,8 @@ if(YUME_BUILD_NATIVE_PROVIDERS)
     yume_apply_perf_opts(yume_tls13_secure_channel)
 endif()
 
-# Bounded, confined file reads are shared by the native cover and the share
-# module. Keep their handle ownership independent of any runtime.
+# Bounded, confined file reads are shared by the native cover and the file
+# transfer library. Keep their handle ownership independent of any runtime.
 if(YUME_BUILD_NATIVE_PROVIDERS OR YUME_BUILD_BASEFWX_MODULES)
     add_library(yume_bounded_files STATIC
         fs/bounded_file.cpp
@@ -578,9 +515,11 @@ if(YUME_BUILD_NATIVE_PROVIDERS)
         providers/cover_site.cpp
         providers/cover_site.hpp)
     target_include_directories(yume_cover_site PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-    target_link_libraries(yume_cover_site PUBLIC yume_engine PRIVATE yume_bounded_files)
+    target_link_libraries(yume_cover_site
+        PUBLIC yume_engine PRIVATE yume_bounded_files yume_cover_profile)
     yume_apply_perf_opts(yume_cover_site)
-    yume_assert_exact_link_dependencies(yume_cover_site yume_engine yume_bounded_files)
+    yume_assert_exact_link_dependencies(yume_cover_site
+        yume_engine yume_bounded_files yume_cover_profile)
 
     # Bounded GET/HEAD fetches from a loopback web server, for a cover site
     # that a local backend provides.
@@ -624,15 +563,8 @@ yume_apply_perf_opts(yume_config_v1)
 
 add_library(yume_private_files STATIC fs/secret_file.cpp)
 target_include_directories(yume_private_files PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-if(WIN32)
-    target_link_libraries(yume_private_files PRIVATE advapi32)
-endif()
 yume_apply_perf_opts(yume_private_files)
-if(WIN32)
-    yume_assert_exact_link_dependencies(yume_private_files advapi32)
-else()
-    yume_assert_exact_link_dependencies(yume_private_files)
-endif()
+yume_assert_exact_link_dependencies(yume_private_files)
 
 if(YUME_BUILD_NATIVE_PROVIDERS)
     # Composite Ed25519 and ML-DSA-87 keys in a private OpenSSL context, for
@@ -849,30 +781,33 @@ if(YUME_BUILD_NATIVE_PROVIDERS)
         yume_apply_perf_opts(yume_circuit_runtime)
         yume_assert_exact_link_dependencies(yume_circuit_runtime
             yume_circuit_crypto yume_engine yume_asio_execution_context Boost::system)
-        add_executable(yume_circuit_runtime_test runtime/circuit_runtime_test.cpp)
-        target_link_libraries(yume_circuit_runtime_test PRIVATE yume_circuit_runtime OpenSSL::Crypto)
-        yume_apply_perf_opts(yume_circuit_runtime_test)
-        add_test(NAME yume_circuit_runtime_test COMMAND yume_circuit_runtime_test)
-        set_tests_properties(yume_circuit_runtime_test PROPERTIES
-            TIMEOUT 120 LABELS "foundation;0.3;circuit")
-        add_executable(yume_circuit_routes_test runtime/circuit_routes_test.cpp)
-        target_link_libraries(yume_circuit_routes_test PRIVATE yume_circuit_runtime)
-        yume_apply_perf_opts(yume_circuit_routes_test)
-        add_test(NAME yume_circuit_routes_test COMMAND yume_circuit_routes_test)
-        set_tests_properties(yume_circuit_routes_test PROPERTIES
-            TIMEOUT 30 LABELS "foundation;0.3;circuit")
-        add_executable(yume_plain_http_guard_test runtime/plain_http_guard_test.cpp)
-        target_link_libraries(yume_plain_http_guard_test PRIVATE yume_circuit_runtime)
-        yume_apply_perf_opts(yume_plain_http_guard_test)
-        add_test(NAME yume_plain_http_guard_test COMMAND yume_plain_http_guard_test)
-        set_tests_properties(yume_plain_http_guard_test PROPERTIES
-            TIMEOUT 30 LABELS "foundation;0.3;circuit")
+        if(YUME_BUILD_TESTING)
+            add_executable(yume_circuit_runtime_test runtime/circuit_runtime_test.cpp)
+            target_link_libraries(yume_circuit_runtime_test PRIVATE yume_circuit_runtime OpenSSL::Crypto)
+            yume_apply_perf_opts(yume_circuit_runtime_test)
+            add_test(NAME yume_circuit_runtime_test COMMAND yume_circuit_runtime_test)
+            set_tests_properties(yume_circuit_runtime_test PROPERTIES
+                TIMEOUT 120 LABELS "foundation;0.3;circuit")
+            add_executable(yume_circuit_routes_test runtime/circuit_routes_test.cpp)
+            target_link_libraries(yume_circuit_routes_test PRIVATE yume_circuit_runtime)
+            yume_apply_perf_opts(yume_circuit_routes_test)
+            add_test(NAME yume_circuit_routes_test COMMAND yume_circuit_routes_test)
+            set_tests_properties(yume_circuit_routes_test PROPERTIES
+                TIMEOUT 30 LABELS "foundation;0.3;circuit")
+            add_executable(yume_plain_http_guard_test runtime/plain_http_guard_test.cpp)
+            target_link_libraries(yume_plain_http_guard_test PRIVATE yume_circuit_runtime)
+            yume_apply_perf_opts(yume_plain_http_guard_test)
+            add_test(NAME yume_plain_http_guard_test COMMAND yume_plain_http_guard_test)
+            set_tests_properties(yume_plain_http_guard_test PROPERTIES
+                TIMEOUT 30 LABELS "foundation;0.3;circuit")
+        endif()
 
         add_library(yume_native_runtime STATIC
             runtime/control_socket.cpp runtime/control_socket.hpp
             runtime/control_status_text.cpp runtime/control_status_text.hpp
             runtime/native_cli.cpp runtime/native_cli.hpp
             runtime/native_client_runtime.cpp runtime/native_client_runtime.hpp
+            runtime/native_client_status.hpp
             runtime/native_server_runtime.cpp runtime/native_server_runtime.hpp
             runtime/local_listener.cpp runtime/local_listener.hpp
             runtime/module_connector.cpp runtime/module_connector.hpp
@@ -933,7 +868,8 @@ if(YUME_BUILD_NATIVE_PROVIDERS)
         CONTENT "// Generated from config/tuning_presets.json. Do not edit.\n#pragma once\n\nnamespace yume::setup {\n\ninline constexpr char kTuningPresetsJson[] = R\"yume-presets(@YUME_TUNING_PRESETS_JSON@)yume-presets\";\n\n}  // namespace yume::setup\n"
         @ONLY)
     add_library(yume_setup STATIC
-        setup/actions.hpp setup/cluster.cpp setup/doctor.cpp setup/doctor.hpp
+        setup/actions.hpp setup/changes.cpp setup/changes.hpp setup/cluster.cpp
+        setup/doctor.cpp setup/doctor.hpp
         setup/files.cpp setup/files.hpp setup/kit.cpp setup/kit_layout.cpp
         setup/kit_layout.hpp setup/material.cpp setup/material.hpp
         setup/provision.cpp setup/provision.hpp setup/settings.cpp)
@@ -941,11 +877,12 @@ if(YUME_BUILD_NATIVE_PROVIDERS)
         PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
     target_link_libraries(yume_setup
         PUBLIC yume_composite_keys nlohmann_json::nlohmann_json
-        PRIVATE yume_config_v1 yume_cluster_list yume_cover_profile OpenSSL::Crypto)
+        PRIVATE yume_config_v1 yume_cluster_list yume_cover_profile yume_cover_site
+            OpenSSL::Crypto)
     yume_apply_perf_opts(yume_setup)
     yume_assert_exact_link_dependencies(yume_setup
         yume_composite_keys nlohmann_json::nlohmann_json yume_config_v1
-        yume_cluster_list yume_cover_profile OpenSSL::Crypto)
+        yume_cluster_list yume_cover_profile yume_cover_site OpenSSL::Crypto)
     add_executable(yume-setup setup/setup_main.cpp setup/yume_setup_help_text.hpp)
     add_executable(yume-doctor setup/doctor_main.cpp setup/yume_doctor_help_text.hpp)
     foreach(_yume_setup_program IN ITEMS yume-setup yume-doctor)
@@ -1254,11 +1191,7 @@ if(YUME_BUILD_TESTING)
             target_link_libraries(${_yume_relay_target} PRIVATE yume_module_relay)
             yume_apply_perf_opts(${_yume_relay_target})
             # These tests check with assert, which must stay on in release builds.
-            if(MSVC)
-                target_compile_options(${_yume_relay_target} PRIVATE /UNDEBUG)
-            else()
-                target_compile_options(${_yume_relay_target} PRIVATE -UNDEBUG)
-            endif()
+            target_compile_options(${_yume_relay_target} PRIVATE -UNDEBUG)
             add_test(NAME ${_yume_relay_target} COMMAND ${_yume_relay_target})
             set_tests_properties(${_yume_relay_target} PROPERTIES
                 TIMEOUT 120 LABELS "module;relay")
@@ -1281,11 +1214,7 @@ if(YUME_BUILD_TESTING)
             PRIVATE yume_module_codecs nlohmann_json::nlohmann_json)
         yume_apply_perf_opts(yume_module_codecs_codec_test)
         # The test checks with assert, which must stay on in release builds.
-        if(MSVC)
-            target_compile_options(yume_module_codecs_codec_test PRIVATE /UNDEBUG)
-        else()
-            target_compile_options(yume_module_codecs_codec_test PRIVATE -UNDEBUG)
-        endif()
+        target_compile_options(yume_module_codecs_codec_test PRIVATE -UNDEBUG)
         add_test(NAME yume_module_codecs_codec_test COMMAND yume_module_codecs_codec_test)
         set_tests_properties(yume_module_codecs_codec_test PROPERTIES
             TIMEOUT 60 LABELS "module;codecs")
@@ -1297,11 +1226,7 @@ if(YUME_BUILD_TESTING)
             target_link_libraries(${_yume_files_target} PRIVATE yume_module_files)
             yume_apply_perf_opts(${_yume_files_target})
             # These tests check with assert, which must stay on in release builds.
-            if(MSVC)
-                target_compile_options(${_yume_files_target} PRIVATE /UNDEBUG)
-            else()
-                target_compile_options(${_yume_files_target} PRIVATE -UNDEBUG)
-            endif()
+            target_compile_options(${_yume_files_target} PRIVATE -UNDEBUG)
             add_test(NAME ${_yume_files_target} COMMAND ${_yume_files_target})
             set_tests_properties(${_yume_files_target} PROPERTIES
                 TIMEOUT 120 LABELS "module;files")
@@ -1511,17 +1436,14 @@ if(YUME_BUILD_TESTING)
             yume_cover_profile_test yume_tls_fingerprint_test yume_secret_file_test
             yume_hex_test yume_timing_test yume_bench_probe_test)
         if(TARGET ${_shared_test})
-            if(MSVC)
-                target_compile_options(${_shared_test} PRIVATE /UNDEBUG)
-            else()
-                target_compile_options(${_shared_test} PRIVATE -UNDEBUG)
-            endif()
+            target_compile_options(${_shared_test} PRIVATE -UNDEBUG)
             set_tests_properties(${_shared_test} PROPERTIES LABELS "shared-component")
         endif()
     endforeach()
     if(YUME_BUILD_NATIVE_PROVIDERS)
         add_executable(yume_cover_site_test providers/cover_site_test.cpp)
-        target_link_libraries(yume_cover_site_test PRIVATE yume_cover_site)
+        target_link_libraries(yume_cover_site_test PRIVATE
+            yume_cover_site yume_cover_profile)
         yume_apply_perf_opts(yume_cover_site_test)
         add_test(NAME yume_cover_site_test COMMAND yume_cover_site_test)
         if(UNIX)
@@ -1542,6 +1464,12 @@ if(YUME_BUILD_TESTING)
         endif()
     endif()
     # Canonical destination networks and address classes are header-only.
+    add_executable(yume_common_dns_name_test common/dns_name_test.cpp)
+    target_include_directories(yume_common_dns_name_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    yume_apply_perf_opts(yume_common_dns_name_test)
+    yume_assert_exact_link_dependencies(yume_common_dns_name_test)
+    add_test(NAME yume_common_dns_name_test COMMAND yume_common_dns_name_test)
+
     add_executable(yume_common_ip_network_test common/ip_network_test.cpp)
     target_include_directories(yume_common_ip_network_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     yume_apply_perf_opts(yume_common_ip_network_test)
@@ -1706,13 +1634,17 @@ if(YUME_BUILD_TESTING)
             PRIVATE yume_h2_carrier ${YUME_NGHTTP2_TARGET})
         target_compile_definitions(yume_h2_carrier_test PRIVATE
             YUME_TEST_EXPECT_DEV_DIAGNOSTICS=$<BOOL:${YUME_DEV_DIAGNOSTICS}>)
-        if(MSVC)
-            target_compile_options(yume_h2_carrier_test
-                PRIVATE /UNDEBUG)
-        else()
-            target_compile_options(yume_h2_carrier_test
-                PRIVATE -UNDEBUG)
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+            # Every session in the test then checks nghttp2's rule against
+            # sending from a receive callback.
+            target_compile_definitions(yume_h2_carrier_test PRIVATE
+                YUME_TEST_WRAP_NGHTTP2=1)
+            target_link_options(yume_h2_carrier_test PRIVATE
+                "LINKER:--wrap=nghttp2_session_mem_recv2"
+                "LINKER:--wrap=nghttp2_session_mem_send2")
         endif()
+        target_compile_options(yume_h2_carrier_test
+            PRIVATE -UNDEBUG)
         yume_apply_perf_opts(yume_h2_carrier_test)
         yume_assert_exact_link_dependencies(
             yume_h2_carrier_test yume_h2_carrier ${YUME_NGHTTP2_TARGET})
@@ -1825,11 +1757,7 @@ if(YUME_BUILD_TESTING)
         target_link_libraries(yume_tls13_secure_channel_test
             PRIVATE yume_tls13_secure_channel yume_tls_client_profile
                     yume_cover_profile OpenSSL::SSL OpenSSL::Crypto)
-        if(MSVC)
-            target_compile_options(yume_tls13_secure_channel_test PRIVATE /UNDEBUG)
-        else()
-            target_compile_options(yume_tls13_secure_channel_test PRIVATE -UNDEBUG)
-        endif()
+        target_compile_options(yume_tls13_secure_channel_test PRIVATE -UNDEBUG)
         yume_apply_perf_opts(yume_tls13_secure_channel_test)
         yume_assert_exact_link_dependencies(
             yume_tls13_secure_channel_test
@@ -1841,7 +1769,7 @@ if(YUME_BUILD_TESTING)
             LABELS "foundation;0.3;secure-channel-provider")
     endif()
 
-    if(TARGET yume_native_credentials AND NOT WIN32)
+    if(TARGET yume_native_credentials)
         add_executable(yume_native_credentials_test runtime/native_credentials_test.cpp)
         if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
             target_compile_definitions(yume_native_credentials_test PRIVATE
@@ -1910,7 +1838,7 @@ if(YUME_BUILD_TESTING)
         set_tests_properties(yume_native_egress_policy_test PROPERTIES
             TIMEOUT 10 LABELS "foundation;0.3;native-runtime")
     endif()
-    if(TARGET yume_native_endpoint AND NOT WIN32)
+    if(TARGET yume_native_endpoint)
         find_package(Python3 REQUIRED COMPONENTS Interpreter)
         find_program(YUME_NATIVE_TEST_OPENSSL openssl
             HINTS "${OPENSSL_ROOT_DIR}/bin" REQUIRED)
@@ -2045,7 +1973,7 @@ if(YUME_BUILD_TESTING)
         add_test(NAME yume_native_socks5_request_test COMMAND yume_native_socks5_request_test)
         set_tests_properties(yume_native_socks5_request_test PROPERTIES
             TIMEOUT 10 LABELS "foundation;0.3;native-runtime")
-        if(NOT WIN32 AND YUME_BUILD_NATIVE_APPLICATION)
+        if(YUME_BUILD_NATIVE_APPLICATION)
             if(YUME_TEST_LINUX_NAMESPACES)
                 if(NOT TARGET yume_linux_tun_network)
                     message(FATAL_ERROR "TUN namespace tests require the native Linux network target")

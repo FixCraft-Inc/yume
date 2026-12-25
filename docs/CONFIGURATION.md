@@ -68,8 +68,11 @@ sessions, and a packet adapter serves one device to one session.
 
 An IP literal is IPv4 as four decimal parts of 0 to 255 without leading
 zeros, or IPv6 text in either case with at most one `::` and an optional
-dotted IPv4 tail. A leading zero is refused because the system resolver
-reads `010` as octal 8, so `010.0.0.1` would reach 8.0.0.1.
+dotted IPv4 tail. A host name is a DNS name without a trailing dot, in either
+case. A name made only of numbers is refused, because the system resolver reads
+it as an address few people expect: `010.0.0.1` would reach 8.0.0.1 and
+`0x7f.1` would reach 127.0.0.1. SOCKS5 requests and `yume_open_options` follow
+the same rule.
 
 ## suite
 

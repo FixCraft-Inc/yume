@@ -23,6 +23,11 @@ numeric server address. `cluster-add` checks the configuration it writes
 before it changes any file, and `remove-client` returns exit status 3 when the
 client is removed but the change is incomplete.
 
+A forward destination may be written in either case. Before, an uppercase
+letter passed validation and then stopped the client from starting. SOCKS5
+requests and the C ABI refuse a host name made only of numbers, such as
+`010.0.0.1`, which the server's resolver would read as 8.0.0.1.
+
 A new kit's certificate comes from a CA named after the host. Earlier kits named
 it `YUME 0.3 Local Setup CA`, which every visitor could read. `yume-doctor`
 reports such a certificate, and [Operations](../OPERATIONS.md#public-endpoints)

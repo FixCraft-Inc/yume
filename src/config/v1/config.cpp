@@ -6,6 +6,7 @@
 
 #include "config/v1/config.hpp"
 
+#include "common/dns_name.hpp"
 #include "common/egress_address.hpp"
 #include "common/service_name.hpp"
 #include "common/version.hpp"
@@ -26,7 +27,7 @@ namespace {
 
 using Json = nlohmann::json;
 
-constexpr std::size_t kMaxHostBytes = 253;
+constexpr std::size_t kMaxHostBytes = common::kMaxDnsNameBytes;
 constexpr std::size_t kMaxProfileBytes = 128;
 constexpr std::size_t kMaxInterfaceNameBytes = 15;
 
@@ -260,31 +261,11 @@ bool IsIpv6(std::string_view value) noexcept {
            left_units + right_units < 8;
 }
 
-bool IsDnsName(std::string_view value) {
-    if (value.empty() || value.size() > kMaxHostBytes) return false;
-    const bool numeric_dots_only =
-        std::all_of(value.begin(), value.end(), [](char ch) {
-            return (ch >= '0' && ch <= '9') || ch == '.';
-        });
-    if (numeric_dots_only) return false;
-
-    std::size_t start = 0;
-    while (start <= value.size()) {
-        const std::size_t end = value.find('.', start);
-        const std::string_view label = value.substr(
-            start, end == std::string_view::npos ? value.size() - start
-                                                 : end - start);
-        if (label.empty() || label.size() > 63 ||
-            !IsAsciiAlnum(label.front()) || !IsAsciiAlnum(label.back()) ||
-            !std::all_of(label.begin(), label.end(), [](char ch) {
-                return IsAsciiAlnum(ch) || ch == '-';
-            })) {
-            return false;
-        }
-        if (end == std::string_view::npos) break;
-        start = end + 1;
-    }
-    return true;
+// A name in either case. A number is no name, and one that is no IPv4 literal
+// either would reach an address nobody wrote.
+bool IsDnsName(std::string_view value) noexcept {
+    return common::valid_dns_name(value, common::DnsNameCase::Any) &&
+           !common::numeric_host_name(value);
 }
 
 bool IsIpLiteral(std::string_view value) {
@@ -920,8 +901,8 @@ TunNetwork parse_tun_network(const Json& value, const std::string& pointer, std:
     for (std::size_t i = 0; i < domains.size(); ++i) {
         const auto item = IndexPointer(JoinPointer(dns_pointer, "domains"), i);
         auto text = ReadString(domains.at(i), item, kMaxHostBytes);
-        if (text != "." && (!IsDnsName(text) || text.back() == '.' ||
-            std::any_of(text.begin(), text.end(), [](char ch) { return ch >= 'A' && ch <= 'Z'; })))
+        if (text != "." &&
+            (!common::valid_dns_name(text) || common::numeric_host_name(text)))
             Fail(item, "must be a lowercase DNS routing domain or '.'");
         if (std::find(result.dns_domains.begin(), result.dns_domains.end(), text) != result.dns_domains.end())
             Fail(item, "duplicate routing domain");
@@ -1073,14 +1054,22 @@ std::vector<Adapter> ParseAdapters(const Json& adapters,
                                   {"host", "port"});
                 const std::string host_pointer =
                     JoinPointer(destination_pointer, "host");
-                const auto& host =
+                auto host =
                     ReadString(value.at("host"), host_pointer, kMaxHostBytes);
                 if (!IsClientHost(host)) {
                     Fail(host_pointer, "must be an IP literal or DNS host name");
                 }
+                // An OPEN carries a name in lowercase.
+                std::transform(
+                    host.begin(), host.end(), host.begin(), [](char ch) {
+                        return ch >= 'A' && ch <= 'Z'
+                                   ? static_cast<char>(ch - 'A' + 'a')
+                                   : ch;
+                    });
                 destination = ForwardDestination{
-                    host, ParsePort(value.at("port"),
-                                    JoinPointer(destination_pointer, "port"))};
+                    std::move(host),
+                    ParsePort(value.at("port"),
+                              JoinPointer(destination_pointer, "port"))};
             }
             parsed.emplace_back(ForwardAdapter(service, std::move(listener),
                                                std::move(destination)));

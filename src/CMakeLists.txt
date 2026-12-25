@@ -1547,6 +1547,12 @@ if(YUME_BUILD_TESTING)
         endif()
     endif()
     # Canonical destination networks and address classes are header-only.
+    add_executable(yume_common_dns_name_test common/dns_name_test.cpp)
+    target_include_directories(yume_common_dns_name_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    yume_apply_perf_opts(yume_common_dns_name_test)
+    yume_assert_exact_link_dependencies(yume_common_dns_name_test)
+    add_test(NAME yume_common_dns_name_test COMMAND yume_common_dns_name_test)
+
     add_executable(yume_common_ip_network_test common/ip_network_test.cpp)
     target_include_directories(yume_common_ip_network_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
     yume_apply_perf_opts(yume_common_ip_network_test)

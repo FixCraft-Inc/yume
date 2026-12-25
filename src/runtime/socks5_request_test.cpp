@@ -99,7 +99,10 @@ void test_name_requests() {
     bytes = name_request(0x01, "::1", 8080U);
     CHECK(parse_request(bytes, request) == Parse::Complete &&
           request.destination->address_kind() == RouteAddressKind::Ipv6);
-    for (const char* refused : {"fe80::1%eth0", "bad_name!", "space name", "caf\xc3\xa9.test"}) {
+    // The last three are numbers the system resolver reads as an address.
+    for (const char* refused :
+         {"fe80::1%eth0", "bad_name!", "space name", "caf\xc3\xa9.test",
+          "010.0.0.1", "0x7f.1", "127.1"}) {
         bytes = name_request(0x01, refused, 443U);
         CHECK(parse_request(bytes, request) == Parse::Complete && request.reply == Reply::AddressNotSupported &&
               !request.destination && request.consumed == bytes.size());

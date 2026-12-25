@@ -38,6 +38,7 @@
 
 #include "abi/compatibility_manifest.hpp"
 #include "abi/endpoint_backend.hpp"
+#include "common/dns_name.hpp"
 #include "common/service_name.hpp"
 #include "config/v1/config.hpp"
 
@@ -524,31 +525,6 @@ bool valid_destination_kind(std::uint32_t kind) noexcept {
            kind == YUME_DESTINATION_IPV6;
 }
 
-bool valid_dns_name(std::string_view value) noexcept {
-    if (value.empty() || value.size() > 253 || value.front() == '.' ||
-        value.back() == '.') {
-        return false;
-    }
-    std::size_t start = 0;
-    while (start <= value.size()) {
-        const std::size_t end = value.find('.', start);
-        const std::string_view label = value.substr(
-            start, end == std::string_view::npos ? value.size() - start
-                                                 : end - start);
-        if (label.empty() || label.size() > 63 || label.front() == '-' ||
-            label.back() == '-' ||
-            !std::all_of(label.begin(), label.end(), [](char byte) {
-                return (byte >= 'a' && byte <= 'z') ||
-                       (byte >= '0' && byte <= '9') || byte == '-';
-            })) {
-            return false;
-        }
-        if (end == std::string_view::npos) break;
-        start = end + 1U;
-    }
-    return true;
-}
-
 template <typename T, typename Field>
 bool contains_input_field(const T& value,
                           std::size_t offset,
@@ -627,7 +603,8 @@ yume_status validate_destination(HandleHeader* diagnostic_owner,
     }
     bool host_valid = false;
     if (destination.kind == YUME_DESTINATION_HOSTNAME) {
-        host_valid = valid_dns_name(host);
+        host_valid = yume::common::valid_dns_name(host) &&
+                     !yume::common::numeric_host_name(host);
     } else if (destination.kind == YUME_DESTINATION_IPV4) {
         host_valid = yume::config::v1::IsIpv4Literal(host);
     } else {

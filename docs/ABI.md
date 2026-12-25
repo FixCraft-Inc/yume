@@ -466,7 +466,8 @@ is sent.
 `yume_open_options` contains a service name, stream/packet kind, and an
 optional typed destination. Custom named services omit the suffix or use
 destination kind `NONE`. Hostname, IPv4, and IPv6 descriptors are validated
-strictly, including a nonzero port. Clients send the destination with
+strictly, including a nonzero port. A hostname is a lowercase DNS name and not
+a number such as `010.0.0.1`, which a resolver would read as an address. Clients send the destination with
 the named service to the native server. Its direct TCP adapter authorizes the
 request, resolves hostnames, checks every resolved address against configured
 destinations, and only then connects. Application-accepted named services

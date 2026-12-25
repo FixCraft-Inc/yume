@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <limits>
 
+#include "common/dns_name.hpp"
 #include "ytp/detail/byte_order.hpp"
 
 namespace yume::ytp1 {
@@ -63,33 +64,6 @@ static_assert(!IsKnownRecordType(static_cast<RecordType>(0U)));
         aggregate = static_cast<std::uint8_t>(aggregate | byte);
     }
     return aggregate == 0;
-}
-
-[[nodiscard]] bool IsCanonicalDnsName(std::string_view name) noexcept {
-    if (name.empty() || name.size() > kMaxDnsNameBytes || name.front() == '.' ||
-        name.back() == '.') {
-        return false;
-    }
-
-    std::size_t label_start = 0;
-    for (std::size_t i = 0; i <= name.size(); ++i) {
-        if (i != name.size() && name[i] != '.') {
-            const unsigned char c = static_cast<unsigned char>(name[i]);
-            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
-                  c == '-')) {
-                return false;
-            }
-            continue;
-        }
-
-        const std::size_t label_length = i - label_start;
-        if (label_length == 0 || label_length > 63 ||
-            name[label_start] == '-' || name[i - 1] == '-') {
-            return false;
-        }
-        label_start = i + 1;
-    }
-    return true;
 }
 
 [[nodiscard]] int CompareCapabilityKeys(std::string_view lhs_name,
@@ -276,7 +250,7 @@ Status ValidateDestination(ServiceKind service_kind,
     case AddressKind::Dns:
         if (destination.address_length != 0 ||
             !IsAllZero(destination.address) ||
-            !IsCanonicalDnsName(destination.dns_name)) {
+            !common::valid_dns_name(destination.dns_name)) {
             return {ErrorCode::InvalidDestination, 0};
         }
         return Status::Success();

@@ -12,14 +12,10 @@
 #include <span>
 #include <utility>
 
+#include "common/dns_name.hpp"
+
 namespace yume::engine {
 namespace {
-
-bool ascii_alphanumeric(char value) noexcept {
-    const auto byte = static_cast<unsigned char>(value);
-    return (byte >= 'a' && byte <= 'z') ||
-           (byte >= '0' && byte <= '9');
-}
 
 bool valid_network_protocol(NetworkProtocol protocol) noexcept {
     switch (protocol) {
@@ -28,32 +24,6 @@ bool valid_network_protocol(NetworkProtocol protocol) noexcept {
         return true;
     }
     return false;
-}
-
-bool valid_dns_name(std::string_view name) noexcept {
-    if (name.empty() || name.size() > kMaxRouteDnsNameBytes) {
-        return false;
-    }
-    std::size_t start = 0U;
-    while (start <= name.size()) {
-        const std::size_t end = name.find('.', start);
-        const std::string_view label = name.substr(
-            start, end == std::string_view::npos ? name.size() - start
-                                                 : end - start);
-        if (label.empty() || label.size() > 63U ||
-            !ascii_alphanumeric(label.front()) ||
-            !ascii_alphanumeric(label.back()) ||
-            !std::all_of(label.begin(), label.end(), [](char value) {
-                return ascii_alphanumeric(value) || value == '-';
-            })) {
-            return false;
-        }
-        if (end == std::string_view::npos) {
-            break;
-        }
-        start = end + 1U;
-    }
-    return true;
 }
 
 }  // namespace
@@ -104,7 +74,7 @@ Result<RouteDestination> RouteDestination::dns_name(
     std::string name,
     std::uint16_t port) {
     if (!valid_network_protocol(protocol) || port == 0U ||
-        !valid_dns_name(name)) {
+        !common::valid_dns_name(name)) {
         return Result<RouteDestination>(Status(
             StatusCode::InvalidArgument,
             "route destination DNS name, protocol, or port is invalid"));

@@ -15,6 +15,7 @@
 #include <string>
 #include <string_view>
 
+#include "common/dns_name.hpp"
 #include "engine/byte_channel.hpp"
 #include "engine/secure_channel.hpp"
 #include "engine/stream_id.hpp"
@@ -22,7 +23,7 @@
 namespace yume::engine {
 
 inline constexpr std::size_t kMaxRouteHostBytes = 255U;
-inline constexpr std::size_t kMaxRouteDnsNameBytes = 253U;
+inline constexpr std::size_t kMaxRouteDnsNameBytes = common::kMaxDnsNameBytes;
 
 enum class NetworkProtocol : std::uint8_t {
     Tcp,

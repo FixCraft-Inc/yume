@@ -766,6 +766,18 @@ int main(int argc, char** argv) {
                     stream == nullptr,
                 "an invalid IPv6 destination was accepted");
     }
+    require(open_to(YUME_DESTINATION_HOSTNAME, "origin.example") ==
+                    YUME_STATUS_INVALID_STATE &&
+                stream == nullptr,
+            "a valid host name was refused");
+    // The server's resolver would read these as addresses.
+    for (const std::string_view host :
+         {"010.0.0.1", "0x7f.1", "127.1", "192.0.2.1"}) {
+        require(open_to(YUME_DESTINATION_HOSTNAME, host) ==
+                        YUME_STATUS_INVALID_ARGUMENT &&
+                    stream == nullptr,
+                "a number was accepted as a host name");
+    }
     for (const std::string_view host :
          {"192.0.2.01", "192.0.2", "192.0.2.1.5", "::1"}) {
         require(open_to(YUME_DESTINATION_IPV4, host) ==

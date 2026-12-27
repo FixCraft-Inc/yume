@@ -1,0 +1,91 @@
+{%- comment -%}
+Layout only. The text of every language is in translations/website.json, by
+the message ID each include names. Its claims summarize the documentation, and
+docs/src/facts.json lists the ones tests/test_doc_facts.py checks. Change a
+claim there together with its owning .doc page.
+{%- endcomment -%}
+{%- include lang.html -%}
+<section class="hero">
+  <div>
+    <h1>{% include t.html id="home.checksums" %}</h1>
+    <p>{% include t.html id="hashes.lead" %}</p>
+    <div class="link-row">
+      <a class="btn secondary disabled" data-asset-link="SHA256SUMS.txt" aria-disabled="true" tabindex="-1">SHA256SUMS.txt</a>
+      <a class="btn secondary disabled" data-asset-link="release-manifest.json" aria-disabled="true" tabindex="-1">release-manifest.json</a>
+      <a class="btn secondary" id="release-link" href="https://github.com/FixCraft-Inc/yume/releases" target="_blank" rel="noopener">{% include t.html id="home.releases" %}</a>
+    </div>
+  </div>
+  <noscript>
+    <div class="notice">{% include t.html id="hashes.noscript" %}</div>
+  </noscript>
+  <div class="hero-panel">
+    <div>
+      <div class="panel-title" id="release-version">{% include t.html id="hashes.latest" %}</div>
+      <div class="meta-row">
+        <span id="release-date">{% include t.html id="hashes.see.releases" %}</span>
+        <span id="release-assets"></span>
+      </div>
+    </div>
+    <div class="panel-foot">
+      <a class="btn secondary" href="{{ '/docs/IMPLEMENTATION_STATUS/' | relative_url }}">{% include t.html id="hashes.status" %}</a>
+    </div>
+  </div>
+</section>
+
+<section id="linux">
+  <h2 class="section-title">Linux x86-64</h2>
+  <p class="section-lead">{% include t.html id="hashes.linux.body" %}</p>
+  <div class="table-scroll">
+    <table class="artifact-table hash-manifest-table">
+      <thead>
+        <tr>
+          <th>{% include t.html id="hashes.table.artifact" %}</th>
+          <th>SHA-256</th>
+          <th>{% include t.html id="hashes.table.sidecars" %}</th>
+          <th>{% include t.html id="hashes.table.download" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="mono">yume-amd64-linux.tar.xz</td>
+          <td class="mono hash-digest"><span data-hash-file="yume-amd64-linux.tar.xz">{% include t.html id="hashes.see.short" %}</span></td>
+          <td class="mono"><a class="disabled" data-asset="yume-linux-amd64.sha256" aria-disabled="true" tabindex="-1">sha256</a> / <a class="disabled" data-asset="yume-linux-amd64.sig" aria-disabled="true" tabindex="-1">sig</a></td>
+          <td><a class="disabled" data-download="yume-linux-amd64" aria-disabled="true" tabindex="-1">{% include t.html id="hashes.download" %}</a></td>
+        </tr>
+        <tr>
+          <td class="mono">yumed-amd64-linux</td>
+          <td class="mono hash-digest"><span data-hash-file="yumed-amd64-linux">{% include t.html id="hashes.see.short" %}</span></td>
+          <td class="mono"><a class="disabled" data-asset="yumed-linux-amd64.sha256" aria-disabled="true" tabindex="-1">sha256</a> / <a class="disabled" data-asset="yumed-linux-amd64.sig" aria-disabled="true" tabindex="-1">sig</a></td>
+          <td><a class="disabled" data-download="yumed-linux-amd64" aria-disabled="true" tabindex="-1">{% include t.html id="hashes.download" %}</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="notice">
+    <p>{% include t.html id="hashes.bundle" %}</p>
+  </div>
+</section>
+
+<section id="verify">
+  <h2 class="section-title">{% include t.html id="hashes.verify.title" %}</h2>
+  <p class="section-lead">{% include t.html id="hashes.verify.body" %}</p>
+  <ol class="steps">
+    <li class="step">
+      <h3>{% include t.html id="hashes.key" %}</h3>
+      <p>{% include t.html id="hashes.key.body" %}</p>
+      <pre><code>gpg --import yume-release-key.asc
+gpg --fingerprint 967278FF6FA436F504CBB0058A1588B5E2598DB1</code></pre>
+    </li>
+    <li class="step">
+      <h3>{% include t.html id="hashes.signatures" %}</h3>
+      <p>{% include t.html id="hashes.signatures.body" %}</p>
+      <pre><code>gpg --verify SHA256SUMS.txt.sig SHA256SUMS.txt
+gpg --verify release-manifest.json.sig release-manifest.json</code></pre>
+    </li>
+    <li class="step">
+      <h3>{% include t.html id="hashes.files" %}</h3>
+      <p>{% include t.html id="hashes.files.body" %}</p>
+      <pre><code>sha256sum -c SHA256SUMS.txt</code></pre>
+    </li>
+  </ol>
+</section>

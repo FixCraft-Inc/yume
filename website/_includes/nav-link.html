@@ -1,0 +1,10 @@
+{%- comment -%}One header or footer link from _data/nav.yml, passed as item.{%- endcomment -%}
+{%- assign item = include.item -%}
+{%- if item.external -%}
+  <a href="{{ item.url }}" target="_blank" rel="noopener">{% if item.text %}{% include t.html id=item.text %}{% else %}{{ item.label }}{% endif %}</a>
+{%- else -%}
+  {%- include lang.html -%}
+  {%- assign item_url = item.url -%}
+  {%- if item.localized -%}{%- assign item_url = lang_prefix | append: item.url -%}{%- endif -%}
+  <a href="{{ item_url | relative_url }}"{% if include.current and page.nav_current == item.text %} aria-current="page"{% endif %}>{% include t.html id=item.text %}</a>
+{%- endif -%}

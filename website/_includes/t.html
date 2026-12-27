@@ -1,0 +1,7 @@
+{%- comment -%}
+One message in the page's language: id names it in translations/website.json
+and count fills %1. Links in a message start at the site root.
+{%- endcomment -%}
+{%- include lang.html -%}
+{%- assign t_link = '/' | relative_url | prepend: 'href="' -%}
+{{- site.data.i18n.text[t_lang][include.id] | replace: '%1', include.count | replace: 'href="/', t_link -}}

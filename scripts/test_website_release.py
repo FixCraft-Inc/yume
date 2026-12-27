@@ -13,6 +13,7 @@ import tempfile
 import unittest
 
 from release_integrity import PUBLISHED_FILES
+import yume_translations as translations
 
 
 SITE = Path(__file__).resolve().parents[1] / "website"
@@ -33,6 +34,14 @@ def release(tag="v0.3.0"):
     }
 
 
+def english(template):
+    """The page as Jekyll renders its English text. Only message includes matter here."""
+    text = {m["id"]: m["source"] for m in translations.load_set("website")["messages"]}
+    page = re.sub(r'\{% include t\.html id="([^"]+)" %\}', lambda found: text[found[1]], template)
+    messages = json.dumps({"language": "en"} | {key: value for key, value in text.items() if key.startswith("js.")})
+    return page, f'<script type="application/json" id="site-text">{messages}</script>'
+
+
 class WebsiteReleaseTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -42,7 +51,7 @@ class WebsiteReleaseTest(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix="yume-website-release-")
         cls.addClassCleanup(temporary.cleanup)
         cls.directory = Path(temporary.name)
-        cls.page = (SITE / "hashes/index.html").read_text().split("---", 2)[2]
+        cls.page, cls.text = english((SITE / "_includes/pages/hashes.html").read_text())
         shutil.copyfile(SITE / "assets/site.js", cls.directory / "site.js")
 
     def visit(self, status=200, data=None, *, scripts=True):
@@ -61,7 +70,7 @@ class WebsiteReleaseTest(unittest.TestCase):
               // GitHub's download host answers no cross-origin request.
               throw new TypeError("Failed to fetch");
             }};
-            </script>{script}<body>{self.page}
+            </script>{self.text}{script}<body>{self.page}
             <script>
             window.addEventListener("load", () => setTimeout(() => {{
               const links = Array.from(document.querySelectorAll("[data-download], [data-asset], [data-asset-link]"));

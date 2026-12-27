@@ -133,9 +133,61 @@ web: yes
         result, output = self.run_command("--language", "de_DE", "render", "sample")
         self.assertEqual(result, 0, output)
         self.assertIn("Translated text.", output)
+        self.assertEqual(self.run_command("--language", "de_DE", "confirm", "pages/sample.doc")[0], 0)
         result, output = self.run_command("--language", "de_DE", "translations")
         self.assertEqual(result, 0, output)
         self.assertIn("de_DE: 1 of 1 documents", output)
+
+    def test_a_translation_of_an_older_source_fails_until_it_is_confirmed(self) -> None:
+        part = self.sources / "en_US/parts/trust.part"
+        part.parent.mkdir()
+        part.write_text("The server sees which addresses you reach.\n")
+        self.page(body="@include trust.part")
+        self.page(language="de_DE", body="Einleitung.\n\n@include trust.part")
+        translated = self.sources / "de_DE/parts/trust.part"
+        translated.parent.mkdir()
+        translated.write_text("Der Server sieht, welche Adressen Sie aufrufen.\n")
+        both = ("pages/sample.doc", "parts/trust.part")
+        self.sync()
+
+        result, output = self.run_command("check", "--all-languages")
+        self.assertEqual(result, 1)
+        for name in both:
+            self.assertIn(f"{name} does not record the source text", output)
+        self.assertEqual(self.run_command("confirm", "--language", "de_DE", *both)[0], 0)
+        self.assertEqual(self.run_command("check", "--all-languages")[0], 0)
+
+        part.write_text("The server cannot see which addresses you reach.\n")
+        self.sync()
+        for command in (("check", "--all-languages"), ("translations", "--language", "de_DE")):
+            result, output = self.run_command(*command)
+            self.assertEqual(result, 1)
+            self.assertIn("parts/trust.part was translated from an older source text", output)
+            self.assertNotIn("pages/sample.doc was translated", output)
+        self.assertEqual(self.run_command("check")[0], 0)
+        self.assertEqual(self.run_command("confirm", "--language", "de_DE", "parts/trust.part")[0], 0)
+        self.assertEqual(self.run_command("check", "--all-languages")[0], 0)
+
+        translated.unlink()
+        self.assertIn("parts/trust.part is recorded but not translated",
+                      self.run_command("translations", "--language", "de_DE")[1])
+
+    def test_only_translated_text_ages_a_translation(self) -> None:
+        source = self.page()
+        self.page(language="de_DE")
+        self.assertEqual(self.run_command("confirm", "--language", "de_DE", "pages/sample.doc")[0], 0)
+        order = "catalog-group: Reference\ncatalog-order: 3\n"
+        source.write_text(source.read_text().replace("web: yes\n", "web: yes\n" + order))
+        self.assertEqual(docs.outdated_translations("de_DE"), [])
+        source.write_text(source.read_text().replace("summary: A precise", "summary: Another"))
+        self.assertEqual(len(docs.outdated_translations("de_DE")), 1)
+
+    def test_confirm_refuses_what_is_not_a_translation(self) -> None:
+        self.page(language="de_DE")
+        for arguments in (("pages/sample.doc",), ("--language", "de_DE", "pages/none.doc"),
+                          ("--language", "de_DE", "../en_US/pages/sample.doc")):
+            self.assertEqual(self.run_command("confirm", *arguments)[0], 1)
+        self.assertFalse((self.sources / "de_DE/translated_from.json").exists())
 
     def test_translation_links_use_available_locale_and_source_fallback(self) -> None:
         self.page("second")

@@ -30,7 +30,9 @@ FACT_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 # point an agent at the wrong file.
 EDITABLE_STATEMENT = re.compile(
     r"docs/src/en_US/.+\.(?:doc|part|cli)|docs/diagrams/[^/]+\.json"
-    r"|website/(?!docs/)(?!_includes/diagrams/).+\.html")
+    r"|translations/website\.json"
+    # A page under a language tag, such as website/ru/, is generated.
+    r"|website/(?!docs/)(?!_includes/diagrams/)(?![a-z]{2,3}(?:-[A-Z][a-z]{3})?/).+\.html")
 
 
 def collapse(text: str) -> str:
@@ -127,13 +129,15 @@ class DocFacts(unittest.TestCase):
 
     def test_a_generated_output_is_not_a_statement(self) -> None:
         for path in ("docs/EXPLAINED.md", "README.md", "docs/man/yume.1",
-                     "website/docs/EXPLAINED.md",
+                     "website/docs/EXPLAINED.md", "website/ru/index.html",
+                     "website/zh-Hans/hashes/index.html",
                      "website/_includes/diagrams/key_rotation-key.html"):
             self.assertIsNone(EDITABLE_STATEMENT.fullmatch(path), path)
         for path in ("docs/src/en_US/pages/explained.doc",
                      "docs/src/en_US/parts/shared/native_cli.part",
                      "docs/src/en_US/cli/yume.cli", "docs/diagrams/key_rotation.json",
-                     "website/index.html", "website/hashes/index.html"):
+                     "translations/website.json", "website/404.html",
+                     "website/_includes/pages/home.html"):
             self.assertIsNotNone(EDITABLE_STATEMENT.fullmatch(path), path)
 
 

@@ -5,19 +5,15 @@ header shows only Docs) and one line of status.
 <footer class="site-footer">
   <div class="footer-main">
     {% include brand.html class="brand footer-brand" mark="footer-mark" %}
-    <nav class="footer-nav" aria-label="Footer navigation">
+    <nav class="footer-nav" aria-label="{% include t.html id="nav.footer" %}">
       {%- for item in site.data.nav.footer -%}
-        {%- if item.external -%}
-          <a href="{{ item.url }}" target="_blank" rel="noopener">{{ item.label }}</a>
-        {%- else -%}
-          <a href="{{ item.url | relative_url }}">{{ item.label }}</a>
-        {%- endif -%}
+        {%- include nav-link.html item=item -%}
       {%- endfor -%}
     </nav>
   </div>
   <p class="footer-meta">
-    <span>Experimental development software, version {{ site.product_version }}</span>
-    <span>Published from the main branch</span>
+    <span>{% include t.html id="footer.status" count=site.product_version %}</span>
+    <span>{% include t.html id="footer.published" %}</span>
     <a href="{{ site.repo_url }}/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0-or-later</a>
   </p>
 </footer>

@@ -43,7 +43,8 @@ The unified sync does not silently delete retired files.
 | Shared colors and diagram role colors | `config/palette.json`; `scripts/yume_palette.py` exports them to the apps and `website/assets/tokens.css`, which the SVG renderer reads |
 | README banner layout and lettering | `docs/assets/readme-banner.svg.in`; `scripts/yume_palette.py` combines it with the canonical mark in `src/gui/assets/icon.svg` and shared palette colors to generate `docs/assets/readme-banner.svg` |
 | Diagram fonts | `website/assets/tokens.css` |
-| Site navigation, landing-page copy and layout | `website/_data/nav.yml`, HTML pages and `_includes/` |
+| Home and checksums page text, navigation labels, every language | `translations/website.json` |
+| Site navigation and page layout | `website/_data/nav.yml`, HTML pages and `_includes/` |
 | YUME option help and completion metadata | `@opt` and `@cli` entries in its manual sources |
 
 The README banner is a palette output. After editing its template or mark,
@@ -76,7 +77,8 @@ a filename-derived title.
 
 The format guide, diagram guide and website design guides are edited
 directly. Product documents and changelogs are
-`.doc` sources. Site landing-page prose is still authored HTML; review its
+`.doc` sources. The home and checksums pages keep their text in
+`translations/website.json`; review its
 claims with a behavior change. BaseFWX's native help is runtime code, while
 its manual and web reference share a source. The tooling does not claim to
 derive either project's parser behavior from documentation.
@@ -101,8 +103,9 @@ spaces.
 When you change a listed value, update every statement the failure names and
 then the entry. When you state a listed fact somewhere new, add that place.
 Add an entry when a value appears in more than one document or on the website
-landing page. A statement must be in a `.doc`, `.part`, `.cli`, diagram JSON or
-hand-written website page, never in generated output.
+landing page. A statement must be in a `.doc`, `.part`, `.cli`, diagram JSON,
+`translations/website.json` or a hand-written website page, never in generated
+output.
 
 ## Writing and review
 
@@ -238,9 +241,9 @@ and `--layer completion` for the completion script.
 ## Languages
 
 `en_US` is the only active locale. The directory structure supports later
-translations; language selection in the site chrome and native CLI is not
-implemented. Do not advertise another language until its content and user
-navigation have been reviewed.
+translations. The website offers languages for its home and checksums pages
+only, and the native CLI has no language selection. Do not advertise another
+language until its content and user navigation have been reviewed.
 
 A translated source lives at the same relative path under a sibling locale.
 Translate `title`, `summary`, optional title overrides, and body text. Keep its
@@ -268,10 +271,21 @@ python3 scripts/yume_docs.py translations --language de_DE
 python3 scripts/yume_diagrams.py translations --language de_DE
 ```
 
-These commands inventory missing content; they do not prove that an existing
-translation is semantically current. `check --all-languages` verifies generated
-bytes and output ownership. A translation review remains necessary after its
-source changes. No second locale is committed.
+A locale records which source text each page and fragment was translated from
+in `docs/src/<locale>/translated_from.json`. After translating a file, or after
+checking that an edited source still says the same, record it by its path under
+the locale:
+
+```sh
+python3 scripts/yume_docs.py confirm --language de_DE pages/security.doc
+```
+
+When the source text changes afterwards, `translations` and
+`check --all-languages` name the outdated file and fail. Changing a header
+line that is not translated, such as `man-date`, does not count. The record
+shows that a person confirmed the file, not that the translation is right.
+Diagram strings have no such record, so review them when a diagram changes.
+No second locale is committed.
 
 ## Validation and shared tooling
 
@@ -320,18 +334,64 @@ Run the workflow from the repository root:
 python3 scripts/yume_translations.py add network.example "Example %s" \
   --context "Network card" --owner "desktop.gui.NetworkCard" \
   --notes "Keep %s unchanged."
-# Fill each maintained language in translations/catalog.json.
+python3 scripts/yume_translations.py export ru --output ru.json
+# Fill each "translation" in ru.json, and do the same for the other languages.
+python3 scripts/yume_translations.py import ru.json
 python3 scripts/yume_translations.py validate
 python3 scripts/yume_translations.py generate
 python3 tests/test_yume_translations.py
 ```
 
+`translated_from` holds, for each language, a short hash of the English text
+the translation was made from. After an English edit, `validate` fails until
+every maintained language has a new translation. A community language does not
+fail. `validate` lists its outdated messages, and the apps show them in English,
+because an old translation can say the opposite of the new text.
+
+`export LANGUAGE` writes a language's missing and outdated messages with their
+English text, context, notes, requirements and the glossary, and the outdated
+translation where there is one. `import FILE...` runs every translation check on
+the filled files and writes nothing if one message fails or its English has
+changed since the export. Messages left empty are counted and stay missing.
+When an English edit does not change the meaning, such as a typo, record that
+with `confirm ID --language ru --language ja`. Name only languages in which
+you have compared the two texts.
+
+`glossary` lists the established term for each concept in every maintained
+language, with notes where a word is easily confused. `avoid` names replaced
+words, and `validate` refuses a translation that uses one.
+
 `requirements.placeholders` is checked in every translation. A
-`character_limit` is enforced on English source text only; translated text
-still needs a length and layout review. `multiline` and `plural: count` are
+`character_limit` applies to the English text and every translation, counted
+in characters. Rendered width differs by script, so long text still needs a
+layout review. `multiline` and `plural: count` are
 translator hints. The generators emit one string per message and language,
 with no Qt numerus or Kotlin plural-form selection. Count-sensitive copy must
 work in that form until plural support is implemented in both consumers.
+
+### Website text
+
+`translations/website.json` holds the text of the home and checksums pages, the
+navigation and the messages `website/assets/site.js` shows. It uses the same
+message form, languages, glossary and checks as the catalog, in the maintained
+languages only. Add `--set website` to `add`, `rename`, `export` and `confirm`.
+An imported file names its own set. `validate` covers both sets, and also fails
+when a page names a message that does not exist or a message is used nowhere.
+
+A message may hold inline HTML. Its translations must carry exactly the same
+tags, in any order that stays well nested, because the page shows them as HTML.
+Links start at the site root, as in `href="/docs/QUICKSTART/"`.
+
+`generate` writes `website/_data/i18n.json` and one page per language and route,
+such as `website/ja/hashes/index.html`. The layouts in
+`website/_includes/pages/` serve every language. After a Jekyll build, check the
+languages in a browser:
+
+```sh
+python3 scripts/test_website_languages.py /tmp/yume-site
+```
+
+### Generated application views
 
 `generate` writes Qt TS files under `src/gui/translations/` and the desktop
 loads the compiled catalog of the system language when one exists, with the

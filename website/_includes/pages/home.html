@@ -1,0 +1,242 @@
+{%- comment -%}
+Layout only. The text of every language is in translations/website.json, by
+the message ID each include names. Its claims summarize the documentation, and
+docs/src/facts.json lists the ones tests/test_doc_facts.py checks. Change a
+claim there together with its owning .doc page.
+{%- endcomment -%}
+{%- include lang.html -%}
+<section class="hero" id="top">
+  <div class="hero-copy">
+    <h1>{% include t.html id="home.hero.title" %}</h1>
+    <p>{% include t.html id="home.hero.body" %}</p>
+    <p>{% include t.html id="home.hero.name" %}</p>
+    <div class="cta-row">
+      <a class="btn" href="#run">{% include t.html id="home.cta.run" %}</a>
+      <a class="btn secondary" href="{{ '/docs/EXPLAINED/' | relative_url }}">{% include t.html id="home.cta.how" %}</a>
+      <a class="btn secondary" href="https://github.com/FixCraft-Inc/yume" target="_blank" rel="noopener">{% include t.html id="home.cta.source" %}</a>
+    </div>
+  </div>
+  <aside class="hero-panel" aria-label="{% include t.html id="home.hero.version" %}">
+    <div class="yume-visual" aria-hidden="true">
+      <span class="cloud-shape"></span>
+      <svg class="yume-logo" viewBox="0 0 256 256" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="hero-mark" gradientUnits="userSpaceOnUse" x1="145.1" y1="251.9" x2="125.8" y2="22">
+            <stop class="mark-from" offset="0"/>
+            <stop class="mark-to" offset="1"/>
+          </linearGradient>
+        </defs>
+        <path fill="url(#hero-mark)" d="m159.71 18.599c-39.025 1.0755-104.53 11.891-114.63 21.51-13.466 12.826-33.846 123.94-25.81 140.71 8.0364 16.768 107.41 70.488 125.84 68.027 18.433-2.4614 100.23-80.372 103.59-98.668 3.3553-18.292-45.465-120.16-61.825-129.01-4.09-2.2109-14.155-2.9346-27.164-2.5761zm-14.145 50.503c7.0154-0.19335 12.444 0.1967 14.65 1.3891 8.8227 4.7694 35.153 59.709 33.343 69.574-1.8095 9.8652-45.924 51.883-55.865 53.211-9.9413 1.3275-63.534-27.644-67.869-36.688-4.3346-9.0449 6.6565-68.968 13.919-75.885 5.4469-5.188 40.776-11.021 61.822-11.6z"/>
+      </svg>
+    </div>
+    <div class="release-line">
+      <p class="release-version" id="release-version">{{ site.product_version }}</p>
+      <p><span id="release-date">{% include t.html id="home.hero.status" %}</span> <span id="release-assets"></span></p>
+      <a class="link-quiet" id="release-link" href="https://github.com/FixCraft-Inc/yume/releases" target="_blank" rel="noopener">{% include t.html id="home.releases" %}</a>
+    </div>
+  </aside>
+</section>
+
+<section id="how" data-reveal="drift">
+  <h2 class="section-title">{% include t.html id="home.how.title" %}</h2>
+  <p class="section-lead">{% include t.html id="home.how.body" %}</p>
+  <!-- Both figures are generated from docs/diagrams/*.json. Edit the JSON,
+       never the included SVG or key, then run the sync in docs/src/README.md. -->
+  <div class="figure-pair">
+    <figure class="diagram" lang="en" data-diagram="traffic_path">
+      {% include diagrams/traffic_path-vertical.svg %}
+      <figcaption lang="{{ t_lang }}">{% include t.html id="home.how.path.caption" %}</figcaption>
+      <details class="diagram-text diagram-notes">
+        <summary lang="{{ t_lang }}">{% include t.html id="home.figure.parts" %}</summary>
+        {% include diagrams/traffic_path-key.html %}
+      </details>
+    </figure>
+    <figure class="diagram" lang="en" data-diagram="record_layers">
+      {% include diagrams/record_layers-vertical.svg %}
+      <figcaption lang="{{ t_lang }}">{% include t.html id="home.how.layers.caption" %}</figcaption>
+      <details class="diagram-text diagram-notes">
+        <summary lang="{{ t_lang }}">{% include t.html id="home.figure.parts" %}</summary>
+        {% include diagrams/record_layers-key.html %}
+      </details>
+    </figure>
+  </div>
+  <div class="grid grid-thirds">
+    <div class="card">
+      <h3>{% include t.html id="home.card.programs" %}</h3>
+      <p>{% include t.html id="home.card.programs.body" %}</p>
+    </div>
+    <div class="card">
+      <h3>{% include t.html id="home.card.circuits" %}</h3>
+      <p>{% include t.html id="home.card.circuits.body" %}</p>
+    </div>
+    <div class="card">
+      <h3>{% include t.html id="home.card.speed" %}</h3>
+      <p>{% include t.html id="home.card.speed.body" %}</p>
+    </div>
+    <div class="card">
+      <h3>{% include t.html id="home.card.library" %}</h3>
+      <p>{% include t.html id="home.card.library.body" %}</p>
+    </div>
+    <div class="card">
+      <h3>{% include t.html id="home.card.apps" %}</h3>
+      <p>{% include t.html id="home.card.apps.body" %}</p>
+    </div>
+    <div class="card">
+      <h3>{% include t.html id="home.card.modules" %}</h3>
+      <p>{% include t.html id="home.card.modules.body" %}</p>
+    </div>
+  </div>
+</section>
+
+<section id="protection" data-reveal="drift">
+  <h2 class="section-title">{% include t.html id="home.protection.title" %}</h2>
+  <p class="section-lead">{% include t.html id="home.protection.body" %}</p>
+  <figure class="suite">
+    <ol class="suite-parts">
+      <li class="suite-part" data-role="disguise"><code>TLS13</code><span>{% include t.html id="home.suite.tls" %}</span></li>
+      <li class="suite-part" data-role="disguise"><code>H2</code><span>{% include t.html id="home.suite.h2" %}</span></li>
+      <li class="suite-part" data-role="keys"><code>ED25519+ML-DSA-87</code><span>{% include t.html id="home.suite.identity" %}</span></li>
+      <li class="suite-part" data-role="keys"><code>X25519+ML-KEM-1024</code><span>{% include t.html id="home.suite.exchange" %}</span></li>
+      <li class="suite-part" data-role="keys"><code>HKDF-SHA256</code><span>{% include t.html id="home.suite.derive" %}</span></li>
+      <li class="suite-part" data-role="keys"><code>AES-256-GCM</code><span>{% include t.html id="home.suite.seal" %}</span></li>
+    </ol>
+    <figcaption>{% include t.html id="home.suite.caption" %}</figcaption>
+  </figure>
+  <div class="grid">
+    <div class="card">
+      <h3>{% include t.html id="home.card.hybrid" %}</h3>
+      <p>{% include t.html id="home.card.hybrid.body" %}</p>
+    </div>
+    <div class="card">
+      <h3>{% include t.html id="home.card.recorded" %}</h3>
+      <p>{% include t.html id="home.card.recorded.body" %}</p>
+    </div>
+    <div class="card">
+      <h3>{% include t.html id="home.card.website" %}</h3>
+      <p>{% include t.html id="home.card.website.body" %}</p>
+    </div>
+    <div class="card">
+      <h3>{% include t.html id="home.card.server.sees" %}</h3>
+      <p>{% include t.html id="home.card.server.sees.body" %}</p>
+    </div>
+  </div>
+  <p class="section-lead">{% include t.html id="home.protection.more" %}</p>
+</section>
+
+<section id="run">
+  <h2 class="section-title">{% include t.html id="home.cta.run" %}</h2>
+  <p class="section-lead">{% include t.html id="home.run.body" %}</p>
+  <ol class="steps">
+    <li class="step">
+      <h3>{% include t.html id="home.step.build" %}</h3>
+      <p>{% include t.html id="home.step.build.body" %}</p>
+      <pre><code>git clone https://github.com/FixCraft-Inc/yume.git
+cd yume
+./ezbuild.sh</code></pre>
+    </li>
+    <li class="step">
+      <h3>{% include t.html id="home.step.kit" %}</h3>
+      <p>{% include t.html id="home.step.kit.body" %}</p>
+      <pre><code>build/bin/yume-setup init \
+  --host yume.example.com --port 8443 \
+  --output "$PWD/yume-kit" --client-name laptop</code></pre>
+    </li>
+    <li class="step">
+      <h3>{% include t.html id="home.step.server" %}</h3>
+      <p>{% include t.html id="home.step.server.body" %}</p>
+      <pre><code>build/bin/yumed --config yume-kit/server/yumed.json --validate
+build/bin/yumed --config yume-kit/server/yumed.json</code></pre>
+    </li>
+    <li class="step">
+      <h3>{% include t.html id="home.step.connect" %}</h3>
+      <p>{% include t.html id="home.step.connect.body" %}</p>
+      <pre><code>build/bin/yume --config yume-kit/client/yume.json
+curl --socks5-hostname 127.0.0.1:1080 https://example.com/</code></pre>
+    </li>
+  </ol>
+  <h3 class="subsection-title">{% include t.html id="home.install.title" %}</h3>
+  <div class="grid grid-thirds">
+    <div class="card">
+      <h3>{% include t.html id="home.card.debian" %}</h3>
+      <p>{% include t.html id="home.card.debian.body" %}</p>
+      <div class="link-row"><a class="btn secondary" href="{{ '/docs/PACKAGING/' | relative_url }}">{% include t.html id="home.card.debian.link" %}</a></div>
+    </div>
+    <div class="card">
+      <h3>{% include t.html id="home.card.releases" %}</h3>
+      <p>{% include t.html id="home.card.releases.body" %}</p>
+      <div class="link-row">
+        <a class="btn secondary disabled" data-download="yume-linux-amd64" aria-disabled="true" tabindex="-1">{% include t.html id="home.download.client" %}</a>
+        <a class="btn secondary disabled" data-download="yumed-linux-amd64" aria-disabled="true" tabindex="-1">{% include t.html id="home.download.daemon" %}</a>
+        <a class="link-quiet" href="{{ lang_prefix | append: '/hashes/' | relative_url }}">{% include t.html id="home.checksums" %}</a>
+      </div>
+    </div>
+    <div class="card">
+      <h3>{% include t.html id="home.card.gui" %}</h3>
+      <p>{% include t.html id="home.card.gui.body" %}</p>
+      <div class="link-row"><a class="btn secondary" href="{{ '/docs/GUI/' | relative_url }}">{% include t.html id="home.card.gui" %}</a></div>
+    </div>
+  </div>
+</section>
+
+<section id="docs" data-reveal="drift">
+  <h2 class="section-title">{% include t.html id="home.docs.title" %}</h2>
+  <p class="section-lead">{% include t.html id="home.docs.body" %}</p>
+  {%- unless t_lang == 'en' %}
+  <p class="section-lead">{% include t.html id="home.docs.note" %}</p>
+  {%- endunless %}
+  <div lang="en">
+    {% include doc-catalog.html group_field="home_group" %}
+  </div>
+</section>
+
+<section id="support">
+  <h2 class="section-title">{% include t.html id="home.help.title" %}</h2>
+  <div class="grid">
+    <a class="card" href="https://github.com/FixCraft-Inc/yume/issues" target="_blank" rel="noopener">
+      <h3>{% include t.html id="home.help.issues" %}</h3>
+      <p>{% include t.html id="home.help.issues.body" %}</p>
+    </a>
+    <a class="card" href="https://github.com/FixCraft-Inc/yume/blob/main/LICENSE" target="_blank" rel="noopener">
+      <h3>{% include t.html id="home.help.license" %}</h3>
+      <p>{% include t.html id="home.help.license.body" %}</p>
+    </a>
+    <a class="card" href="https://discord.gg/6d3QxXnzbV" target="_blank" rel="noopener">
+      <h3>Discord</h3>
+      <p>{% include t.html id="home.help.discord.body" %}</p>
+    </a>
+  </div>
+</section>
+
+<section id="credits">
+  <h2 class="section-title">{% include t.html id="home.credits.title" %}</h2>
+  {%- assign credits = site.data.credits.languages[t_lang] | default: site.data.credits.languages.en %}
+  <dl class="credits-people">
+    {%- for person in credits.contributors %}
+    <div>
+      <dt>{{ person.name | escape }}</dt>
+      <dd class="credit-role">{{ person.role | escape }}</dd>
+      <dd>{{ person.contribution | escape }}</dd>
+    </div>
+    {%- endfor %}
+  </dl>
+  <h3 class="credits-subtitle">{% include t.html id="home.credits.components" %}</h3>
+  {% assign credit_groups = "native,linux,desktop,android,mlkit" | split: "," %}
+  {% assign credit_titles = "home.credits.native,home.credits.linux,home.credits.desktop,home.credits.android,home.credits.mlkit" | split: "," %}
+  <div class="credit-groups">
+    {%- for group in credit_groups %}
+    {%- assign components = credits.components[group] %}
+    <details class="credit-group">
+      <summary>{% assign credit_title = credit_titles[forloop.index0] %}{% include t.html id=credit_title %} <span class="credit-count">{% if components.size == 1 %}{% include t.html id="home.credits.one" %}{% else %}{% include t.html id="home.credits.many" count=components.size %}{% endif %}</span></summary>
+      <dl>
+        {%- for component in components %}
+        <div>
+          <dt>{{ component.name | escape }}</dt>
+          <dd class="credit-license">{{ component.license | escape }}</dd>
+          <dd>{{ component.use | escape }}</dd>
+        </div>
+        {%- endfor %}
+      </dl>
+    </details>
+    {%- endfor %}
+  </div>
+</section>

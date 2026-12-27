@@ -3,7 +3,7 @@
   "dependencies": {
     "basefwx": {
       "repository": "https://github.com/F1xGOD/basefwx.git",
-      "revision": "471f5fdf9f742f5ffd023b9ff7245e7d133b6978",
+      "revision": "c16c39e02486624150a23422755c366c955733ee",
       "minimum_version": "3.8.0",
       "license": "LGPL-3.0-or-later"
     },

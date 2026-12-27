@@ -1,22 +1,26 @@
 # The site chrome reads these lists: primary for the header and footer for
-# the footer. Adding a nav entry means editing this file, not each page.
+# the footer. `text` is a message ID in translations/website.json, `label` a
+# name that stays the same in every language, and `localized` marks a page that
+# exists in every language. Adding a nav entry means editing this file, not each page.
 primary:
-  - label: Docs
+  - text: nav.docs
     url: /docs/
-  - label: Hashes
+  - text: nav.hashes
     url: /hashes/
+    localized: true
   - label: GitHub
     url: https://github.com/FixCraft-Inc/yume
     external: true
 footer:
-  - label: Docs
+  - text: nav.docs
     url: /docs/
-  - label: Hashes
+  - text: nav.hashes
     url: /hashes/
+    localized: true
   - label: GitHub
     url: https://github.com/FixCraft-Inc/yume
     external: true
-  - label: Issues
+  - text: home.help.issues
     url: https://github.com/FixCraft-Inc/yume/issues
     external: true
   - label: Discord

@@ -309,7 +309,7 @@ observers, is listed in `config/reachability.json` with its reason, and an entry
 | Embedding YUME | `include/yume/yume.h`, [ABI.md](ABI.md), `abi/stream_probe.c` |
 | Adding a transport backend | `abi/endpoint_backend.hpp` |
 | Configuration keys | `config/v1/config.hpp`, `config/v1/config.cpp` |
-| Shared data for the GUI, Android and website | `config/palette.json`, `translations/catalog.json`, `config/tuning_presets.json`, `config/credits.json` |
+| Shared data for the GUI, Android and website | `config/palette.json`, `translations/catalog.json`, `translations/website.json`, `config/tuning_presets.json`, `config/credits.json` |
 | Pinned dependencies | `config/dependencies.json`, `scripts/ensure-*.sh`, `scripts/yume_dependencies.py` |
 | Browser captures, cover server and evidence | `tools/cover-node/`, `scripts/yume_capture_*`, `scripts/yume_classifier_*` |
 | Benchmarks | `scripts/yume_bench_*`, `scripts/yume_circuit_*`, `scripts/yume_wan_emulation.py` |

@@ -1,0 +1,22 @@
+{%- comment -%}
+Every language of this page under its own name, as plain links that work
+without JavaScript. site.js remembers the choice and closes the list.
+{%- endcomment -%}
+{%- include lang.html -%}
+{%- if page.route %}
+<details class="language-picker" id="language-picker">
+  <summary aria-label="{% include t.html id="nav.language" %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M3 12h18M12 3c3 3 3.8 6 3.8 9s-.8 6-3.8 9c-3-3-3.8-6-3.8-9s.8-6 3.8-9Z"></path>
+      </g>
+    </svg>
+  </summary>
+  <ul>
+    {%- for language in site.data.i18n.languages %}
+    <li><a href="{{ language.path | append: page.route | relative_url }}" lang="{{ language.tag }}" hreflang="{{ language.tag }}" data-language="{{ language.tag }}"{% if language.tag == t_lang %} aria-current="true"{% endif %}>{{ language.name }}</a></li>
+    {%- endfor %}
+  </ul>
+</details>
+{%- endif -%}

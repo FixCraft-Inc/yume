@@ -1,21 +1,34 @@
 #!/usr/bin/env python3
-"""Validate and generate YUME's shared desktop/Android message catalog.
+"""Validate and generate YUME's shared message catalogs.
 
-The JSON catalog is the only hand-edited translation source. Qt TS and Kotlin
-maps are generated views; generated files carry a banner and are reproducible.
+The JSON catalogs are the only hand-edited translation sources. Qt TS, Kotlin
+maps and the website's text data are generated views and are reproducible.
+`catalog.json` holds the desktop and Android messages, the languages and the
+glossary. `website.json` holds the website's messages under the same rules, in
+the maintained languages.
 
 Maintained languages must translate every message. Community languages, listed
 in `community_languages`, are human-reviewed translations that fall back to
 English per message, are listed only above the coverage floor, and never
 translate a message flagged `maintainer_review`. Every language, maintained or
 community, names its own name and who translated it.
+
+`translated_from` holds, per language, a short hash of the English text the
+translation was made from. When the English changes, a maintained language
+fails validation and a community language shows English until the translation
+is imported again or confirmed. `export` and `import` carry missing and
+outdated messages to a translator and back through every check.
 """
 from __future__ import annotations
-import argparse, html, json, re, sys, tempfile
+import argparse, copy, hashlib, html, json, os, re, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "translations/catalog.json"
+WEBSITE = ROOT / "translations/website.json"
+SETS = {"ui": CATALOG, "website": WEBSITE}
+# The hand-written pages that exist in every language, by route.
+WEBSITE_PAGES = {"": "home", "hashes/": "hashes"}
 ID_RE = re.compile(r"^[a-z][a-z0-9]*(?:\.[a-z0-9]+)*$")
 TAG_RE = re.compile(r"</?[A-Za-z][^>]*>")
 TOKEN_RE = re.compile(r"%(?:\d+\$)?[-+# 0,(]*\d*(?:\.\d+)?[sdif]|%\d+")
@@ -29,6 +42,9 @@ LANGUAGE_TAG_RE = re.compile(r"^[a-z]{2,3}(?:-[A-Z][a-z]{3})?$")
 # Languages whose readers need one script, so one catalog cannot serve them
 # all and the tag must say which it is.
 SCRIPT_REQUIRED = {"zh": ("Hans", "Hant")}
+# A page's `t.html id="x"` or `text="x"`, nav.yml's `text: x`, site.js's message("x").
+WEBSITE_ID_RE = re.compile(r'(?:\bid|\btext|\btitle_text)="([a-z0-9]+(?:\.[a-z0-9]+)+)"|^\s*(?:- )?(?:text|title_text|description_text): ([a-z0-9.]+)$|\bmessage\("([a-z0-9.]+)"', re.M)
+SOURCE_HASH_RE = re.compile(r"^[0-9a-f]{12}$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 CREDIT_KINDS = ("person", "studio")
 DEFAULT_COMMUNITY_COVERAGE = 0.8
@@ -73,9 +89,24 @@ def community_floor(data: dict) -> float:
     value = data.get("policy", {}).get("community_minimum_coverage", DEFAULT_COMMUNITY_COVERAGE)
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) else DEFAULT_COMMUNITY_COVERAGE
 
-def translated(message: dict, lang: str) -> str | None:
-    value = message.get("translations", {}).get(lang) if isinstance(message.get("translations"), dict) else None
+def source_hash(source: str) -> str:
+    """Names one English text. It detects an edit and is not a security check."""
+    return hashlib.sha256(source.encode("utf-8")).hexdigest()[:12]
+
+def stored_translation(message: dict, lang: str) -> str | None:
+    values = message.get("translations")
+    value = values.get(lang) if isinstance(values, dict) else None
     return value if isinstance(value, str) and value.strip() else None
+
+def is_current(message: dict, lang: str) -> bool:
+    """Whether the translation was made from the message's present English."""
+    made_from = message.get("translated_from")
+    return isinstance(made_from, dict) and made_from.get(lang) == source_hash(message.get("source", ""))
+
+def translated(message: dict, lang: str) -> str | None:
+    """The text to show. An outdated translation may state the opposite of the
+    English, so it counts as missing."""
+    return stored_translation(message, lang) if is_current(message, lang) else None
 
 def community_coverage(data: dict, lang: str) -> float:
     """Share of the messages a community language may translate that it does.
@@ -153,10 +184,77 @@ def community_errors(data: dict) -> list[str]:
             errors.append(f"{where}: covers {community_coverage(data, tag):.0%} of its messages, below the {floor:.0%} floor")
     return errors
 
+def glossary_errors(data: dict) -> list[str]:
+    errors, seen = [], set()
+    glossary = data.get("glossary")
+    if not isinstance(glossary, list) or not glossary:
+        return ["glossary: a list of terms is required"]
+    maintained = set(catalog_languages(data))
+    known = maintained | set(community_languages(data))
+    for index, entry in enumerate(glossary):
+        where = f"glossary[{index}]"
+        if not isinstance(entry, dict) or set(entry) - {"term", "translations", "notes", "avoid"}:
+            errors.append(f"{where}: object with term, translations and optional notes and avoid required"); continue
+        term, terms, avoid = entry.get("term"), entry.get("translations"), entry.get("avoid", {})
+        if not isinstance(term, str) or not term.strip() or term in seen:
+            errors.append(f"{where}.term: a unique non-empty string required")
+        seen.add(term if isinstance(term, str) else None)
+        if "notes" in entry and (not isinstance(entry["notes"], str) or not entry["notes"].strip()):
+            errors.append(f"{where}.notes: non-empty string, or leave it out")
+        if not isinstance(terms, dict) or not maintained <= set(terms) <= known or \
+                not all(isinstance(value, str) and value.strip() for value in terms.values()):
+            errors.append(f"{where}.translations: text for every maintained language, and only for catalog languages")
+        if not isinstance(avoid, dict) or not set(avoid) <= known or \
+                not all(isinstance(words, list) and words and all(isinstance(w, str) and w.strip() for w in words)
+                        for words in avoid.values()):
+            errors.append(f"{where}.avoid: a list of replaced words per catalog language")
+    return errors
+
 def load(path: Path = CATALOG) -> dict:
     try: data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as e: raise SystemExit(f"catalog: {e}")
+    except (OSError, ValueError) as e: raise SystemExit(f"{path}: {e}")
     return data
+
+def save(data: dict, path: Path = CATALOG) -> None:
+    """Replaces the catalog in one step, so an interrupted write keeps the old one."""
+    fd, name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    temporary = Path(name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+        temporary.chmod(path.stat().st_mode & 0o777 if path.exists() else 0o644)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+def load_set(name: str) -> dict:
+    """One message set with the languages, terms and glossary both sets share."""
+    data = load(CATALOG)
+    if name == "website":
+        website = load(WEBSITE)
+        if not isinstance(website, dict) or set(website) != {"version", "messages"} or website["version"] != 1:
+            raise SystemExit(f"{WEBSITE}: version 1 and messages required")
+        data = {**data, "messages": website["messages"], "community_languages": {}}
+    return data
+
+def save_set(name: str, data: dict) -> None:
+    save({"version": 1, "messages": data["messages"]} if name == "website" else data, SETS[name])
+
+def website_errors(data: dict) -> list[str]:
+    """Message rules, the IDs the pages and scripts use, and the pages' own routes."""
+    errors = message_errors(data)
+    known, used = {m.get("id") for m in data["messages"]}, set()
+    pages = [*ROOT.glob("website/_includes/**/*.html"), *ROOT.glob("website/_layouts/*.html"),
+             *ROOT.glob("website/*.html"), *ROOT.glob("website/hashes/*.html"), ROOT / "website/_data/nav.yml",
+             ROOT / "website/assets/site.js"]
+    for path in sorted(pages):
+        text = path.read_text(encoding="utf-8")
+        used.update(re.findall(r"[a-z0-9]+(?:\.[a-z0-9]+)+", text))
+        for match in WEBSITE_ID_RE.finditer(text):
+            mid = next(group for group in match.groups() if group)
+            if mid not in known: errors.append(f"{path.relative_to(ROOT)}: unknown message ID {mid}")
+    errors += [f"{WEBSITE.name}: {mid} is used by no page" for mid in sorted(known - used)]
+    return errors
 
 def runtime_source_errors(data: dict, root: Path = ROOT) -> list[str]:
     """Reject source-text lookups so the catalog ID is the runtime identity,
@@ -178,10 +276,24 @@ def runtime_source_errors(data: dict, root: Path = ROOT) -> list[str]:
                 errors.append(f"{path.relative_to(root)}:{line}: unknown message ID {match.group(1)}")
     return errors
 
-def translation_errors(where: str, lang: str, value: str, message: dict, actual: list, data: dict) -> list[str]:
+def markup_changed(value: str, source: str) -> bool:
+    """Word order may move an element, but every tag must be one of the
+    source's, whole and well nested, because the website shows it as HTML."""
+    tags = TAG_RE.findall(value)
+    stray = lambda text: sorted(re.findall(r"[<>]", TAG_RE.sub("", text)))
+    if sorted(tags) != sorted(TAG_RE.findall(source)) or stray(value) != stray(source): return True
+    open_tags: list[str] = []
+    for tag in tags:
+        name = re.match(r"</?([A-Za-z][A-Za-z0-9]*)", tag).group(1)
+        if not tag.startswith("</"): open_tags.append(name)
+        elif not open_tags or open_tags.pop() != name: return True
+    return bool(open_tags)
+
+def translation_errors(where: str, lang: str, value: str, message: dict, data: dict) -> list[str]:
     errors = []
+    actual = TOKEN_RE.findall(message.get("source", ""))
     if sorted(TOKEN_RE.findall(value)) != sorted(actual): errors.append(f"{where}: {lang} placeholders {TOKEN_RE.findall(value)!r} != {actual!r}")
-    if value.count("<") != value.count(">") or TAG_RE.findall(value) != TAG_RE.findall(message.get("source", "")):
+    if markup_changed(value, message.get("source", "")):
         errors.append(f"{where}: {lang} malformed or changed markup")
     for term in data.get("terminology", []):
         if term in message.get("source", "") and term not in value:
@@ -190,15 +302,52 @@ def translation_errors(where: str, lang: str, value: str, message: dict, actual:
         errors.append(f"{where}: {lang} is an English fallback; mark language_neutral only for intentional terms")
     own = LANGUAGE_SCRIPTS.get(lang)
     for script, letters in SCRIPT_LETTERS.items():
-        if own is not None and script not in own and (found := letters.search(value)):
-            errors.append(f"{where}: {lang} contains the {script} letter {found.group()!r}; {lang} is not written in {script}")
+        # A foreign word quoted in the English, such as 夢, stays in every language.
+        found = [letter for letter in letters.findall(value) if letter not in message.get("source", "")]
+        if own is not None and script not in own and found:
+            errors.append(f"{where}: {lang} contains the {script} letter {found[0]!r}; {lang} is not written in {script}")
+    limit = message.get("requirements", {}).get("character_limit")
+    if isinstance(limit, int) and len(value) > limit:
+        errors.append(f"{where}: {lang} has {len(value)} characters, over the character_limit of {limit}")
+    for entry in data.get("glossary", []):
+        for word in entry.get("avoid", {}).get(lang, []):
+            if word.lower() in value.lower():
+                errors.append(f"{where}: {lang} uses {word!r}, the glossary says {entry['translations'].get(lang)!r}")
+    return errors
+
+def outdated_messages(data: dict, lang: str) -> list[str]:
+    return [m["id"] for m in data["messages"] if stored_translation(m, lang) and not is_current(m, lang)]
+
+def translated_from_errors(where: str, message: dict, community: dict) -> list[str]:
+    made_from = message.get("translated_from", {})
+    if not isinstance(made_from, dict):
+        return [f"{where}.translated_from: object required"]
+    errors = []
+    for lang, value in made_from.items():
+        if not isinstance(value, str) or not SOURCE_HASH_RE.fullmatch(value):
+            errors.append(f"{where}.translated_from.{lang}: 12 hexadecimal digits required")
+        elif not stored_translation(message, lang):
+            errors.append(f"{where}.translated_from.{lang}: there is no {lang} translation")
+    for lang in message["translations"]:
+        if not stored_translation(message, lang): continue
+        if lang not in made_from:
+            errors.append(f"{where}: {lang} does not record the English it was translated from; import or confirm it")
+        elif lang not in community and not is_current(message, lang):
+            errors.append(f"{where}: {lang} was translated from an older English text; import a new translation, "
+                          "or confirm it if it still says the same")
     return errors
 
 def validate(data: dict) -> list[str]:
-    errors=[]; messages=data.get("messages")
-    if data.get("version") != 1 or not isinstance(messages,list): return ["catalog must have version 1 and a messages array"]
+    errors=[]
+    if data.get("version") != 1 or not isinstance(data.get("messages"),list): return ["catalog must have version 1 and a messages array"]
     errors += maintained_errors(data)
     errors += community_errors(data)
+    glossary_problems = glossary_errors(data)
+    if glossary_problems: return errors + glossary_problems
+    return errors + message_errors(data)
+
+def message_errors(data: dict) -> list[str]:
+    errors = []; messages = data["messages"]
     community = community_languages(data)
     known_languages = set(catalog_languages(data)) | set(community)
     ids=set(); sources=set()
@@ -206,7 +355,8 @@ def validate(data: dict) -> list[str]:
         where=f"messages[{i}]"
         mid=m.get("id")
         if not isinstance(mid,str) or not ID_RE.fullmatch(mid): errors.append(f"{where}: invalid id {mid!r}")
-        elif mid in ids: errors.append(f"{where}: duplicate id {mid}")
+        else: where=f"{where} {mid}"
+        if mid in ids: errors.append(f"{where}: duplicate id {mid}")
         ids.add(mid)
         source=m.get("source")
         if isinstance(source,str) and source in sources: errors.append(f"{where}: duplicate source text; assign one stable ID")
@@ -224,12 +374,13 @@ def validate(data: dict) -> list[str]:
             errors.append(f"{where}.maintainer_review: true or false")
         translations=m.get("translations")
         if not isinstance(translations,dict): errors.append(f"{where}.translations: object required"); continue
+        errors += translated_from_errors(where, m, community)
         for lang in sorted(set(translations) - known_languages):
             errors.append(f"{where}: {lang} is neither a maintained nor a community language")
         for lang in catalog_languages(data):
             value=translations.get(lang)
             if not isinstance(value,str) or not value.strip(): errors.append(f"{where}: missing {lang} translation")
-            else: errors += translation_errors(where, lang, value, m, actual, data)
+            else: errors += translation_errors(where, lang, value, m, data)
         for lang in community:
             if lang not in translations: continue
             value = translations[lang]
@@ -237,7 +388,7 @@ def validate(data: dict) -> list[str]:
                 errors.append(f"{where}: {lang} translation must be text; leave it out to show English")
             elif m.get("maintainer_review"):
                 errors.append(f"{where}: {lang} cannot translate maintainer_review text; it stays English")
-            else: errors += translation_errors(where, lang, value, m, actual, data)
+            else: errors += translation_errors(where, lang, value, m, data)
     return errors
 
 def kotlin(s: str) -> str:
@@ -354,6 +505,36 @@ def generate_qt(data: dict, out: Path) -> None:
     (out/"translation_credits.json").write_text(json.dumps({"generated": GENERATED, "languages": languages},
                                                            ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+def website_languages(data: dict) -> list[dict]:
+    """English first at the root, then each maintained language under its tag."""
+    return [{"tag": "en", "name": "English", "path": ""}] + [
+        {"tag": tag, "name": maintained_details(data)[tag]["name"], "path": f"/{tag}"} for tag in catalog_languages(data)]
+
+def generate_website(data: dict, out: Path) -> None:
+    """The site's text by language, and one page per language and route."""
+    text = {"en": {m["id"]: m["source"] for m in data["messages"]}}
+    for tag in catalog_languages(data): text[tag] = {m["id"]: m["translations"][tag] for m in data["messages"]}
+    (out / "_data").mkdir(parents=True, exist_ok=True)
+    (out / "_data/i18n.json").write_text(json.dumps(
+        {"generated": GENERATED, "languages": website_languages(data), "text": text}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8")
+    for tag in catalog_languages(data):
+        for route, page in WEBSITE_PAGES.items():
+            target = out / tag / route / "index.html"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            source = (ROOT / "website" / route / "index.html").read_text(encoding="utf-8")
+            front = source.split("---\n", 2)[1]
+            target.write_text(f"---\n# {GENERATED}\nlang: {tag}\n{front}---\n{{% include pages/{page}.html %}}\n", encoding="utf-8")
+
+def website_pairs(data: dict, tmp: Path) -> list[tuple[Path, Path]]:
+    site = ROOT / "website"
+    files = ["_data/i18n.json"] + [f"{tag}/{route}index.html" for tag in catalog_languages(data) for route in WEBSITE_PAGES]
+    pairs = [(tmp / name, site / name) for name in files]
+    # A page of a language that left the catalog has no fresh counterpart.
+    pairs += [(tmp / path.relative_to(site), path) for route in WEBSITE_PAGES for path in site.glob(f"*/{route}index.html")
+              if path.relative_to(site).as_posix() not in files and GENERATED in path.read_text(encoding="utf-8")]
+    return pairs
+
 def generated_pairs(data: dict, tmp: Path, android_root: Path | None) -> list[tuple[Path, Path]]:
     """(fresh, checked-in) pairs for every generated view, plus any checked-in
     view that no longer has a language (paired with a missing fresh file)."""
@@ -370,13 +551,81 @@ def generated_pairs(data: dict, tmp: Path, android_root: Path | None) -> list[tu
     return pairs
 
 def add(args):
-    data=load(); errs=validate(data)
+    data=load_set(args.set)
     if args.id in {m['id'] for m in data['messages']}: raise SystemExit(f"add: duplicate id {args.id}")
     placeholders=TOKEN_RE.findall(args.source)
     translations={l:"" for l in data['maintained_languages']}
     data['messages'].append({'id':args.id,'source':args.source,'context':args.context,'owner':args.owner,'notes':args.notes,'requirements':{'placeholders':placeholders},'translations':translations})
-    CATALOG.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
-    print(f"added {args.id}; fill translations, then run validate")
+    save_set(args.set, data)
+    print(f"added {args.id}; export it for each maintained language, then import the translations")
+
+EXPORT_INSTRUCTIONS = (
+    "Fill each empty translation and change nothing else. Translate what the reader must understand or do. "
+    "Keep placeholders, markup and protected terms, use the glossary, and read context and notes first. "
+    "Leave a translation empty rather than guess.")
+
+def export_messages(data: dict, lang: str, name: str = "ui") -> dict:
+    """What one language still needs, with everything a translator has to know."""
+    community = community_languages(data)
+    if lang not in catalog_languages(data) and lang not in community:
+        raise SystemExit(f"export: {lang} is not in the catalog; add its community_languages entry first")
+    needed = []
+    for m in data["messages"]:
+        if translated(m, lang) or (lang in community and (m.get("maintainer_review") or m.get("language_neutral"))): continue
+        item = {"id": m["id"], "source": m["source"], "source_hash": source_hash(m["source"]), "context": m["context"],
+                "notes": m["notes"], "requirements": m["requirements"]}
+        if m.get("language_neutral"): item["language_neutral"] = True
+        if old := stored_translation(m, lang): item["outdated_translation"] = old
+        needed.append({**item, "translation": ""})
+    glossary = [{"term": g["term"], **({"translation": g["translations"][lang]} if lang in g["translations"] else {}),
+                 **({"avoid": g["avoid"][lang]} if lang in g.get("avoid", {}) else {}),
+                 **({"notes": g["notes"]} if "notes" in g else {})} for g in data["glossary"]]
+    return {"set": name, "language": lang, "instructions": EXPORT_INSTRUCTIONS, "protected_terms": data["terminology"],
+            "glossary": glossary, "messages": needed}
+
+def import_messages(data: dict, package: dict) -> tuple[dict, int, int]:
+    """A copy of the catalog with a filled export, how many messages it took
+    and how many were still empty. One wrong message refuses the whole file."""
+    lang = package.get("language") if isinstance(package, dict) else None
+    items = package.get("messages") if isinstance(package, dict) else None
+    community = community_languages(data)
+    if not isinstance(lang, str) or (lang not in catalog_languages(data) and lang not in community):
+        raise SystemExit(f"import: {lang!r} is not a catalog language")
+    if not isinstance(items, list): raise SystemExit("import: a messages array is required")
+    result = copy.deepcopy(data)
+    by_id = {m["id"]: m for m in result["messages"]}
+    errors, seen, taken, empty = [], set(), 0, 0
+    for index, item in enumerate(items):
+        mid = item.get("id") if isinstance(item, dict) else None
+        if not isinstance(mid, str) or mid not in by_id: errors.append(f"messages[{index}]: unknown id {mid!r}"); continue
+        if mid in seen: errors.append(f"{mid}: listed twice"); continue
+        seen.add(mid)
+        message, value = by_id[mid], item.get("translation")
+        if not isinstance(value, str): errors.append(f"{mid}: translation must be text"); continue
+        if not value.strip(): empty += 1; continue
+        if item.get("source_hash") != source_hash(message["source"]):
+            errors.append(f"{mid}: the English changed since this export; export it again"); continue
+        if lang in community and message.get("maintainer_review"):
+            errors.append(f"{mid}: {lang} cannot translate maintainer_review text; it stays English"); continue
+        found = translation_errors(mid, lang, value, message, data)
+        errors += found
+        if not found:
+            message["translations"][lang] = value
+            message.setdefault("translated_from", {})[lang] = source_hash(message["source"])
+            taken += 1
+    if errors: raise SystemExit("import refused, nothing was written:\n" + "\n".join(errors))
+    return result, taken, empty
+
+def confirm_messages(data: dict, ids: list[str], langs: list[str]) -> dict:
+    """Records that a translation still says what the edited English says."""
+    result = copy.deepcopy(data)
+    by_id = {m["id"]: m for m in result["messages"]}
+    for mid in ids:
+        if mid not in by_id: raise SystemExit(f"confirm: unknown id {mid}")
+        for lang in langs:
+            if not stored_translation(by_id[mid], lang): raise SystemExit(f"confirm: {mid} has no {lang} translation")
+            by_id[mid].setdefault("translated_from", {})[lang] = source_hash(by_id[mid]["source"])
+    return result
 
 def main():
     p=argparse.ArgumentParser(); sub=p.add_subparsers(dest='command',required=True)
@@ -384,42 +633,77 @@ def main():
     a=sub.add_parser('add'); a.add_argument('id'); a.add_argument('source'); a.add_argument('--context',required=True); a.add_argument('--owner',required=True); a.add_argument('--notes',required=True)
     r=sub.add_parser('rename'); r.add_argument('old'); r.add_argument('new')
     g=sub.add_parser('generate'); g.add_argument('--android-root',type=Path); g.add_argument('--check',action='store_true')
-    args=p.parse_args(); data=load()
+    e=sub.add_parser('export', help='write the missing and outdated messages of one language'); e.add_argument('language'); e.add_argument('--output',type=Path)
+    i=sub.add_parser('import', help='check filled exports and store them'); i.add_argument('files',nargs='+',type=Path)
+    c=sub.add_parser('confirm', help='record that a translation still matches the edited English'); c.add_argument('ids',nargs='+',metavar='ID'); c.add_argument('--language',action='append',required=True)
+    for command in (a, r, e, c): command.add_argument('--set', choices=sorted(SETS), default='ui', help='the apps\' messages or the website\'s')
+    args=p.parse_args(); data=load_set(getattr(args, 'set', 'ui'))
     if args.command=='validate':
-        errors=validate(load(args.catalog));
+        errors=validate(load(args.catalog))
         if args.catalog == CATALOG:
             errors += runtime_source_errors(data)
+            website = load_set('website')
+            errors += [f"website {error}" for error in website_errors(website)]
         if errors: print("\n".join(errors),file=sys.stderr); return 1
         checked = load(args.catalog)
         community = [f"{l} {community_coverage(checked, l):.0%}" for l in community_languages(checked)]
         print(f"valid: {len(checked['messages'])} messages; maintained languages: {', '.join(catalog_languages(checked))}; "
-              f"community languages: {', '.join(community) or 'none'}"); return 0
+              f"community languages: {', '.join(community) or 'none'}")
+        if args.catalog == CATALOG: print(f"valid: {len(website['messages'])} website messages")
+        for lang in community_languages(checked):
+            if outdated := outdated_messages(checked, lang):
+                print(f"{lang}: {len(outdated)} outdated, shown in English until translated again: {', '.join(outdated)}")
+        return 0
     if args.command=='add': add(args); return 0
+    if args.command=='export':
+        package = export_messages(data, args.language, args.set)
+        text = json.dumps(package, ensure_ascii=False, indent=2) + "\n"
+        if args.output is None: sys.stdout.write(text)
+        else: args.output.write_text(text, encoding="utf-8")
+        print(f"exported {len(package['messages'])} messages for {args.language}", file=sys.stderr); return 0
+    if args.command=='confirm':
+        save_set(args.set, confirm_messages(data, args.ids, args.language))
+        print(f"confirmed {len(args.ids)} messages for {', '.join(args.language)}"); return 0
+    if args.command=='import':
+        # Every file is checked before either catalog is written.
+        changed: dict[str, dict] = {}
+        for path in args.files:
+            package = load(path)
+            name = package.get("set") if isinstance(package, dict) else None
+            if name not in SETS: raise SystemExit(f"{path}: set must be one of {', '.join(sorted(SETS))}")
+            changed[name], taken, empty = import_messages(changed.get(name) or load_set(name), package)
+            print(f"{path}: {taken} imported, {empty} left empty")
+        for name, catalog in changed.items(): save_set(name, catalog)
+        return 0
     if args.command=='rename':
         if any(m['id']==args.new for m in data['messages']): raise SystemExit(f"rename: duplicate id {args.new}")
         for m in data['messages']:
             if m['id']==args.old: m['id']=args.new; break
         else: raise SystemExit(f"rename: unknown id {args.old}")
-        CATALOG.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n'); print(f"renamed {args.old} -> {args.new}"); return 0
-    errors=validate(data)
+        save_set(args.set, data); print(f"renamed {args.old} -> {args.new}"); return 0
+    website = load_set('website')
+    errors=validate(data) + [f"website {error}" for error in website_errors(website)]
     if errors: print("\n".join(errors),file=sys.stderr); return 1
     if args.check:
         # compare against temporary deterministic output without touching targets
         with tempfile.TemporaryDirectory() as t:
             generate_qt(data,Path(t)/"qt"); generate_android(data,Path(t)/"android")
-            pairs=generated_pairs(data, Path(t), args.android_root)
+            generate_website(website, Path(t)/"website")
+            pairs=generated_pairs(data, Path(t), args.android_root) + website_pairs(website, Path(t)/"website")
             stale=[str(dst) for src,dst in pairs if not src.is_file() or not dst.is_file() or src.read_bytes()!=dst.read_bytes()]
             if stale:
                 print("generated output is stale (regenerate; source IDs are canonical):\n"+"\n".join(stale),file=sys.stderr); return 1
     else:
         generate_qt(data,ROOT/"src/gui/translations")
+        generate_website(website, ROOT/"website")
         if args.android_root: generate_android(data,args.android_root/"app/src/main/java/com/fixcraft/yume/i18n")
         # A language that left the catalog leaves no generated view behind.
         with tempfile.TemporaryDirectory() as t:
             generate_qt(data,Path(t)/"qt"); generate_android(data,Path(t)/"android")
-            for fresh, view in generated_pairs(data, Path(t), args.android_root):
+            generate_website(website, Path(t)/"website")
+            for fresh, view in generated_pairs(data, Path(t), args.android_root) + website_pairs(website, Path(t)/"website"):
                 if not fresh.exists() and view.is_file() and GENERATED in view.read_text(encoding="utf-8"):
                     view.unlink()
-    print(f"generated {len(data['messages'])} messages")
+    print(f"generated {len(data['messages'])} messages and {len(website['messages'])} website messages")
     return 0
 if __name__=='__main__': raise SystemExit(main())

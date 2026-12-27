@@ -41,6 +41,7 @@ layers.
 | Dependencies | Manifest, dependency/SBOM check, third-party notices |
 | Control socket | [Control protocol 1](../protocol/CONTROL_1.md) and its additive rules, control socket, CLI and native runtime tests, and the GUI tests |
 | Desktop GUI | [Desktop GUI](../GUI.md), `yume_gui_test`, `yume_gui_ui_test`, `yume_gui_ui_rtl_test`, `yume_gui_live_test`, a page capture reviewed as images, and a build against Qt 6.4 |
+| Website | Jekyll build, `scripts/test_website_release.py`, and `scripts/test_website_languages.py` on the built site |
 | Documentation | `docs/src` source, unified sync/drift and website catalog checks, `tests/test_doc_facts.py`, affected links, manuals and CLI help/completion |
 | Cryptographic suite, key schedule or key epoch limits | [YTP/1](../protocol/YTP_1.md), the [threat model](../THREAT_MODEL.md#cryptography), and every statement `docs/src/facts.json` lists for the fact |
 | Wire, KDF or AAD labels | The label's contract page, `tests/test_wire_labels.py` and the protocol's vectors |

@@ -1,0 +1,13 @@
+{%- comment -%}
+Sets t_lang, the language of this page's text, and lang_prefix, the start of
+its routes. Pages without a translation, such as the documentation, read as
+English. The languages come from the message catalog.
+{%- endcomment -%}
+{%- assign t_lang = 'en' -%}
+{%- assign lang_prefix = '' -%}
+{%- for language in site.data.i18n.languages -%}
+  {%- if language.tag == page.lang -%}
+    {%- assign t_lang = language.tag -%}
+    {%- assign lang_prefix = language.path -%}
+  {%- endif -%}
+{%- endfor -%}

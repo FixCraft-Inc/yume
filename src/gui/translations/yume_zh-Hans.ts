@@ -151,7 +151,7 @@
     <message id="getting.ready">
       <location filename="catalog:getting.ready" line="1"/>
       <source></source>
-      <extracomment>source: Getting %s ready.; context: Android AppStrings; owner: android.app.i18n; Preserve technical terms and formatting placeholders.</extracomment>
+      <extracomment>source: Getting %s ready.; context: Android AppStrings; owner: android.app.i18n; Detail line while a translation model downloads. %s is the language's own name, for example Deutsch, so the sentence must work with any name unchanged. Preserve technical terms and formatting placeholders.</extracomment>
       <translation>正在准备 %1。</translation>
     </message>
     <message id="downloading.for.offline.use">
@@ -1693,7 +1693,7 @@
     <message id="desktop.a.connected.tunnel.keeps.running.when.you.close.this.wi">
       <location filename="catalog:desktop.a.connected.tunnel.keeps.running.when.you.close.this.wi" line="1"/>
       <source></source>
-      <extracomment>source: A connected tunnel keeps running when you close this window or it quits. Open YUME again to see it or disconnect it.; context: Desktop ConnectPage.qml; owner: src/gui/qml/ConnectPage.qml; Desktop UI message; preserve Qt placeholders and technical terms.</extracomment>
+      <extracomment>source: A connected tunnel keeps running when you close this window or it quits. Open YUME again to see it or disconnect it.; context: Desktop ConnectPage.qml; owner: src/gui/qml/ConnectPage.qml; Desktop UI message; preserve Qt placeholders and technical terms. "It quits" means the YUME desktop app exits, not the window or the tunnel.</extracomment>
       <translation>关闭此窗口或退出应用后，已连接的隧道仍会继续运行。如需查看或断开，请再次打开 YUME。</translation>
     </message>
     <message id="desktop.a.hybrid.of.a.classical.and.a.post.quantum.method.the.s">
@@ -2155,7 +2155,7 @@
     <message id="desktop.new.connections.wait.until.you.accept.it.or.a.works.aga">
       <location filename="catalog:desktop.new.connections.wait.until.you.accept.it.or.a.works.aga" line="1"/>
       <source></source>
-      <extracomment>source: New connections wait until you accept it or a %1 works again.; context: Desktop OverviewPage.qml; owner: src/gui/qml/OverviewPage.qml; Desktop UI message; preserve Qt placeholders and technical terms.</extracomment>
+      <extracomment>source: New connections wait until you accept it or a %1 works again.; context: Desktop OverviewPage.qml; owner: src/gui/qml/OverviewPage.qml; Desktop UI message; preserve Qt placeholders and technical terms. %1 is a route phrase with its length, such as "3-hop route", already translated.</extracomment>
       <translation>在您接受该提议或 %1重新可用之前，新连接会等待。</translation>
     </message>
     <message id="desktop.new.kit.name">
@@ -2167,7 +2167,7 @@
     <message id="desktop.no.can.be.built.a.is.proposed">
       <location filename="catalog:desktop.no.can.be.built.a.is.proposed" line="1"/>
       <source></source>
-      <extracomment>source: No %1 can be built. A %2 is proposed.; context: Desktop OverviewPage.qml; owner: src/gui/qml/OverviewPage.qml; Desktop UI message; preserve Qt placeholders and technical terms.</extracomment>
+      <extracomment>source: No %1 can be built. A %2 is proposed.; context: Desktop OverviewPage.qml; owner: src/gui/qml/OverviewPage.qml; Desktop UI message; preserve Qt placeholders and technical terms. %1 and %2 are route phrases with their lengths, such as "3-hop route" and "2-hop route", already translated.</extracomment>
       <translation>无法建立 %1。已提议改用 %2。</translation>
     </message>
     <message id="desktop.no.kit">
@@ -2203,7 +2203,7 @@
     <message id="desktop.no.route.of.can.be.built.right.now.yume.proposes.a.rout">
       <location filename="catalog:desktop.no.route.of.can.be.built.right.now.yume.proposes.a.rout" line="1"/>
       <source></source>
-      <extracomment>source: No route of %1 can be built right now. yume proposes a route of %2 through:; context: Desktop RouteReviewDialog.qml; owner: src/gui/qml/RouteReviewDialog.qml; Desktop UI message; preserve Qt placeholders and technical terms.</extracomment>
+      <extracomment>source: No route of %1 can be built right now. yume proposes a route of %2 through:; context: Desktop RouteReviewDialog.qml; owner: src/gui/qml/RouteReviewDialog.qml; Desktop UI message; preserve Qt placeholders and technical terms. %1 is the configured length and %2 the proposed shorter length, each already a translated phrase with its number, such as "3 hops". Do not add another word for hop. A list of server names follows the colon.</extracomment>
       <translation>目前无法建立 %1的路径。yume 提议改用 %2的路径，经过：</translation>
     </message>
     <message id="desktop.none.yet.import.one.on.the.connect.page">
@@ -2605,7 +2605,7 @@
     <message id="desktop.use.1.to.48.letters.digits.dots.dashes.or.underscores.s">
       <location filename="catalog:desktop.use.1.to.48.letters.digits.dots.dashes.or.underscores.s" line="1"/>
       <source></source>
-      <extracomment>source: Use 1 to 48 letters, digits, dots, dashes or underscores. Start with a letter, digit or underscore.; context: Desktop ConnectPage.qml; owner: src/gui/qml/ConnectPage.qml; Desktop UI message; preserve Qt placeholders and technical terms.</extracomment>
+      <extracomment>source: Use 1 to 48 letters, digits, dots, dashes or underscores. Start with a letter, digit or underscore.; context: Desktop ConnectPage.qml; owner: src/gui/qml/ConnectPage.qml; Desktop UI message; preserve Qt placeholders and technical terms. Letters means the Latin letters A to Z in either case. A letter of another alphabet is refused, so name Latin letters where a reader could think otherwise.</extracomment>
       <translation>使用 1 到 48 个字母、数字、点、短横线或下划线。须以字母、数字或下划线开头。</translation>
     </message>
     <message id="desktop.use.a.shorter.route">
@@ -2869,7 +2869,7 @@
     <message id="desktop.choose.a.different.name.of.1.to.48.letters.digits.dots.dashes.or.undersc">
       <location filename="catalog:desktop.choose.a.different.name.of.1.to.48.letters.digits.dots.dashes.or.undersc" line="1"/>
       <source></source>
-      <extracomment>source: Choose a different name of 1 to 48 letters, digits, dots, dashes or underscores, starting with a letter, digit or underscore; context: Desktop GUI; owner: src/gui; Desktop runtime message; preserve technical terms and placeholder order/signature.</extracomment>
+      <extracomment>source: Choose a different name of 1 to 48 letters, digits, dots, dashes or underscores, starting with a letter, digit or underscore; context: Desktop GUI; owner: src/gui; Desktop runtime message; preserve technical terms and placeholder order/signature. Letters means the Latin letters A to Z in either case. A letter of another alphabet is refused, so name Latin letters where a reader could think otherwise.</extracomment>
       <translation>请另选一个名称：1 到 48 个字母、数字、点、短横线或下划线，须以字母、数字或下划线开头</translation>
     </message>
     <message id="desktop.renamed.1.to.2.but.the.selection.could.not.be.saved">
@@ -3079,7 +3079,7 @@
     <message id="desktop.invalid.kit.name">
       <location filename="catalog:desktop.invalid.kit.name" line="1"/>
       <source></source>
-      <extracomment>source: a kit name is 1 to 48 letters, digits, dots, dashes or underscores, starting with a letter, digit or underscore; context: Desktop GUI diagnostics; owner: src/gui/kit_store.cpp; Desktop UI diagnostic; preserve technical terms.</extracomment>
+      <extracomment>source: a kit name is 1 to 48 letters, digits, dots, dashes or underscores, starting with a letter, digit or underscore; context: Desktop GUI diagnostics; owner: src/gui/kit_store.cpp; Desktop UI diagnostic; preserve technical terms. Letters means the Latin letters A to Z in either case. A letter of another alphabet is refused, so name Latin letters where a reader could think otherwise.</extracomment>
       <translation>套件名称由 1 到 48 个字母、数字、点、短横线或下划线组成，须以字母、数字或下划线开头</translation>
     </message>
     <message id="desktop.kits.root.not.safe">

@@ -1,0 +1,2832 @@
+{
+  "version": 1,
+  "messages": [
+    {
+      "id": "nav.protection",
+      "source": "Protection",
+      "context": "Header, footer or section navigation of every page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Защита",
+        "ja": "保護",
+        "uk": "Захист",
+        "zh-Hans": "防护"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "0e97ad021672",
+        "ja": "0e97ad021672",
+        "uk": "0e97ad021672",
+        "zh-Hans": "0e97ad021672"
+      }
+    },
+    {
+      "id": "nav.docs",
+      "source": "Docs",
+      "context": "Header, footer or section navigation of every page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Документация",
+        "ja": "ドキュメント",
+        "uk": "Документація",
+        "zh-Hans": "文档"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "7af023c43013",
+        "ja": "7af023c43013",
+        "uk": "7af023c43013",
+        "zh-Hans": "7af023c43013"
+      }
+    },
+    {
+      "id": "nav.help",
+      "source": "Help",
+      "context": "Header, footer or section navigation of every page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Помощь",
+        "ja": "ヘルプ",
+        "uk": "Допомога",
+        "zh-Hans": "帮助"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "b79cac926e0b",
+        "ja": "b79cac926e0b",
+        "uk": "b79cac926e0b",
+        "zh-Hans": "b79cac926e0b"
+      }
+    },
+    {
+      "id": "nav.hashes",
+      "source": "Hashes",
+      "context": "Header, footer or section navigation of every page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Хеши",
+        "ja": "ハッシュ",
+        "uk": "Хеші",
+        "zh-Hans": "哈希值"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "39d933d44f7a",
+        "ja": "39d933d44f7a",
+        "uk": "39d933d44f7a",
+        "zh-Hans": "39d933d44f7a"
+      }
+    },
+    {
+      "id": "nav.primary",
+      "source": "Primary navigation",
+      "context": "Header, footer or section navigation of every page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Основная навигация",
+        "ja": "メインナビゲーション",
+        "uk": "Основна навігація",
+        "zh-Hans": "主导航"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "e1bfe7eccc45",
+        "ja": "e1bfe7eccc45",
+        "uk": "e1bfe7eccc45",
+        "zh-Hans": "e1bfe7eccc45"
+      }
+    },
+    {
+      "id": "nav.footer",
+      "source": "Footer navigation",
+      "context": "Header, footer or section navigation of every page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Навигация внизу страницы",
+        "ja": "フッターナビゲーション",
+        "uk": "Навігація внизу сторінки",
+        "zh-Hans": "页脚导航"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "76363a64dcfa",
+        "ja": "76363a64dcfa",
+        "uk": "76363a64dcfa",
+        "zh-Hans": "76363a64dcfa"
+      }
+    },
+    {
+      "id": "nav.section",
+      "source": "On this page",
+      "context": "Header, footer or section navigation of every page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "На этой странице",
+        "ja": "このページの内容",
+        "uk": "На цій сторінці",
+        "zh-Hans": "本页内容"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "b5658fc8edda",
+        "ja": "b5658fc8edda",
+        "uk": "b5658fc8edda",
+        "zh-Hans": "b5658fc8edda"
+      }
+    },
+    {
+      "id": "nav.skip",
+      "source": "Skip to content",
+      "context": "Header, footer or section navigation of every page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Перейти к содержимому",
+        "ja": "本文へ移動",
+        "uk": "Перейти до вмісту",
+        "zh-Hans": "跳到正文"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "ac576a66d456",
+        "ja": "ac576a66d456",
+        "uk": "ac576a66d456",
+        "zh-Hans": "ac576a66d456"
+      }
+    },
+    {
+      "id": "nav.home",
+      "source": "YUME home",
+      "context": "Header, footer or section navigation of every page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Главная страница YUME",
+        "ja": "YUME ホーム",
+        "uk": "Головна сторінка YUME",
+        "zh-Hans": "YUME 首页"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "c78f14aca532",
+        "ja": "c78f14aca532",
+        "uk": "c78f14aca532",
+        "zh-Hans": "c78f14aca532"
+      }
+    },
+    {
+      "id": "nav.tagline",
+      "source": "Internet freedom by FixCraft",
+      "context": "Header, footer or section navigation of every page",
+      "owner": "website",
+      "notes": "Small line under the YUME name in the header.",
+      "translations": {
+        "ru": "Свобода интернета от FixCraft",
+        "ja": "FixCraft が贈るインターネットの自由",
+        "uk": "Свобода інтернету від FixCraft",
+        "zh-Hans": "FixCraft 出品，助力互联网自由"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "18285b9b72b8",
+        "ja": "18285b9b72b8",
+        "uk": "18285b9b72b8",
+        "zh-Hans": "18285b9b72b8"
+      }
+    },
+    {
+      "id": "nav.language",
+      "source": "Language",
+      "context": "Header, footer or section navigation of every page",
+      "owner": "website",
+      "notes": "Accessible name of the button that lists the languages.",
+      "translations": {
+        "ru": "Язык",
+        "ja": "言語",
+        "uk": "Мова",
+        "zh-Hans": "语言"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "a4fe65264ef7",
+        "ja": "a4fe65264ef7",
+        "uk": "a4fe65264ef7",
+        "zh-Hans": "a4fe65264ef7"
+      }
+    },
+    {
+      "id": "nav.theme",
+      "source": "Switch the theme",
+      "context": "Header, footer or section navigation of every page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Сменить тему",
+        "ja": "テーマを切り替え",
+        "uk": "Змінити тему",
+        "zh-Hans": "切换主题"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "6315f1b9b772",
+        "ja": "6315f1b9b772",
+        "uk": "6315f1b9b772",
+        "zh-Hans": "6315f1b9b772"
+      }
+    },
+    {
+      "id": "home.hero.title",
+      "source": "YUME <small>For internet freedom.</small>",
+      "context": "Home page, introduction beside the mark",
+      "owner": "website",
+      "notes": "The part in small is a short motto. It states what YUME is for and promises nothing.",
+      "translations": {
+        "ru": "YUME <small>За свободный интернет.</small>",
+        "ja": "YUME <small>自由なインターネットのために。</small>",
+        "uk": "YUME <small>За вільний інтернет.</small>",
+        "zh-Hans": "YUME <small>为了自由的互联网。</small>"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "84c516bb0b7f",
+        "ja": "84c516bb0b7f",
+        "uk": "84c516bb0b7f",
+        "zh-Hans": "84c516bb0b7f"
+      }
+    },
+    {
+      "id": "home.hero.body",
+      "source": "Reach the internet through a server you control. YUME carries TCP, UDP and IP packets inside one encrypted connection with post-quantum keys. Its TLS and HTTP/2 opening follows a captured Chrome visit. Run the <code>yume</code> client and <code>yumed</code> server, or embed the same engine through its C library.",
+      "context": "Home page, introduction beside the mark",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Выходите в интернет через сервер, которым управляете вы. YUME передаёт TCP, UDP и IP-пакеты внутри одного зашифрованного соединения с постквантовыми ключами. Начало TLS и HTTP/2 повторяет записанное посещение сайта в Chrome. Запустите клиент <code>yume</code> и сервер <code>yumed</code> или встройте тот же движок через библиотеку C.",
+        "ja": "自分で管理するサーバーを通してインターネットに接続します。YUME は TCP、UDP、IP パケットを、ポスト量子鍵を使う 1 本の暗号化接続で運びます。TLS と HTTP/2 の開始部分は、キャプチャした Chrome のアクセスに倣っています。クライアントの <code>yume</code> とサーバーの <code>yumed</code> を実行するか、同じエンジンを C ライブラリとして組み込めます。",
+        "uk": "Виходьте в інтернет через сервер, яким керуєте ви. YUME передає TCP, UDP та IP-пакети всередині одного зашифрованого з’єднання з постквантовими ключами. Початок TLS і HTTP/2 повторює записане відвідування сайту в Chrome. Запустіть клієнт <code>yume</code> і сервер <code>yumed</code> або вбудуйте той самий рушій через бібліотеку C.",
+        "zh-Hans": "通过您自己掌控的服务器访问互联网。YUME 在一条使用后量子密钥的加密连接中传输 TCP、UDP 和 IP 数据包。它的 TLS 和 HTTP/2 开头部分模仿一次捕获的 Chrome 访问。您可以运行 <code>yume</code> 客户端和 <code>yumed</code> 服务器，也可以通过 C 库嵌入同一个引擎。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "77d9884d2eab",
+        "ja": "77d9884d2eab",
+        "uk": "77d9884d2eab",
+        "zh-Hans": "77d9884d2eab"
+      }
+    },
+    {
+      "id": "home.hero.name",
+      "source": "Yume (<span lang=\"ja\">夢</span>) means dream in Japanese. The dream is an internet anyone can reach. Security comes first, then stealth, then usable speed. <a href=\"/docs/WHY_YUME/\">Why YUME exists</a>.",
+      "context": "Home page, introduction beside the mark",
+      "owner": "website",
+      "notes": "Yume is the Japanese word for dream. Japanese readers know it, so the sentence may name the word instead of explaining it. Keep the order security, stealth, speed.",
+      "translations": {
+        "ru": "Yume (<span lang=\"ja\">夢</span>) по-японски значит «мечта». Мечта об интернете, который доступен каждому. На первом месте безопасность, затем скрытность, затем достаточная скорость. <a href=\"/docs/WHY_YUME/\">Зачем нужен YUME</a>.",
+        "ja": "Yume は日本語の「<span lang=\"ja\">夢</span>」です。誰もがつながれるインターネットという夢です。セキュリティを第一に、次にステルス、その次に実用的な速度を優先します。<a href=\"/docs/WHY_YUME/\">YUME がある理由</a>。",
+        "uk": "Yume (<span lang=\"ja\">夢</span>) японською означає «мрія». Мрія про інтернет, доступний кожному. На першому місці безпека, далі прихованість, далі достатня швидкість. <a href=\"/docs/WHY_YUME/\">Навіщо потрібен YUME</a>.",
+        "zh-Hans": "Yume（<span lang=\"ja\">夢</span>）在日语中意为“梦想”，这个梦想就是人人都能访问的互联网。安全性第一，其次是隐蔽性，然后是实用的速度。<a href=\"/docs/WHY_YUME/\">YUME 为何存在</a>。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "fd55aba8d9ca",
+        "ja": "fd55aba8d9ca",
+        "uk": "fd55aba8d9ca",
+        "zh-Hans": "fd55aba8d9ca"
+      }
+    },
+    {
+      "id": "home.cta.run",
+      "source": "Run a tunnel",
+      "context": "Home page, introduction button",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Запустить туннель",
+        "ja": "トンネルを動かす",
+        "uk": "Запустити тунель",
+        "zh-Hans": "运行隧道"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "8c31ce5c4611",
+        "ja": "8c31ce5c4611",
+        "uk": "8c31ce5c4611",
+        "zh-Hans": "8c31ce5c4611"
+      }
+    },
+    {
+      "id": "home.cta.how",
+      "source": "Read how it works",
+      "context": "Home page, introduction button",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Как это устроено",
+        "ja": "仕組みを読む",
+        "uk": "Як це влаштовано",
+        "zh-Hans": "了解工作原理"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "12331ec94367",
+        "ja": "12331ec94367",
+        "uk": "12331ec94367",
+        "zh-Hans": "12331ec94367"
+      }
+    },
+    {
+      "id": "home.cta.source",
+      "source": "View source",
+      "context": "Home page, introduction button",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Исходный код",
+        "ja": "ソースを見る",
+        "uk": "Вихідний код",
+        "zh-Hans": "查看源代码"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "6ee818aa2de3",
+        "ja": "6ee818aa2de3",
+        "uk": "6ee818aa2de3",
+        "zh-Hans": "6ee818aa2de3"
+      }
+    },
+    {
+      "id": "home.releases",
+      "source": "Releases on GitHub",
+      "context": "Home page and checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Релизы на GitHub",
+        "ja": "GitHub のリリース",
+        "uk": "Релізи на GitHub",
+        "zh-Hans": "GitHub 上的发布版本"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "ff84d5159927",
+        "ja": "ff84d5159927",
+        "uk": "ff84d5159927",
+        "zh-Hans": "ff84d5159927"
+      }
+    },
+    {
+      "id": "home.how.title",
+      "source": "How it works",
+      "context": "Home page, \"How it works\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Как это работает",
+        "ja": "仕組み",
+        "uk": "Як це працює",
+        "zh-Hans": "工作原理"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "9c870aa6e5e9",
+        "ja": "9c870aa6e5e9",
+        "uk": "9c870aa6e5e9",
+        "zh-Hans": "9c870aa6e5e9"
+      }
+    },
+    {
+      "id": "home.how.body",
+      "source": "Your application's data is sealed by YTP/1, YUME's own protocol, then wrapped in WebSocket, HTTP/2 and TLS. The connection opens the way a captured Chrome visit does. Admission, authentication and the server's policy decide which traffic can pass.",
+      "context": "Home page, \"How it works\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Данные вашего приложения запечатывает YTP/1, собственный протокол YUME, а затем они оборачиваются в WebSocket, HTTP/2 и TLS. Соединение открывается так же, как в записанном посещении из Chrome. Какой трафик пройдёт, решают допуск, аутентификация и политика сервера.",
+        "ja": "アプリのデータは、YUME 独自のプロトコル YTP/1 が封をし、さらに WebSocket、HTTP/2、TLS で包みます。接続の始まり方は、キャプチャした Chrome のアクセスと同じです。どの通信が通れるかは、アドミッション、認証、サーバーのポリシーで決まります。",
+        "uk": "Дані вашого застосунку запечатує YTP/1, власний протокол YUME, а потім вони загортаються у WebSocket, HTTP/2 і TLS. З’єднання відкривається так само, як у записаному відвідуванні з Chrome. Який трафік пройде, вирішують допуск, автентифікація та політика сервера.",
+        "zh-Hans": "应用的数据先由 YUME 自己的协议 YTP/1 密封，再依次包进 WebSocket、HTTP/2 和 TLS。连接的开头方式与捕获的 Chrome 访问相同。哪些流量可以通过，由准入、身份验证和服务器的策略决定。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "2271c6b537db",
+        "ja": "2271c6b537db",
+        "uk": "2271c6b537db",
+        "zh-Hans": "2271c6b537db"
+      }
+    },
+    {
+      "id": "home.how.path.caption",
+      "source": "Where your traffic goes. Ordinary visitors get the website. A client with the admission proof and its identity reaches the tunnel, and <code>yumed</code> opens only what its policy allows.",
+      "context": "Home page, \"How it works\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Куда идёт ваш трафик. Обычные посетители видят сайт. Клиент с доказательством допуска и своим идентификатором попадает в туннель, а <code>yumed</code> открывает только то, что разрешает его политика.",
+        "ja": "通信の行き先です。通常の訪問者にはウェブサイトが表示されます。アドミッションの証明と識別子を持つクライアントはトンネルに入り、<code>yumed</code> はポリシーが許可するものだけを開きます。",
+        "uk": "Куди йде ваш трафік. Звичайні відвідувачі бачать сайт. Клієнт із доказом допуску та своїм ідентифікатором потрапляє в тунель, а <code>yumed</code> відкриває лише те, що дозволяє його політика.",
+        "zh-Hans": "您的流量去向。普通访客看到的是网站。持有准入证明和自身身份的客户端进入隧道，而 <code>yumed</code> 只打开其策略允许的目的地。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "dbeb95a637cd",
+        "ja": "dbeb95a637cd",
+        "uk": "dbeb95a637cd",
+        "zh-Hans": "dbeb95a637cd"
+      }
+    },
+    {
+      "id": "home.figure.parts",
+      "source": "What each part does",
+      "context": "Home page, opens a figure's key",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Что делает каждая часть",
+        "ja": "各部分の役割",
+        "uk": "Що робить кожна частина",
+        "zh-Hans": "各部分的作用"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "e24ee14cb8f3",
+        "ja": "e24ee14cb8f3",
+        "uk": "e24ee14cb8f3",
+        "zh-Hans": "e24ee14cb8f3"
+      }
+    },
+    {
+      "id": "home.how.layers.caption",
+      "source": "What wraps your data on the wire. TLS 1.3 is the outside layer, and the YTP/1 record inside it has its own one-use key.",
+      "context": "Home page, \"How it works\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Во что обёрнуты ваши данные в сети. Внешний слой — TLS 1.3, а у записи YTP/1 внутри него свой одноразовый ключ.",
+        "ja": "ネットワーク上でデータを包むものです。一番外側の層は TLS 1.3 で、その内側の YTP/1 レコードにはそれぞれ一度だけ使う鍵があります。",
+        "uk": "У що загорнуті ваші дані в мережі. Зовнішній шар — TLS 1.3, а запис YTP/1 усередині нього має власний одноразовий ключ.",
+        "zh-Hans": "您的数据在网络上的包装。最外层是 TLS 1.3，其中的每条 YTP/1 记录都有自己的一次性密钥。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "6a453a6347b4",
+        "ja": "6a453a6347b4",
+        "uk": "6a453a6347b4",
+        "zh-Hans": "6a453a6347b4"
+      }
+    },
+    {
+      "id": "home.card.programs",
+      "source": "Client and server",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Клиент и сервер",
+        "ja": "クライアントとサーバー",
+        "uk": "Клієнт і сервер",
+        "zh-Hans": "客户端和服务器"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "3e4f970d4240",
+        "ja": "3e4f970d4240",
+        "uk": "3e4f970d4240",
+        "zh-Hans": "3e4f970d4240"
+      }
+    },
+    {
+      "id": "home.card.programs.body",
+      "source": "<code>yume</code> takes traffic from SOCKS5 (TCP and UDP), local forwards or a managed Linux TUN device. <code>yumed</code> serves the cover site and the tunnel on one port, and opens only the destinations its policy allows.",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "<code>yume</code> принимает трафик через SOCKS5 (TCP и UDP), локальные перенаправления или управляемое устройство Linux TUN. <code>yumed</code> обслуживает сайт прикрытия и туннель на одном порту и открывает только те адреса, которые разрешает его политика.",
+        "ja": "<code>yume</code> は SOCKS5 (TCP と UDP)、ローカル転送、または管理された Linux TUN デバイスから通信を受け取ります。<code>yumed</code> はカバーサイトとトンネルを 1 つのポートで提供し、ポリシーが許可する宛先だけを開きます。",
+        "uk": "<code>yume</code> приймає трафік через SOCKS5 (TCP і UDP), локальні переспрямування або керований пристрій Linux TUN. <code>yumed</code> обслуговує сайт прикриття й тунель на одному порту та відкриває лише ті адреси, які дозволяє його політика.",
+        "zh-Hans": "<code>yume</code> 从 SOCKS5（TCP 和 UDP）、本地端口转发或受管理的 Linux TUN 设备接收流量。<code>yumed</code> 在同一个端口上提供掩护网站和隧道，并且只打开其策略允许的目的地。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "a4689fb7bd9f",
+        "ja": "a4689fb7bd9f",
+        "uk": "a4689fb7bd9f",
+        "zh-Hans": "a4689fb7bd9f"
+      }
+    },
+    {
+      "id": "home.card.circuits",
+      "source": "Circuits",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Цепочки",
+        "ja": "回線",
+        "uk": "Ланцюжки",
+        "zh-Hans": "线路"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "166ba578f054",
+        "ja": "166ba578f054",
+        "uk": "166ba578f054",
+        "zh-Hans": "166ba578f054"
+      }
+    },
+    {
+      "id": "home.card.circuits.body",
+      "source": "TCP connections can leave through two or three servers in one operator's cluster, with separate keys on every hop. The client takes a shorter route only with the user's approval.",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Circuits are routes through several servers. Keep that a shorter route needs the user's approval.",
+      "maintainer_review": true,
+      "translations": {
+        "ru": "TCP-соединения могут выходить через два или три сервера в кластере одного оператора, с отдельными ключами на каждом переходе. Более короткий маршрут клиент выбирает только с согласия пользователя.",
+        "ja": "TCP 接続は、同じ運営者のクラスターにある 2 台または 3 台のサーバーを経由でき、ホップごとに別の鍵を使います。クライアントがより短い経路を使うのは、ユーザーが承認したときだけです。",
+        "uk": "TCP-з’єднання можуть виходити через два або три сервери в кластері одного оператора, з окремими ключами на кожному переході. Коротший маршрут клієнт обирає лише за згодою користувача.",
+        "zh-Hans": "TCP 连接可以经过同一运营者集群中的两台或三台服务器，每一跳都使用不同的密钥。只有在用户同意后，客户端才会使用更短的路径。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "256aad058ddb",
+        "ja": "256aad058ddb",
+        "uk": "256aad058ddb",
+        "zh-Hans": "256aad058ddb"
+      }
+    },
+    {
+      "id": "home.card.speed",
+      "source": "Speed",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Скорость",
+        "ja": "速度",
+        "uk": "Швидкість",
+        "zh-Hans": "速度"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "c372fee9b456",
+        "ja": "c372fee9b456",
+        "uk": "c372fee9b456",
+        "zh-Hans": "c372fee9b456"
+      }
+    },
+    {
+      "id": "home.card.speed.body",
+      "source": "Tuning presets trade traffic shape for speed. On emulated 40 to 200 ms paths, one download through <code>balanced</code> kept about 95&nbsp;% of the untunnelled rate, and the default <code>stealth</code> about 41&nbsp;%. See the <a href=\"/docs/CONFIGURATION/#tuning-presets\">presets</a>.",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Measured on emulated paths. Keep the numbers, \"about\" and \"one download\".",
+      "translations": {
+        "ru": "Шаблоны настройки жертвуют формой трафика ради скорости. На эмулированных путях с задержкой 40–200 мс одна загрузка с шаблоном <code>balanced</code> сохраняла около 95&nbsp;% скорости без туннеля, а со стандартным <code>stealth</code> — около 41&nbsp;%. См. <a href=\"/docs/CONFIGURATION/#tuning-presets\">шаблоны</a>.",
+        "ja": "チューニングのプリセットは、通信の形と引き換えに速度を上げます。40〜200 ms のエミュレーション経路では、<code>balanced</code> での 1 件のダウンロードがトンネルなしの速度の約 95&nbsp;% を保ち、既定の <code>stealth</code> では約 41&nbsp;% でした。詳しくは<a href=\"/docs/CONFIGURATION/#tuning-presets\">プリセット</a>をご覧ください。",
+        "uk": "Шаблони налаштування жертвують формою трафіку заради швидкості. На змодельованих шляхах із затримкою 40–200 мс одне завантаження із шаблоном <code>balanced</code> зберігало близько 95&nbsp;% швидкості без тунелю, а з типовим <code>stealth</code> — близько 41&nbsp;%. Див. <a href=\"/docs/CONFIGURATION/#tuning-presets\">шаблони</a>.",
+        "zh-Hans": "调优预设以流量形态换取速度。在 40 至 200 ms 的模拟路径上，使用 <code>balanced</code> 的单个下载保持了无隧道速度的约 95&nbsp;%，默认的 <code>stealth</code> 约为 41&nbsp;%。请参阅<a href=\"/docs/CONFIGURATION/#tuning-presets\">预设</a>。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "de25c7a698e9",
+        "ja": "de25c7a698e9",
+        "uk": "de25c7a698e9",
+        "zh-Hans": "de25c7a698e9"
+      }
+    },
+    {
+      "id": "home.card.library",
+      "source": "C library",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Библиотека C",
+        "ja": "C ライブラリ",
+        "uk": "Бібліотека C",
+        "zh-Hans": "C 库"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "c566c524bcd0",
+        "ja": "c566c524bcd0",
+        "uk": "c566c524bcd0",
+        "zh-Hans": "c566c524bcd0"
+      }
+    },
+    {
+      "id": "home.card.library.body",
+      "source": "<code>libyume</code> runs the same endpoint inside another program: authenticated named streams, packet channels, and routed TCP and UDP. Its interface can still change between development versions.",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "<code>libyume</code> запускает ту же конечную точку внутри другой программы: аутентифицированные именованные потоки, каналы пакетов и маршрутизируемые TCP и UDP. Её интерфейс ещё может меняться между версиями разработки.",
+        "ja": "<code>libyume</code> は、同じエンドポイントを別のプログラムの中で動かします。認証済みの名前付きストリーム、パケットチャネル、経路制御された TCP と UDP を使えます。インターフェイスは開発版の間でまだ変わることがあります。",
+        "uk": "<code>libyume</code> запускає ту саму кінцеву точку всередині іншої програми: автентифіковані іменовані потоки, канали пакетів і маршрутизовані TCP та UDP. Її інтерфейс ще може змінюватися між версіями розробки.",
+        "zh-Hans": "<code>libyume</code> 在其他程序中运行同样的端点：经过身份验证的命名流、数据包通道，以及路由的 TCP 和 UDP。它的接口在不同开发版本之间仍可能变化。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "484f9060ccc8",
+        "ja": "484f9060ccc8",
+        "uk": "484f9060ccc8",
+        "zh-Hans": "484f9060ccc8"
+      }
+    },
+    {
+      "id": "home.card.apps",
+      "source": "Desktop and Android",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Компьютер и Android",
+        "ja": "デスクトップと Android",
+        "uk": "Комп’ютер і Android",
+        "zh-Hans": "桌面和 Android"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "5c6fa482e879",
+        "ja": "5c6fa482e879",
+        "uk": "5c6fa482e879",
+        "zh-Hans": "5c6fa482e879"
+      }
+    },
+    {
+      "id": "home.card.apps.body",
+      "source": "<code>yume-gui</code> imports kits and starts, stops and watches clients on Linux. The Android app runs native YTP/1 through the C library.",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "<code>yume-gui</code> импортирует наборы, запускает и останавливает клиенты и следит за ними в Linux. Приложение для Android использует нативный YTP/1 через библиотеку C.",
+        "ja": "<code>yume-gui</code> は Linux でキットを取り込み、クライアントの開始、停止、監視を行います。Android アプリは C ライブラリを通してネイティブの YTP/1 を実行します。",
+        "uk": "<code>yume-gui</code> імпортує набори, запускає й зупиняє клієнти та стежить за ними в Linux. Застосунок для Android використовує нативний YTP/1 через бібліотеку C.",
+        "zh-Hans": "<code>yume-gui</code> 在 Linux 上导入套件，并启动、停止和监视客户端。Android 应用通过 C 库运行原生 YTP/1。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "1bd5444555c2",
+        "ja": "1bd5444555c2",
+        "uk": "1bd5444555c2",
+        "zh-Hans": "1bd5444555c2"
+      }
+    },
+    {
+      "id": "home.card.modules",
+      "source": "Modules",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Модули",
+        "ja": "モジュール",
+        "uk": "Модулі",
+        "zh-Hans": "模块"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "76c86c4c3243",
+        "ja": "76c86c4c3243",
+        "uk": "76c86c4c3243",
+        "zh-Hans": "76c86c4c3243"
+      }
+    },
+    {
+      "id": "home.card.modules.body",
+      "source": "<code>yumed</code> hands a service's streams to a separate program over a private UNIX socket. The Debian package runs each module as its own user, without network access.",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "<code>yumed</code> передаёт потоки службы отдельной программе через закрытый сокет UNIX. Пакет Debian запускает каждый модуль от имени отдельного пользователя и без доступа к сети.",
+        "ja": "<code>yumed</code> は、サービスのストリームを非公開の UNIX ソケット経由で別のプログラムに渡します。Debian パッケージは各モジュールを専用のユーザーで、ネットワークアクセスなしで実行します。",
+        "uk": "<code>yumed</code> передає потоки служби окремій програмі через закритий сокет UNIX. Пакет Debian запускає кожен модуль від імені окремого користувача та без доступу до мережі.",
+        "zh-Hans": "<code>yumed</code> 通过私有 UNIX 套接字将服务的流交给单独的程序。Debian 软件包以各自独立的用户运行每个模块，且不给予网络访问权限。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "14e414f1c75b",
+        "ja": "14e414f1c75b",
+        "uk": "14e414f1c75b",
+        "zh-Hans": "14e414f1c75b"
+      }
+    },
+    {
+      "id": "home.protection.title",
+      "source": "What protects a session",
+      "context": "Home page, \"What protects a session\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Что защищает сеанс",
+        "ja": "セッションを守るもの",
+        "uk": "Що захищає сеанс",
+        "zh-Hans": "会话受到哪些保护"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "af53207db0d9",
+        "ja": "af53207db0d9",
+        "uk": "af53207db0d9",
+        "zh-Hans": "af53207db0d9"
+      }
+    },
+    {
+      "id": "home.protection.body",
+      "source": "YTP/1 accepts one set of algorithms and nothing else, so an attacker on the path cannot push a session to a weaker or classical-only mode. This is the suite as the protocol spells it.",
+      "context": "Home page, \"What protects a session\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "maintainer_review": true,
+      "translations": {
+        "ru": "YTP/1 принимает один набор алгоритмов и никакой другой, поэтому злоумышленник на пути не может перевести сеанс в более слабый или только классический режим. Вот этот состав в том виде, в каком его записывает протокол.",
+        "ja": "YTP/1 が受け入れるアルゴリズムの組み合わせは 1 つだけです。そのため、経路上の攻撃者がセッションを弱い方式や古典方式だけの状態に落とすことはできません。プロトコルでの表記は次のとおりです。",
+        "uk": "YTP/1 приймає один склад алгоритмів і жодного іншого, тому зловмисник на шляху не може перевести сеанс у слабший або лише класичний режим. Ось цей склад у тому вигляді, у якому його записує протокол.",
+        "zh-Hans": "YTP/1 只接受一套算法，因此路径上的攻击者无法迫使会话降级到更弱或仅有经典算法的模式。以下是协议中写明的这套组合。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "1fa81735d6ed",
+        "ja": "1fa81735d6ed",
+        "uk": "1fa81735d6ed",
+        "zh-Hans": "1fa81735d6ed"
+      }
+    },
+    {
+      "id": "home.suite.tls",
+      "source": "The outer connection, opened the way Chrome opens it",
+      "context": "Home page, one part of the suite figure",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Внешнее соединение, открытое так, как его открывает Chrome",
+        "ja": "外側の接続。Chrome と同じ始まり方をします",
+        "uk": "Зовнішнє з’єднання, відкрите так, як його відкриває Chrome",
+        "zh-Hans": "外层连接，开头方式与 Chrome 相同"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "568be2690a53",
+        "ja": "568be2690a53",
+        "uk": "568be2690a53",
+        "zh-Hans": "568be2690a53"
+      }
+    },
+    {
+      "id": "home.suite.h2",
+      "source": "HTTP/2, with the tunnel in a WebSocket stream",
+      "context": "Home page, one part of the suite figure",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "HTTP/2 с туннелем в потоке WebSocket",
+        "ja": "HTTP/2。トンネルは WebSocket ストリームの中にあります",
+        "uk": "HTTP/2 з тунелем у потоці WebSocket",
+        "zh-Hans": "HTTP/2，隧道位于 WebSocket 流中"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "b08506201689",
+        "ja": "b08506201689",
+        "uk": "b08506201689",
+        "zh-Hans": "b08506201689"
+      }
+    },
+    {
+      "id": "home.suite.identity",
+      "source": "Each side proves its identity with both signatures",
+      "context": "Home page, one part of the suite figure",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Каждая сторона подтверждает подлинность обеими подписями",
+        "ja": "双方が 2 つの署名で互いを認証します",
+        "uk": "Кожна сторона підтверджує справжність обома підписами",
+        "zh-Hans": "双方都用两种签名证明自己的身份"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "0be3e246e62c",
+        "ja": "0be3e246e62c",
+        "uk": "0be3e246e62c",
+        "zh-Hans": "0be3e246e62c"
+      }
+    },
+    {
+      "id": "home.suite.exchange",
+      "source": "Session keys need both key exchanges",
+      "context": "Home page, one part of the suite figure",
+      "owner": "website",
+      "notes": "Both key exchanges, X25519 and ML-KEM-1024, are needed.",
+      "translations": {
+        "ru": "Для ключей сеанса нужны оба обмена ключами",
+        "ja": "セッション鍵には両方の鍵交換が必要です",
+        "uk": "Для ключів сеансу потрібні обидва обміни ключами",
+        "zh-Hans": "会话密钥需要两种密钥交换"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "99892616e539",
+        "ja": "99892616e539",
+        "uk": "99892616e539",
+        "zh-Hans": "99892616e539"
+      }
+    },
+    {
+      "id": "home.suite.derive",
+      "source": "Derives every key from those secrets",
+      "context": "Home page, one part of the suite figure",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Выводит все ключи из этих секретов",
+        "ja": "これらの秘密からすべての鍵を導出します",
+        "uk": "Виводить усі ключі з цих секретів",
+        "zh-Hans": "从这些机密派生所有密钥"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "93c16669f975",
+        "ja": "93c16669f975",
+        "uk": "93c16669f975",
+        "zh-Hans": "93c16669f975"
+      }
+    },
+    {
+      "id": "home.suite.seal",
+      "source": "Seals each record under a key used once",
+      "context": "Home page, one part of the suite figure",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Запечатывает каждую запись ключом, который используется один раз",
+        "ja": "各レコードを、一度だけ使う鍵で封印します",
+        "uk": "Запечатує кожен запис ключем, який використовується один раз",
+        "zh-Hans": "用只使用一次的密钥密封每条记录"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "cdff6357d9f4",
+        "ja": "cdff6357d9f4",
+        "uk": "cdff6357d9f4",
+        "zh-Hans": "cdff6357d9f4"
+      }
+    },
+    {
+      "id": "home.suite.caption",
+      "source": "The suite constant in <a href=\"/docs/protocol/YTP_1/#fixed-security-composition\">YTP/1</a>. A session missing any part fails.",
+      "context": "Home page, one part of the suite figure",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Константа состава в <a href=\"/docs/protocol/YTP_1/#fixed-security-composition\">YTP/1</a>. Сеанс, в котором нет хотя бы одной части, не устанавливается.",
+        "ja": "<a href=\"/docs/protocol/YTP_1/#fixed-security-composition\">YTP/1</a> で定めた組み合わせの定数です。1 つでも欠けたセッションは成立しません。",
+        "uk": "Константа складу в <a href=\"/docs/protocol/YTP_1/#fixed-security-composition\">YTP/1</a>. Сеанс, якому бракує хоча б однієї частини, не встановлюється.",
+        "zh-Hans": "<a href=\"/docs/protocol/YTP_1/#fixed-security-composition\">YTP/1</a> 中的组合常量。缺少任何一部分，会话都会失败。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "a6e887923d35",
+        "ja": "a6e887923d35",
+        "uk": "a6e887923d35",
+        "zh-Hans": "a6e887923d35"
+      }
+    },
+    {
+      "id": "home.card.hybrid",
+      "source": "Classical and post-quantum together",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Классическая и постквантовая защита вместе",
+        "ja": "古典方式とポスト量子方式の併用",
+        "uk": "Класичний і постквантовий захист разом",
+        "zh-Hans": "经典与后量子算法并用"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "265f84fe8091",
+        "ja": "265f84fe8091",
+        "uk": "265f84fe8091",
+        "zh-Hans": "265f84fe8091"
+      }
+    },
+    {
+      "id": "home.card.hybrid.body",
+      "source": "Session keys combine X25519, ML-KEM-1024, a 32-byte key unique to each client and a secret from the TLS connection. Reading a session means breaking both key exchanges and stealing that client's key.",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Ключи сеанса объединяют X25519, ML-KEM-1024, 32-байтовый ключ, уникальный для каждого клиента, и секрет из соединения TLS. Чтобы прочитать сеанс, нужно взломать оба обмена ключами и украсть ключ этого клиента.",
+        "ja": "セッション鍵は、X25519、ML-KEM-1024、クライアントごとに固有の 32 バイトの鍵、TLS 接続から得た秘密を組み合わせて作ります。セッションを読むには、両方の鍵交換を破り、さらにそのクライアントの鍵を盗む必要があります。",
+        "uk": "Ключі сеансу поєднують X25519, ML-KEM-1024, 32-байтовий ключ, унікальний для кожного клієнта, і секрет зі з’єднання TLS. Щоб прочитати сеанс, треба зламати обидва обміни ключами й викрасти ключ цього клієнта.",
+        "zh-Hans": "会话密钥结合了 X25519、ML-KEM-1024、每个客户端独有的 32 字节密钥，以及来自 TLS 连接的机密。要读取会话，必须同时破解两种密钥交换，并窃取该客户端的密钥。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "bf6676cf191d",
+        "ja": "bf6676cf191d",
+        "uk": "bf6676cf191d",
+        "zh-Hans": "bf6676cf191d"
+      }
+    },
+    {
+      "id": "home.card.recorded",
+      "source": "Recorded traffic stays sealed",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Записанный трафик остаётся закрытым",
+        "ja": "記録された通信も守る",
+        "uk": "Записаний трафік залишається закритим",
+        "zh-Hans": "被记录的流量依然保密"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "e561c3ff3118",
+        "ja": "e561c3ff3118",
+        "uk": "e561c3ff3118",
+        "zh-Hans": "e561c3ff3118"
+      }
+    },
+    {
+      "id": "home.card.recorded.body",
+      "source": "ML-KEM-1024 and ML-DSA-87 are in NIST's highest security category, as hard to break as an AES-256 key. By default each direction replaces its keys at least every 1 MiB, 512 records or 500 ms of sending, each time through a fresh ML-KEM-1024 exchange, so traffic recorded today stays protected if a quantum computer later breaks X25519.",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Security statement. Keep each limit and \"by default\". It protects traffic recorded today against a later break of X25519.",
+      "maintainer_review": true,
+      "translations": {
+        "ru": "ML-KEM-1024 и ML-DSA-87 относятся к высшей категории стойкости NIST: взломать их так же трудно, как ключ AES-256. По умолчанию каждое направление меняет ключи не реже чем через 1 МиБ, 512 записей или 500 мс отправки, каждый раз через новый обмен ML-KEM-1024. Поэтому записанный сегодня трафик останется защищённым, даже если квантовый компьютер когда-нибудь взломает X25519.",
+        "ja": "ML-KEM-1024 と ML-DSA-87 は NIST の最も高いセキュリティカテゴリに属し、破る難しさは AES-256 の鍵と同等です。既定では、方向ごとに、遅くとも 1 MiB、512 レコード、または送信 500 ms ごとに、毎回新しい ML-KEM-1024 の交換で鍵を取り替えます。そのため、将来量子コンピューターが X25519 を破っても、今日記録された通信は守られます。",
+        "uk": "ML-KEM-1024 і ML-DSA-87 належать до найвищої категорії стійкості NIST: зламати їх так само важко, як ключ AES-256. Типово кожен напрямок змінює ключі не рідше ніж через 1 МіБ, 512 записів або 500 мс надсилання, щоразу через новий обмін ML-KEM-1024. Тому записаний сьогодні трафік залишиться захищеним, навіть якщо квантовий комп’ютер колись зламає X25519.",
+        "zh-Hans": "ML-KEM-1024 和 ML-DSA-87 属于 NIST 的最高安全类别，破解难度与 AES-256 密钥相当。默认情况下，每个方向最迟在发送 1 MiB、512 条记录或 500 ms 后更换密钥，每次都通过全新的 ML-KEM-1024 交换。因此，即使将来量子计算机破解了 X25519，今天被记录的流量仍受保护。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "aabd101aedbb",
+        "ja": "aabd101aedbb",
+        "uk": "aabd101aedbb",
+        "zh-Hans": "aabd101aedbb"
+      }
+    },
+    {
+      "id": "home.card.website",
+      "source": "An ordinary website to everyone else",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Для всех остальных это обычный сайт",
+        "ja": "それ以外の人には普通のウェブサイト",
+        "uk": "Для всіх інших це звичайний сайт",
+        "zh-Hans": "对其他人来说只是普通网站"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "c8e2e4b7849b",
+        "ja": "c8e2e4b7849b",
+        "uk": "c8e2e4b7849b",
+        "zh-Hans": "c8e2e4b7849b"
+      }
+    },
+    {
+      "id": "home.card.website.body",
+      "source": "Without a valid admission proof, <code>yumed</code> is a static HTTPS site: GET and HEAD serve its pages, and other methods get 405. The proof is bound to the TLS connection and refused if replayed.",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Security statement. A visitor without the proof gets an ordinary static site.",
+      "maintainer_review": true,
+      "translations": {
+        "ru": "Без действительного доказательства допуска <code>yumed</code> — это статический сайт HTTPS: на GET и HEAD он отдаёт свои страницы, а на другие методы отвечает кодом 405. Доказательство привязано к соединению TLS, и повторно его использовать нельзя.",
+        "ja": "有効なアドミッションの証明がなければ、<code>yumed</code> は静的な HTTPS サイトです。GET と HEAD にはページを返し、ほかのメソッドには 405 を返します。証明は TLS 接続に結び付けられ、再利用されると拒否されます。",
+        "uk": "Без чинного доказу допуску <code>yumed</code> — це статичний сайт HTTPS: на GET і HEAD він віддає свої сторінки, а на інші методи відповідає кодом 405. Доказ прив’язаний до з’єднання TLS, і вдруге його використати не можна.",
+        "zh-Hans": "没有有效的准入证明时，<code>yumed</code> 就是一个静态 HTTPS 网站：对 GET 和 HEAD 返回页面，对其他方法返回 405。证明与 TLS 连接绑定，重放时会被拒绝。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "1b766771b518",
+        "ja": "1b766771b518",
+        "uk": "1b766771b518",
+        "zh-Hans": "1b766771b518"
+      }
+    },
+    {
+      "id": "home.card.server.sees",
+      "source": "What the server still sees",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Что всё же видит сервер",
+        "ja": "それでもサーバーに見えるもの",
+        "uk": "Що все ж бачить сервер",
+        "zh-Hans": "服务器仍能看到什么"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "30562f569885",
+        "ja": "30562f569885",
+        "uk": "30562f569885",
+        "zh-Hans": "30562f569885"
+      }
+    },
+    {
+      "id": "home.card.server.sees.body",
+      "source": "<code>yumed</code> ends the tunnel, so it knows which client connected and where its traffic goes. HTTPS inside the tunnel keeps page content private from it, as on any network.",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Trust statement. The server knows the client and the destination of its traffic. Never soften this.",
+      "maintainer_review": true,
+      "translations": {
+        "ru": "Туннель заканчивается на <code>yumed</code>, поэтому он знает, какой клиент подключился и куда идёт его трафик. HTTPS внутри туннеля скрывает от него содержимое страниц, как и в любой сети.",
+        "ja": "トンネルは <code>yumed</code> で終わるため、どのクライアントが接続し、その通信がどこへ向かうかはサーバーに分かります。トンネル内の HTTPS は、どのネットワークでも同じように、ページの内容をサーバーから隠します。",
+        "uk": "Тунель закінчується на <code>yumed</code>, тому він знає, який клієнт підключився і куди йде його трафік. HTTPS усередині тунелю приховує від нього вміст сторінок, як і в будь-якій мережі.",
+        "zh-Hans": "隧道在 <code>yumed</code> 处终止，因此它知道是哪个客户端在连接，以及流量去往何处。与在任何网络上一样，隧道内的 HTTPS 使它看不到页面内容。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "93317dc34781",
+        "ja": "93317dc34781",
+        "uk": "93317dc34781",
+        "zh-Hans": "93317dc34781"
+      }
+    },
+    {
+      "id": "home.protection.more",
+      "source": "The <a href=\"/docs/THREAT_MODEL/#cryptography\">threat model</a> says what an attacker has to break and what each party can see. The <a href=\"/docs/STEALTH/\">stealth reference</a> covers the browser profile and the captures behind it.",
+      "context": "Home page, \"What protects a session\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "В <a href=\"/docs/THREAT_MODEL/#cryptography\">модели угроз</a> описано, что должен взломать злоумышленник и что видит каждая сторона. <a href=\"/docs/STEALTH/\">Справочник по скрытности</a> рассказывает о профиле браузера и записях трафика, на которых он основан.",
+        "ja": "<a href=\"/docs/THREAT_MODEL/#cryptography\">脅威モデル</a>では、攻撃者が何を破る必要があるか、それぞれの立場から何が見えるかを説明しています。<a href=\"/docs/STEALTH/\">ステルスの資料</a>では、ブラウザープロファイルと、その基になったキャプチャを扱います。",
+        "uk": "У <a href=\"/docs/THREAT_MODEL/#cryptography\">моделі загроз</a> описано, що має зламати зловмисник і що бачить кожна сторона. <a href=\"/docs/STEALTH/\">Довідник із прихованості</a> розповідає про профіль браузера та записи трафіку, на яких він ґрунтується.",
+        "zh-Hans": "<a href=\"/docs/THREAT_MODEL/#cryptography\">威胁模型</a>说明攻击者必须破解什么，以及各方能看到什么。<a href=\"/docs/STEALTH/\">隐蔽性参考</a>介绍浏览器配置文件及其所依据的流量捕获。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "313eefa6ea65",
+        "ja": "313eefa6ea65",
+        "uk": "313eefa6ea65",
+        "zh-Hans": "313eefa6ea65"
+      }
+    },
+    {
+      "id": "home.run.body",
+      "source": "These steps from the <a href=\"/docs/QUICKSTART/\">quick start</a> run a server and a client on Linux x86-64. A public server needs a DNS name, a trusted certificate and its own cover site, as the <a href=\"/docs/OPERATIONS/\">operations guide</a> describes.",
+      "context": "Home page, \"Run a tunnel\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Эти шаги из <a href=\"/docs/QUICKSTART/\">краткого руководства</a> запускают сервер и клиент на Linux x86-64. Публичному серверу нужны имя DNS, доверенный сертификат и собственный сайт прикрытия, как описано в <a href=\"/docs/OPERATIONS/\">руководстве по эксплуатации</a>.",
+        "ja": "<a href=\"/docs/QUICKSTART/\">クイックスタート</a>にある次の手順で、Linux x86-64 上でサーバーとクライアントを動かします。公開サーバーには、<a href=\"/docs/OPERATIONS/\">運用ガイド</a>にあるとおり、DNS 名、信頼された証明書、独自のカバーサイトが必要です。",
+        "uk": "Ці кроки з <a href=\"/docs/QUICKSTART/\">короткого посібника</a> запускають сервер і клієнт на Linux x86-64. Публічному серверу потрібні ім’я DNS, довірений сертифікат і власний сайт прикриття, як описано в <a href=\"/docs/OPERATIONS/\">посібнику з експлуатації</a>.",
+        "zh-Hans": "以下步骤来自<a href=\"/docs/QUICKSTART/\">快速入门</a>，可在 Linux x86-64 上运行服务器和客户端。公开服务器需要 DNS 名称、受信任的证书和自己的掩护网站，详见<a href=\"/docs/OPERATIONS/\">运维指南</a>。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "169c3e9a98c3",
+        "ja": "169c3e9a98c3",
+        "uk": "169c3e9a98c3",
+        "zh-Hans": "169c3e9a98c3"
+      }
+    },
+    {
+      "id": "home.step.build",
+      "source": "Build",
+      "context": "Home page, one step of \"Run a tunnel\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Соберите программы",
+        "ja": "ビルドする",
+        "uk": "Зберіть програми",
+        "zh-Hans": "构建"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "bdd254b65baa",
+        "ja": "bdd254b65baa",
+        "uk": "bdd254b65baa",
+        "zh-Hans": "bdd254b65baa"
+      }
+    },
+    {
+      "id": "home.step.build.body",
+      "source": "<code>ezbuild.sh</code> prepares the pinned, patched OpenSSL and builds into <code>build/bin</code>. The <a href=\"/docs/CONTRIBUTING/#build\">contributor guide</a> lists what the build needs.",
+      "context": "Home page, one step of \"Run a tunnel\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "<code>ezbuild.sh</code> готовит закреплённую версию OpenSSL с патчем и собирает программы в <code>build/bin</code>. Что нужно для сборки, перечислено в <a href=\"/docs/CONTRIBUTING/#build\">руководстве для участников</a>.",
+        "ja": "<code>ezbuild.sh</code> は、バージョンを固定してパッチを当てた OpenSSL を用意し、<code>build/bin</code> にビルドします。ビルドに必要なものは<a href=\"/docs/CONTRIBUTING/#build\">コントリビューターガイド</a>にあります。",
+        "uk": "<code>ezbuild.sh</code> готує закріплену версію OpenSSL із патчем і збирає програми в <code>build/bin</code>. Що потрібно для збірки, перелічено в <a href=\"/docs/CONTRIBUTING/#build\">посібнику для учасників</a>.",
+        "zh-Hans": "<code>ezbuild.sh</code> 会准备固定版本并打过补丁的 OpenSSL，然后构建到 <code>build/bin</code>。<a href=\"/docs/CONTRIBUTING/#build\">贡献者指南</a>列出了构建所需的内容。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "70d2ad7faf4c",
+        "ja": "70d2ad7faf4c",
+        "uk": "70d2ad7faf4c",
+        "zh-Hans": "70d2ad7faf4c"
+      }
+    },
+    {
+      "id": "home.step.kit",
+      "source": "Create a kit",
+      "context": "Home page, one step of \"Run a tunnel\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Создайте набор",
+        "ja": "キットを作る",
+        "uk": "Створіть набір",
+        "zh-Hans": "创建套件"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "0510c6ab271f",
+        "ja": "0510c6ab271f",
+        "uk": "0510c6ab271f",
+        "zh-Hans": "0510c6ab271f"
+      }
+    },
+    {
+      "id": "home.step.kit.body",
+      "source": "<code>yume-setup</code> writes a server folder and a client folder: identities, keys, TLS material, configuration and a cover site. The client folder holds private keys, so move it over a trusted channel or seal it into one file with <code>yume --seal-kit</code>.",
+      "context": "Home page, one step of \"Run a tunnel\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "<code>yume-setup</code> создаёт папку сервера и папку клиента: идентификаторы, ключи, материалы TLS, конфигурацию и сайт прикрытия. В папке клиента лежат закрытые ключи, поэтому передавайте её по доверенному каналу или запечатайте в один файл командой <code>yume --seal-kit</code>.",
+        "ja": "<code>yume-setup</code> は、サーバー用とクライアント用のフォルダーを書き出します。中身は識別子、鍵、TLS の素材、設定、カバーサイトです。クライアント用フォルダーには秘密鍵が入っているので、信頼できる経路で移すか、<code>yume --seal-kit</code> で 1 つのファイルに封印してください。",
+        "uk": "<code>yume-setup</code> створює теку сервера й теку клієнта: ідентифікатори, ключі, матеріали TLS, конфігурацію та сайт прикриття. У теці клієнта лежать закриті ключі, тому передавайте її довіреним каналом або запечатайте в один файл командою <code>yume --seal-kit</code>.",
+        "zh-Hans": "<code>yume-setup</code> 会写出一个服务器文件夹和一个客户端文件夹：身份、密钥、TLS 材料、配置和掩护网站。客户端文件夹包含私钥，因此请通过可信渠道传送，或用 <code>yume --seal-kit</code> 将其密封成一个文件。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "98ccd61b0880",
+        "ja": "98ccd61b0880",
+        "uk": "98ccd61b0880",
+        "zh-Hans": "98ccd61b0880"
+      }
+    },
+    {
+      "id": "home.step.server",
+      "source": "Start the server",
+      "context": "Home page, one step of \"Run a tunnel\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Запустите сервер",
+        "ja": "サーバーを起動する",
+        "uk": "Запустіть сервер",
+        "zh-Hans": "启动服务器"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "c3014a7663c1",
+        "ja": "c3014a7663c1",
+        "uk": "c3014a7663c1",
+        "zh-Hans": "c3014a7663c1"
+      }
+    },
+    {
+      "id": "home.step.server.body",
+      "source": "Check the configuration, then serve the cover site and the tunnel on one port.",
+      "context": "Home page, one step of \"Run a tunnel\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Проверьте конфигурацию, а затем запустите сайт прикрытия и туннель на одном порту.",
+        "ja": "設定を確認してから、カバーサイトとトンネルを 1 つのポートで提供します。",
+        "uk": "Перевірте конфігурацію, а потім запустіть сайт прикриття й тунель на одному порту.",
+        "zh-Hans": "先检查配置，然后在同一个端口上提供掩护网站和隧道。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "c0cf35db568d",
+        "ja": "c0cf35db568d",
+        "uk": "c0cf35db568d",
+        "zh-Hans": "c0cf35db568d"
+      }
+    },
+    {
+      "id": "home.step.connect",
+      "source": "Connect",
+      "context": "Home page, one step of \"Run a tunnel\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Подключитесь",
+        "ja": "接続する",
+        "uk": "Підключіться",
+        "zh-Hans": "连接"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "1a2303ede074",
+        "ja": "1a2303ede074",
+        "uk": "1a2303ede074",
+        "zh-Hans": "1a2303ede074"
+      }
+    },
+    {
+      "id": "home.step.connect.body",
+      "source": "The client listens for SOCKS5 on <code>127.0.0.1:1080</code> and reconnects by itself if the session drops.",
+      "context": "Home page, one step of \"Run a tunnel\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Клиент принимает SOCKS5 на <code>127.0.0.1:1080</code> и сам подключается снова, если сеанс прервался.",
+        "ja": "クライアントは <code>127.0.0.1:1080</code> で SOCKS5 を待ち受け、セッションが切れると自動で再接続します。",
+        "uk": "Клієнт приймає SOCKS5 на <code>127.0.0.1:1080</code> і сам підключається знову, якщо сеанс перервався.",
+        "zh-Hans": "客户端在 <code>127.0.0.1:1080</code> 上监听 SOCKS5，会话中断时会自动重新连接。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "56d9b48f6db1",
+        "ja": "56d9b48f6db1",
+        "uk": "56d9b48f6db1",
+        "zh-Hans": "56d9b48f6db1"
+      }
+    },
+    {
+      "id": "home.install.title",
+      "source": "Other ways to install",
+      "context": "Home page, \"Run a tunnel\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Другие способы установки",
+        "ja": "そのほかのインストール方法",
+        "uk": "Інші способи встановлення",
+        "zh-Hans": "其他安装方式"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "6f01ffa8920d",
+        "ja": "6f01ffa8920d",
+        "uk": "6f01ffa8920d",
+        "zh-Hans": "6f01ffa8920d"
+      }
+    },
+    {
+      "id": "home.card.debian",
+      "source": "Debian packages",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Пакеты Debian",
+        "ja": "Debian パッケージ",
+        "uk": "Пакети Debian",
+        "zh-Hans": "Debian 软件包"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "6c978428e3f2",
+        "ja": "6c978428e3f2",
+        "uk": "6c978428e3f2",
+        "zh-Hans": "6c978428e3f2"
+      }
+    },
+    {
+      "id": "home.card.debian.body",
+      "source": "<code>yume</code> carries the client, setup and doctor tools. <code>yume-daemon</code> carries the server and a hardened systemd unit that stays disabled until you enable it.",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "<code>yume</code> содержит клиент и инструменты настройки и проверки. <code>yume-daemon</code> содержит сервер и защищённый юнит systemd, который выключен, пока вы его не включите.",
+        "ja": "<code>yume</code> には、クライアントと、セットアップおよび診断ツールが入っています。<code>yume-daemon</code> には、サーバーと、保護を強化した systemd ユニットが入っています。ユニットは、有効にするまで無効のままです。",
+        "uk": "<code>yume</code> містить клієнт та інструменти налаштування й перевірки. <code>yume-daemon</code> містить сервер і захищений юніт systemd, який вимкнений, доки ви його не ввімкнете.",
+        "zh-Hans": "<code>yume</code> 包含客户端以及设置和诊断工具。<code>yume-daemon</code> 包含服务器和经过加固的 systemd 单元，该单元在您启用之前保持停用。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "65e698412dbd",
+        "ja": "65e698412dbd",
+        "uk": "65e698412dbd",
+        "zh-Hans": "65e698412dbd"
+      }
+    },
+    {
+      "id": "home.card.debian.link",
+      "source": "Packaging guide",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Руководство по пакетам",
+        "ja": "パッケージのガイド",
+        "uk": "Посібник із пакетів",
+        "zh-Hans": "打包指南"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "8ee8fa22c8ad",
+        "ja": "8ee8fa22c8ad",
+        "uk": "8ee8fa22c8ad",
+        "zh-Hans": "8ee8fa22c8ad"
+      }
+    },
+    {
+      "id": "home.card.releases",
+      "source": "Release builds",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Готовые сборки",
+        "ja": "リリース版",
+        "uk": "Готові збірки",
+        "zh-Hans": "发布版本"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "6d42f712b1bc",
+        "ja": "6d42f712b1bc",
+        "uk": "6d42f712b1bc",
+        "zh-Hans": "6d42f712b1bc"
+      }
+    },
+    {
+      "id": "home.card.releases.body",
+      "source": "Stable Linux builds come with checksums and a signed manifest. You can also build from source using the steps above.",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Стабильные сборки для Linux выходят с контрольными суммами и подписанным манифестом. Можно и собрать программы из исходного кода по шагам выше.",
+        "ja": "Linux の安定版には、チェックサムと署名付きマニフェストが付属します。上の手順でソースからビルドすることもできます。",
+        "uk": "Стабільні збірки для Linux виходять із контрольними сумами та підписаним маніфестом. Можна й зібрати програми з вихідного коду за кроками вище.",
+        "zh-Hans": "稳定的 Linux 版本附带校验和以及已签名的清单。您也可以按上述步骤从源代码构建。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "024dc5696aa2",
+        "ja": "024dc5696aa2",
+        "uk": "024dc5696aa2",
+        "zh-Hans": "024dc5696aa2"
+      }
+    },
+    {
+      "id": "home.download.client",
+      "source": "Client bundle",
+      "context": "Home page, download button",
+      "owner": "website",
+      "notes": "Downloads the archive with the client programs.",
+      "translations": {
+        "ru": "Архив клиента",
+        "ja": "クライアント一式",
+        "uk": "Архів клієнта",
+        "zh-Hans": "客户端包"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "1417e212f8c8",
+        "ja": "1417e212f8c8",
+        "uk": "1417e212f8c8",
+        "zh-Hans": "1417e212f8c8"
+      }
+    },
+    {
+      "id": "home.download.daemon",
+      "source": "Daemon",
+      "context": "Home page, download button",
+      "owner": "website",
+      "notes": "Downloads yumed, the server program.",
+      "translations": {
+        "ru": "Сервер",
+        "ja": "サーバー",
+        "uk": "Сервер",
+        "zh-Hans": "服务器"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "aa7fc9082282",
+        "ja": "aa7fc9082282",
+        "uk": "aa7fc9082282",
+        "zh-Hans": "aa7fc9082282"
+      }
+    },
+    {
+      "id": "home.checksums",
+      "source": "Checksums",
+      "context": "Home page and checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Контрольные суммы",
+        "ja": "チェックサム",
+        "uk": "Контрольні суми",
+        "zh-Hans": "校验和"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "64f7af9aff95",
+        "ja": "64f7af9aff95",
+        "uk": "64f7af9aff95",
+        "zh-Hans": "64f7af9aff95"
+      }
+    },
+    {
+      "id": "home.card.gui",
+      "source": "Desktop GUI",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Приложение для компьютера",
+        "ja": "デスクトップ GUI",
+        "uk": "Застосунок для комп’ютера",
+        "zh-Hans": "桌面图形界面"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "50650825f966",
+        "ja": "50650825f966",
+        "uk": "50650825f966",
+        "zh-Hans": "50650825f966"
+      }
+    },
+    {
+      "id": "home.card.gui.body",
+      "source": "Build <code>yume-gui</code> with <code>-DYUME_BUILD_GUI=ON</code> and Qt 6.4 or later. It imports kits and controls each client through its control socket.",
+      "context": "Home page card",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Соберите <code>yume-gui</code> с параметром <code>-DYUME_BUILD_GUI=ON</code> и Qt 6.4 или новее. Программа импортирует наборы и управляет каждым клиентом через его управляющий сокет.",
+        "ja": "<code>yume-gui</code> は、<code>-DYUME_BUILD_GUI=ON</code> と Qt 6.4 以降でビルドします。キットを取り込み、各クライアントを制御ソケット経由で操作します。",
+        "uk": "Зберіть <code>yume-gui</code> з параметром <code>-DYUME_BUILD_GUI=ON</code> і Qt 6.4 або новішою. Програма імпортує набори та керує кожним клієнтом через його керівний сокет.",
+        "zh-Hans": "使用 <code>-DYUME_BUILD_GUI=ON</code> 和 Qt 6.4 或更高版本构建 <code>yume-gui</code>。它可以导入套件，并通过控制套接字控制每个客户端。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "df2fd63086bc",
+        "ja": "df2fd63086bc",
+        "uk": "df2fd63086bc",
+        "zh-Hans": "df2fd63086bc"
+      }
+    },
+    {
+      "id": "home.docs.title",
+      "source": "Read by task",
+      "context": "Home page, \"Read by task\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Документация по задачам",
+        "ja": "目的別の資料",
+        "uk": "Документація за завданнями",
+        "zh-Hans": "按任务阅读"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "b87ac126694c",
+        "ja": "b87ac126694c",
+        "uk": "b87ac126694c",
+        "zh-Hans": "b87ac126694c"
+      }
+    },
+    {
+      "id": "home.docs.body",
+      "source": "Start with the quick start and the operations guide. The <a href=\"/docs/\">documentation index</a> covers the rest.",
+      "context": "Home page, \"Read by task\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Начните с краткого руководства и руководства по эксплуатации. Остальное есть в <a href=\"/docs/\">указателе документации</a>.",
+        "ja": "まずクイックスタートと運用ガイドをお読みください。そのほかは<a href=\"/docs/\">ドキュメント一覧</a>にあります。",
+        "uk": "Почніть із короткого посібника та посібника з експлуатації. Решта є в <a href=\"/docs/\">покажчику документації</a>.",
+        "zh-Hans": "请先阅读快速入门和运维指南。其余内容见<a href=\"/docs/\">文档索引</a>。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "efb983a89e15",
+        "ja": "efb983a89e15",
+        "uk": "efb983a89e15",
+        "zh-Hans": "efb983a89e15"
+      }
+    },
+    {
+      "id": "home.help.title",
+      "source": "Get help",
+      "context": "Home page, \"Get help\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Помощь",
+        "ja": "サポート",
+        "uk": "Допомога",
+        "zh-Hans": "获取帮助"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "fd64e81bf74d",
+        "ja": "fd64e81bf74d",
+        "uk": "fd64e81bf74d",
+        "zh-Hans": "fd64e81bf74d"
+      }
+    },
+    {
+      "id": "home.help.issues",
+      "source": "Issues",
+      "context": "Home page, \"Get help\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Задачи",
+        "ja": "課題",
+        "uk": "Звернення",
+        "zh-Hans": "问题"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "666067dd376e",
+        "ja": "666067dd376e",
+        "uk": "666067dd376e",
+        "zh-Hans": "666067dd376e"
+      }
+    },
+    {
+      "id": "home.help.issues.body",
+      "source": "Bug reports and feature requests on GitHub.",
+      "context": "Home page, \"Get help\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Сообщения об ошибках и предложения на GitHub.",
+        "ja": "GitHub での不具合報告と機能の要望。",
+        "uk": "Повідомлення про помилки та пропозиції на GitHub.",
+        "zh-Hans": "在 GitHub 上报告错误和提出功能建议。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "4e9ae78cfe54",
+        "ja": "4e9ae78cfe54",
+        "uk": "4e9ae78cfe54",
+        "zh-Hans": "4e9ae78cfe54"
+      }
+    },
+    {
+      "id": "home.help.license",
+      "source": "License",
+      "context": "Home page, \"Get help\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Лицензия",
+        "ja": "ライセンス",
+        "uk": "Ліцензія",
+        "zh-Hans": "许可证"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "c011d6097bfb",
+        "ja": "c011d6097bfb",
+        "uk": "c011d6097bfb",
+        "zh-Hans": "c011d6097bfb"
+      }
+    },
+    {
+      "id": "home.help.license.body",
+      "source": "GNU Affero General Public License v3 or later.",
+      "context": "Home page, \"Get help\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "GNU Affero General Public License версии 3 или новее.",
+        "ja": "GNU Affero General Public License バージョン 3 以降。",
+        "uk": "GNU Affero General Public License версії 3 або новішої.",
+        "zh-Hans": "GNU Affero General Public License 第 3 版或更高版本。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "e26742cdca1b",
+        "ja": "e26742cdca1b",
+        "uk": "e26742cdca1b",
+        "zh-Hans": "e26742cdca1b"
+      }
+    },
+    {
+      "id": "home.help.discord.body",
+      "source": "FixCraft community chat.",
+      "context": "Home page, \"Get help\"",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Чат сообщества FixCraft.",
+        "ja": "FixCraft コミュニティのチャット。",
+        "uk": "Чат спільноти FixCraft.",
+        "zh-Hans": "FixCraft 社区聊天。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "973774cb4725",
+        "ja": "973774cb4725",
+        "uk": "973774cb4725",
+        "zh-Hans": "973774cb4725"
+      }
+    },
+    {
+      "id": "home.credits.title",
+      "source": "Credits",
+      "context": "Home page, credits",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Благодарности",
+        "ja": "クレジット",
+        "uk": "Подяки",
+        "zh-Hans": "致谢"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "2a6b24ad2872",
+        "ja": "2a6b24ad2872",
+        "uk": "2a6b24ad2872",
+        "zh-Hans": "2a6b24ad2872"
+      }
+    },
+    {
+      "id": "home.credits.components",
+      "source": "Components by consumer",
+      "context": "Home page, credits",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Компоненты по программам",
+        "ja": "プログラム別のコンポーネント",
+        "uk": "Компоненти за програмами",
+        "zh-Hans": "按程序列出的组件"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "fa6c0ca94cf7",
+        "ja": "fa6c0ca94cf7",
+        "uk": "fa6c0ca94cf7",
+        "zh-Hans": "fa6c0ca94cf7"
+      }
+    },
+    {
+      "id": "home.hero.status",
+      "source": "Builds from source on Linux x86-64",
+      "context": "Home page, introduction beside the mark",
+      "owner": "website",
+      "notes": "Shown where the release date appears once a stable release exists.",
+      "translations": {
+        "ru": "Собирается из исходного кода на Linux x86-64",
+        "ja": "Linux x86-64 でソースからビルドできます",
+        "uk": "Збирається з вихідного коду на Linux x86-64",
+        "zh-Hans": "可在 Linux x86-64 上从源代码构建"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "539f381486a7",
+        "ja": "539f381486a7",
+        "uk": "539f381486a7",
+        "zh-Hans": "539f381486a7"
+      }
+    },
+    {
+      "id": "home.hero.version",
+      "source": "Current version",
+      "context": "Home page, introduction beside the mark",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Текущая версия",
+        "ja": "現在のバージョン",
+        "uk": "Поточна версія",
+        "zh-Hans": "当前版本"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "a74487de8969",
+        "ja": "a74487de8969",
+        "uk": "a74487de8969",
+        "zh-Hans": "a74487de8969"
+      }
+    },
+    {
+      "id": "home.credits.native",
+      "source": "Native transport library",
+      "context": "Home page, credits",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Нативная транспортная библиотека",
+        "ja": "ネイティブ転送ライブラリ",
+        "uk": "Нативна транспортна бібліотека",
+        "zh-Hans": "原生传输库"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "a6358d6635aa",
+        "ja": "a6358d6635aa",
+        "uk": "a6358d6635aa",
+        "zh-Hans": "a6358d6635aa"
+      }
+    },
+    {
+      "id": "home.credits.linux",
+      "source": "Linux client and daemon",
+      "context": "Home page, credits",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Клиент и сервер для Linux",
+        "ja": "Linux クライアントとサーバー",
+        "uk": "Клієнт і сервер для Linux",
+        "zh-Hans": "Linux 客户端和服务器"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "2f0f5ab9e42b",
+        "ja": "2f0f5ab9e42b",
+        "uk": "2f0f5ab9e42b",
+        "zh-Hans": "2f0f5ab9e42b"
+      }
+    },
+    {
+      "id": "home.credits.desktop",
+      "source": "Desktop interface",
+      "context": "Home page, credits",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Интерфейс для компьютера",
+        "ja": "デスクトップ画面",
+        "uk": "Інтерфейс для комп’ютера",
+        "zh-Hans": "桌面界面"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "89523c089964",
+        "ja": "89523c089964",
+        "uk": "89523c089964",
+        "zh-Hans": "89523c089964"
+      }
+    },
+    {
+      "id": "home.credits.android",
+      "source": "Android application",
+      "context": "Home page, credits",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Приложение для Android",
+        "ja": "Android アプリ",
+        "uk": "Застосунок для Android",
+        "zh-Hans": "Android 应用"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "b82560bb3f44",
+        "ja": "b82560bb3f44",
+        "uk": "b82560bb3f44",
+        "zh-Hans": "b82560bb3f44"
+      }
+    },
+    {
+      "id": "home.credits.mlkit",
+      "source": "Optional Android ML Kit build",
+      "context": "Home page, credits",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Дополнительная сборка для Android с ML Kit",
+        "ja": "任意の Android ML Kit ビルド",
+        "uk": "Додаткова збірка для Android з ML Kit",
+        "zh-Hans": "可选的 Android ML Kit 版本"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "d1bea04a06cc",
+        "ja": "d1bea04a06cc",
+        "uk": "d1bea04a06cc",
+        "zh-Hans": "d1bea04a06cc"
+      }
+    },
+    {
+      "id": "home.credits.one",
+      "source": "1 component",
+      "context": "Home page, credits",
+      "owner": "website",
+      "notes": "Used only for exactly one component.",
+      "translations": {
+        "ru": "1 компонент",
+        "ja": "1 コンポーネント",
+        "uk": "1 компонент",
+        "zh-Hans": "1 个组件"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "9051583095f1",
+        "ja": "9051583095f1",
+        "uk": "9051583095f1",
+        "zh-Hans": "9051583095f1"
+      }
+    },
+    {
+      "id": "home.credits.many",
+      "source": "%1 components",
+      "context": "Home page, credits",
+      "owner": "website",
+      "notes": "%1 is a number other than one. It must read well with any number.",
+      "translations": {
+        "ru": "Компонентов: %1",
+        "ja": "%1 コンポーネント",
+        "uk": "Компонентів: %1",
+        "zh-Hans": "%1 个组件"
+      },
+      "requirements": {
+        "placeholders": [
+          "%1"
+        ]
+      },
+      "translated_from": {
+        "ru": "03634ea54350",
+        "ja": "03634ea54350",
+        "uk": "03634ea54350",
+        "zh-Hans": "03634ea54350"
+      }
+    },
+    {
+      "id": "home.meta.title",
+      "source": "YUME: for internet freedom",
+      "context": "Browser tab title or search result text of the home page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "YUME: за свободный интернет",
+        "ja": "YUME: 自由なインターネットのために",
+        "uk": "YUME: за вільний інтернет",
+        "zh-Hans": "YUME：为了自由的互联网"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "4a8f1b944138",
+        "ja": "4a8f1b944138",
+        "uk": "4a8f1b944138",
+        "zh-Hans": "4a8f1b944138"
+      }
+    },
+    {
+      "id": "home.meta.description",
+      "source": "YUME is an open-source internet freedom tool. It carries TCP, UDP and IP traffic through a server you control over an encrypted connection. Its TLS and HTTP/2 opening follows a captured Chrome visit.",
+      "context": "Browser tab title or search result text of the home page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "YUME — открытый инструмент для свободы интернета. Он передаёт трафик TCP, UDP и IP через сервер, которым управляете вы, по зашифрованному соединению. Начало TLS и HTTP/2 повторяет записанное посещение сайта в Chrome.",
+        "ja": "YUME は、インターネットの自由のためのオープンソースのツールです。TCP、UDP、IP の通信を、自分で管理するサーバー経由の暗号化接続で運びます。TLS と HTTP/2 の開始部分は、キャプチャした Chrome のアクセスに倣っています。",
+        "uk": "YUME — відкритий інструмент для свободи інтернету. Він передає трафік TCP, UDP та IP через сервер, яким керуєте ви, зашифрованим з’єднанням. Початок TLS і HTTP/2 повторює записане відвідування сайту в Chrome.",
+        "zh-Hans": "YUME 是一款促进互联网自由的开源工具。它通过您自己掌控的服务器，以加密连接传输 TCP、UDP 和 IP 流量。它的 TLS 和 HTTP/2 开头部分模仿一次捕获的 Chrome 访问。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "d2d9ff7fe42c",
+        "ja": "d2d9ff7fe42c",
+        "uk": "d2d9ff7fe42c",
+        "zh-Hans": "d2d9ff7fe42c"
+      }
+    },
+    {
+      "id": "home.docs.note",
+      "source": "The documentation is in English.",
+      "context": "Home page, \"Read by task\"",
+      "owner": "website",
+      "notes": "Shown only on translated pages, above links to the English documentation.",
+      "translations": {
+        "ru": "Документация доступна на английском языке.",
+        "ja": "ドキュメントは英語で提供しています。",
+        "uk": "Документація доступна англійською мовою.",
+        "zh-Hans": "文档以英文提供。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "cc242cce1e5f",
+        "ja": "cc242cce1e5f",
+        "uk": "cc242cce1e5f",
+        "zh-Hans": "cc242cce1e5f"
+      }
+    },
+    {
+      "id": "hashes.lead",
+      "source": "Digests are read live from the latest stable GitHub release, which records one for every file. Click a digest to expand it. The full machine-readable record is <a class=\"disabled\" data-asset-link=\"release-manifest.json\" aria-disabled=\"true\" tabindex=\"-1\">release-manifest.json</a>.",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Хеши читаются прямо из последнего стабильного релиза на GitHub, где они записаны для каждого файла. Нажмите на хеш, чтобы развернуть его. Полная машиночитаемая запись — <a class=\"disabled\" data-asset-link=\"release-manifest.json\" aria-disabled=\"true\" tabindex=\"-1\">release-manifest.json</a>.",
+        "ja": "ハッシュ値は、GitHub の最新の安定版リリースから直接読み込みます。リリースにはファイルごとのハッシュ値が記録されています。ハッシュ値をクリックすると全体が表示されます。機械で読める完全な記録は <a class=\"disabled\" data-asset-link=\"release-manifest.json\" aria-disabled=\"true\" tabindex=\"-1\">release-manifest.json</a> です。",
+        "uk": "Хеші читаються безпосередньо з останнього стабільного релізу на GitHub, де їх записано для кожного файлу. Натисніть на хеш, щоб розгорнути його. Повний машиночитний запис — <a class=\"disabled\" data-asset-link=\"release-manifest.json\" aria-disabled=\"true\" tabindex=\"-1\">release-manifest.json</a>.",
+        "zh-Hans": "哈希值直接从 GitHub 上最新的稳定版本读取，该版本记录了每个文件的哈希值。点击哈希值可将其展开。完整的机器可读记录是 <a class=\"disabled\" data-asset-link=\"release-manifest.json\" aria-disabled=\"true\" tabindex=\"-1\">release-manifest.json</a>。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "a675f7b5cc8d",
+        "ja": "a675f7b5cc8d",
+        "uk": "a675f7b5cc8d",
+        "zh-Hans": "a675f7b5cc8d"
+      }
+    },
+    {
+      "id": "hashes.noscript",
+      "source": "Live checksums require JavaScript. You can download the checksum files directly from GitHub Releases.",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Для показа актуальных контрольных сумм нужен JavaScript. Файлы контрольных сумм можно скачать прямо из релизов на GitHub.",
+        "ja": "最新のチェックサムの表示には JavaScript が必要です。チェックサムのファイルは GitHub のリリースから直接ダウンロードできます。",
+        "uk": "Щоб показати актуальні контрольні суми, потрібен JavaScript. Файли контрольних сум можна завантажити безпосередньо з релізів на GitHub.",
+        "zh-Hans": "显示实时校验和需要 JavaScript。您可以直接从 GitHub 发布页面下载校验和文件。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "bd48c40047be",
+        "ja": "bd48c40047be",
+        "uk": "bd48c40047be",
+        "zh-Hans": "bd48c40047be"
+      }
+    },
+    {
+      "id": "hashes.latest",
+      "source": "Latest stable release",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Последний стабильный релиз",
+        "ja": "最新の安定版リリース",
+        "uk": "Останній стабільний реліз",
+        "zh-Hans": "最新稳定版本"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "25294958cbc1",
+        "ja": "25294958cbc1",
+        "uk": "25294958cbc1",
+        "zh-Hans": "25294958cbc1"
+      }
+    },
+    {
+      "id": "hashes.see.releases",
+      "source": "See GitHub Releases for availability",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Доступные версии смотрите в релизах на GitHub",
+        "ja": "公開状況は GitHub のリリースをご覧ください",
+        "uk": "Доступні версії дивіться в релізах на GitHub",
+        "zh-Hans": "可用版本请查看 GitHub 发布页面"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "c4de4e43bee6",
+        "ja": "c4de4e43bee6",
+        "uk": "c4de4e43bee6",
+        "zh-Hans": "c4de4e43bee6"
+      }
+    },
+    {
+      "id": "hashes.status",
+      "source": "Implementation status",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Состояние реализации",
+        "ja": "実装状況",
+        "uk": "Стан реалізації",
+        "zh-Hans": "实现状态"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "51fe8e402b11",
+        "ja": "51fe8e402b11",
+        "uk": "51fe8e402b11",
+        "zh-Hans": "51fe8e402b11"
+      }
+    },
+    {
+      "id": "hashes.linux.body",
+      "source": "The release workflow publishes these two Linux artifacts with their checksums, signatures and a release manifest.",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Процесс релиза публикует эти два файла для Linux с контрольными суммами, подписями и манифестом релиза.",
+        "ja": "リリース作業では、この 2 つの Linux 用ファイルを、チェックサム、署名、リリースマニフェストとともに公開します。",
+        "uk": "Процес релізу публікує ці два файли для Linux із контрольними сумами, підписами та маніфестом релізу.",
+        "zh-Hans": "发布流程会发布这两个 Linux 文件，并附带校验和、签名和发布清单。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "b939366b26e0",
+        "ja": "b939366b26e0",
+        "uk": "b939366b26e0",
+        "zh-Hans": "b939366b26e0"
+      }
+    },
+    {
+      "id": "hashes.table.artifact",
+      "source": "Artifact",
+      "context": "Checksums page, table heading",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Файл",
+        "ja": "ファイル",
+        "uk": "Файл",
+        "zh-Hans": "文件"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "e06171a1c467",
+        "ja": "e06171a1c467",
+        "uk": "e06171a1c467",
+        "zh-Hans": "e06171a1c467"
+      }
+    },
+    {
+      "id": "hashes.table.sidecars",
+      "source": "Sidecars",
+      "context": "Checksums page, table heading",
+      "owner": "website",
+      "notes": "The .sha256 and .sig files that belong to an artifact.",
+      "translations": {
+        "ru": "Сопутствующие файлы",
+        "ja": "付属ファイル",
+        "uk": "Супровідні файли",
+        "zh-Hans": "附属文件"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "8381a2119714",
+        "ja": "8381a2119714",
+        "uk": "8381a2119714",
+        "zh-Hans": "8381a2119714"
+      }
+    },
+    {
+      "id": "hashes.table.download",
+      "source": "Download",
+      "context": "Checksums page, table heading",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Загрузка",
+        "ja": "ダウンロード",
+        "uk": "Завантаження",
+        "zh-Hans": "下载"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "d6eafe823591",
+        "ja": "d6eafe823591",
+        "uk": "d6eafe823591",
+        "zh-Hans": "d6eafe823591"
+      }
+    },
+    {
+      "id": "hashes.see.short",
+      "source": "See GitHub Releases",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Смотрите релизы на GitHub",
+        "ja": "GitHub のリリースを参照",
+        "uk": "Дивіться релізи на GitHub",
+        "zh-Hans": "请查看 GitHub 发布页面"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "5027dadcb157",
+        "ja": "5027dadcb157",
+        "uk": "5027dadcb157",
+        "zh-Hans": "5027dadcb157"
+      }
+    },
+    {
+      "id": "hashes.download",
+      "source": "download",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "A link in a table row. It must differ from the table heading only if the language needs it.",
+      "translations": {
+        "ru": "скачать",
+        "ja": "入手",
+        "uk": "завантажити",
+        "zh-Hans": "点此下载"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "68ff63fb82e0",
+        "ja": "68ff63fb82e0",
+        "uk": "68ff63fb82e0",
+        "zh-Hans": "68ff63fb82e0"
+      }
+    },
+    {
+      "id": "hashes.bundle",
+      "source": "The client bundle also carries its own <code>manifest.json</code> next to the binaries, recording the source commit and the SHA-256 of every file it contains.",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "В архиве клиента рядом с программами лежит собственный <code>manifest.json</code>. В нём записаны исходный коммит и SHA-256 каждого файла архива.",
+        "ja": "クライアント一式には、プログラムと並んで専用の <code>manifest.json</code> も入っています。元のコミットと、含まれる全ファイルの SHA-256 が記録されています。",
+        "uk": "В архіві клієнта поруч із програмами лежить власний <code>manifest.json</code>. У ньому записано вихідний коміт і SHA-256 кожного файлу архіву.",
+        "zh-Hans": "客户端包中，程序旁边还有自己的 <code>manifest.json</code>，其中记录了源代码提交和包内每个文件的 SHA-256。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "d3b70b23ea52",
+        "ja": "d3b70b23ea52",
+        "uk": "d3b70b23ea52",
+        "zh-Hans": "d3b70b23ea52"
+      }
+    },
+    {
+      "id": "hashes.verify.title",
+      "source": "Verifying",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Проверка",
+        "ja": "検証",
+        "uk": "Перевірка",
+        "zh-Hans": "验证"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "a7d4a9f301ed",
+        "ja": "a7d4a9f301ed",
+        "uk": "a7d4a9f301ed",
+        "zh-Hans": "a7d4a9f301ed"
+      }
+    },
+    {
+      "id": "hashes.verify.body",
+      "source": "Check the signature on the checksum list first, then check the files against it. The <a href=\"/docs/OPERATIONS/#release-verification\">operations guide</a> describes what the release workflow signs and checks before it uploads.",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Сначала проверьте подпись списка контрольных сумм, затем сверьте с ним файлы. В <a href=\"/docs/OPERATIONS/#release-verification\">руководстве по эксплуатации</a> описано, что процесс релиза подписывает и проверяет перед публикацией.",
+        "ja": "まずチェックサム一覧の署名を確認し、次にその一覧でファイルを確認します。リリース作業が公開前に何へ署名し、何を確認するかは、<a href=\"/docs/OPERATIONS/#release-verification\">運用ガイド</a>で説明しています。",
+        "uk": "Спершу перевірте підпис списку контрольних сум, потім звірте з ним файли. У <a href=\"/docs/OPERATIONS/#release-verification\">посібнику з експлуатації</a> описано, що процес релізу підписує та перевіряє перед публікацією.",
+        "zh-Hans": "请先检查校验和列表的签名，再用该列表检查文件。<a href=\"/docs/OPERATIONS/#release-verification\">运维指南</a>说明了发布流程在上传前签名和检查哪些内容。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "5753a7d2cca5",
+        "ja": "5753a7d2cca5",
+        "uk": "5753a7d2cca5",
+        "zh-Hans": "5753a7d2cca5"
+      }
+    },
+    {
+      "id": "hashes.key",
+      "source": "Import the release key",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Импортируйте ключ релизов",
+        "ja": "リリース鍵を取り込む",
+        "uk": "Імпортуйте ключ релізів",
+        "zh-Hans": "导入发布密钥"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "3b3d6cb48709",
+        "ja": "3b3d6cb48709",
+        "uk": "3b3d6cb48709",
+        "zh-Hans": "3b3d6cb48709"
+      }
+    },
+    {
+      "id": "hashes.key.body",
+      "source": "Get <a href=\"https://github.com/FixCraft-Inc/yume/blob/main/third_party/prebuilt/yume-release-key.asc\" target=\"_blank\" rel=\"noopener\"><code>yume-release-key.asc</code></a> from the repository and confirm its primary fingerprint is <code>967278FF6FA436F504CBB0058A1588B5E2598DB1</code> through a source you trust.",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Возьмите <a href=\"https://github.com/FixCraft-Inc/yume/blob/main/third_party/prebuilt/yume-release-key.asc\" target=\"_blank\" rel=\"noopener\"><code>yume-release-key.asc</code></a> из репозитория и убедитесь через источник, которому доверяете, что отпечаток его основного ключа — <code>967278FF6FA436F504CBB0058A1588B5E2598DB1</code>.",
+        "ja": "リポジトリから <a href=\"https://github.com/FixCraft-Inc/yume/blob/main/third_party/prebuilt/yume-release-key.asc\" target=\"_blank\" rel=\"noopener\"><code>yume-release-key.asc</code></a> を入手し、主鍵のフィンガープリントが <code>967278FF6FA436F504CBB0058A1588B5E2598DB1</code> であることを、信頼できる情報源で確認してください。",
+        "uk": "Візьміть <a href=\"https://github.com/FixCraft-Inc/yume/blob/main/third_party/prebuilt/yume-release-key.asc\" target=\"_blank\" rel=\"noopener\"><code>yume-release-key.asc</code></a> з репозиторію та переконайтеся через джерело, якому довіряєте, що відбиток його основного ключа — <code>967278FF6FA436F504CBB0058A1588B5E2598DB1</code>.",
+        "zh-Hans": "从代码仓库获取 <a href=\"https://github.com/FixCraft-Inc/yume/blob/main/third_party/prebuilt/yume-release-key.asc\" target=\"_blank\" rel=\"noopener\"><code>yume-release-key.asc</code></a>，并通过您信任的来源确认其主密钥指纹为 <code>967278FF6FA436F504CBB0058A1588B5E2598DB1</code>。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "2d4ae5928953",
+        "ja": "2d4ae5928953",
+        "uk": "2d4ae5928953",
+        "zh-Hans": "2d4ae5928953"
+      }
+    },
+    {
+      "id": "hashes.signatures",
+      "source": "Check the signatures",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Проверьте подписи",
+        "ja": "署名を確認する",
+        "uk": "Перевірте підписи",
+        "zh-Hans": "检查签名"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "d442f74ac704",
+        "ja": "d442f74ac704",
+        "uk": "d442f74ac704",
+        "zh-Hans": "d442f74ac704"
+      }
+    },
+    {
+      "id": "hashes.signatures.body",
+      "source": "Every artifact, the checksum list and the manifest has a detached <code>.sig</code> file.",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "У каждого файла релиза, списка контрольных сумм и манифеста есть отдельный файл <code>.sig</code>.",
+        "ja": "各配布ファイル、チェックサム一覧、マニフェストには、それぞれ別の <code>.sig</code> ファイルがあります。",
+        "uk": "Кожен файл релізу, список контрольних сум і маніфест мають окремий файл <code>.sig</code>.",
+        "zh-Hans": "每个发布文件、校验和列表和清单都有单独的 <code>.sig</code> 文件。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "ad348d2d1a98",
+        "ja": "ad348d2d1a98",
+        "uk": "ad348d2d1a98",
+        "zh-Hans": "ad348d2d1a98"
+      }
+    },
+    {
+      "id": "hashes.files",
+      "source": "Check the files",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Проверьте файлы",
+        "ja": "ファイルを確認する",
+        "uk": "Перевірте файли",
+        "zh-Hans": "检查文件"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "c739628bb274",
+        "ja": "c739628bb274",
+        "uk": "c739628bb274",
+        "zh-Hans": "c739628bb274"
+      }
+    },
+    {
+      "id": "hashes.files.body",
+      "source": "Run this in the folder that holds the downloads. Each artifact also has its own <code>.sha256</code> file.",
+      "context": "Checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Выполните команду в папке, где лежат загруженные файлы. У каждого файла релиза есть и собственный файл <code>.sha256</code>.",
+        "ja": "ダウンロードしたファイルのあるフォルダーで実行します。各配布ファイルには専用の <code>.sha256</code> ファイルもあります。",
+        "uk": "Виконайте команду в теці, де лежать завантажені файли. Кожен файл релізу має і власний файл <code>.sha256</code>.",
+        "zh-Hans": "在存放下载文件的文件夹中运行此命令。每个发布文件还有自己的 <code>.sha256</code> 文件。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "b8ba3d8c8997",
+        "ja": "b8ba3d8c8997",
+        "uk": "b8ba3d8c8997",
+        "zh-Hans": "b8ba3d8c8997"
+      }
+    },
+    {
+      "id": "hashes.meta.title",
+      "source": "YUME release checksums",
+      "context": "Browser tab title or search result text of the checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Контрольные суммы релизов YUME",
+        "ja": "YUME リリースのチェックサム",
+        "uk": "Контрольні суми релізів YUME",
+        "zh-Hans": "YUME 发布版本校验和"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "9d4032f1ae9c",
+        "ja": "9d4032f1ae9c",
+        "uk": "9d4032f1ae9c",
+        "zh-Hans": "9d4032f1ae9c"
+      }
+    },
+    {
+      "id": "hashes.meta.description",
+      "source": "SHA-256 values and detached signatures for published YUME release artifacts.",
+      "context": "Browser tab title or search result text of the checksums page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Значения SHA-256 и отдельные подписи для опубликованных файлов релизов YUME.",
+        "ja": "公開された YUME リリースファイルの SHA-256 値と分離署名。",
+        "uk": "Значення SHA-256 та окремі підписи для опублікованих файлів релізів YUME.",
+        "zh-Hans": "已发布的 YUME 文件的 SHA-256 值和分离签名。"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "769959d5a147",
+        "ja": "769959d5a147",
+        "uk": "769959d5a147",
+        "zh-Hans": "769959d5a147"
+      }
+    },
+    {
+      "id": "js.release.none",
+      "source": "No stable release published",
+      "context": "Checksums page, release status read from GitHub",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Стабильных релизов ещё нет",
+        "ja": "安定版はまだ公開されていません",
+        "uk": "Стабільних релізів ще немає",
+        "zh-Hans": "尚未发布稳定版本"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "8f0a4c042d6d",
+        "ja": "8f0a4c042d6d",
+        "uk": "8f0a4c042d6d",
+        "zh-Hans": "8f0a4c042d6d"
+      }
+    },
+    {
+      "id": "js.release.unavailable",
+      "source": "Release information unavailable",
+      "context": "Checksums page, release status read from GitHub",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Сведения о релизе недоступны",
+        "ja": "リリース情報を取得できません",
+        "uk": "Відомості про реліз недоступні",
+        "zh-Hans": "无法获取发布信息"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "13d2da69070b",
+        "ja": "13d2da69070b",
+        "uk": "13d2da69070b",
+        "zh-Hans": "13d2da69070b"
+      }
+    },
+    {
+      "id": "js.release.files",
+      "source": "Stable release files unavailable",
+      "context": "Checksums page, release status read from GitHub",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Файлы стабильного релиза недоступны",
+        "ja": "安定版のファイルを利用できません",
+        "uk": "Файли стабільного релізу недоступні",
+        "zh-Hans": "稳定版本的文件不可用"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "226f4036b2fa",
+        "ja": "226f4036b2fa",
+        "uk": "226f4036b2fa",
+        "zh-Hans": "226f4036b2fa"
+      }
+    },
+    {
+      "id": "js.release.pending",
+      "source": "Release date pending",
+      "context": "Checksums page, release status read from GitHub",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Дата релиза пока неизвестна",
+        "ja": "リリース日は未定です",
+        "uk": "Дата релізу поки невідома",
+        "zh-Hans": "发布日期待定"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "3117da65c998",
+        "ja": "3117da65c998",
+        "uk": "3117da65c998",
+        "zh-Hans": "3117da65c998"
+      }
+    },
+    {
+      "id": "js.release.assets",
+      "source": "%1 assets",
+      "context": "Checksums page, release status read from GitHub",
+      "owner": "website",
+      "notes": "%1 is the number of files in the release. It must read well with any number.",
+      "translations": {
+        "ru": "Файлов: %1",
+        "ja": "%1 ファイル",
+        "uk": "Файлів: %1",
+        "zh-Hans": "%1 个文件"
+      },
+      "requirements": {
+        "placeholders": [
+          "%1"
+        ]
+      },
+      "translated_from": {
+        "ru": "32efaa0f68ce",
+        "ja": "32efaa0f68ce",
+        "uk": "32efaa0f68ce",
+        "zh-Hans": "32efaa0f68ce"
+      }
+    },
+    {
+      "id": "js.digest.unavailable",
+      "source": "Unavailable",
+      "context": "Checksums page, release status read from GitHub",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Недоступно",
+        "ja": "利用できません",
+        "uk": "Недоступно",
+        "zh-Hans": "不可用"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "ca1844969742",
+        "ja": "ca1844969742",
+        "uk": "ca1844969742",
+        "zh-Hans": "ca1844969742"
+      }
+    },
+    {
+      "id": "js.theme.dark",
+      "source": "Switch to the dark theme",
+      "context": "Label of the theme button",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Включить тёмную тему",
+        "ja": "ダークテーマに切り替え",
+        "uk": "Увімкнути темну тему",
+        "zh-Hans": "切换到深色主题"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "da1cf6127fe5",
+        "ja": "da1cf6127fe5",
+        "uk": "da1cf6127fe5",
+        "zh-Hans": "da1cf6127fe5"
+      }
+    },
+    {
+      "id": "js.theme.light",
+      "source": "Switch to the light theme",
+      "context": "Label of the theme button",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Включить светлую тему",
+        "ja": "ライトテーマに切り替え",
+        "uk": "Увімкнути світлу тему",
+        "zh-Hans": "切换到浅色主题"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "aa22aae5a1a6",
+        "ja": "aa22aae5a1a6",
+        "uk": "aa22aae5a1a6",
+        "zh-Hans": "aa22aae5a1a6"
+      }
+    },
+    {
+      "id": "footer.status",
+      "source": "Experimental development software, version %1",
+      "context": "Footer of every page",
+      "owner": "website",
+      "notes": "%1 is the product version, such as 0.3.0-dev1.",
+      "translations": {
+        "ru": "Экспериментальная версия в разработке, %1",
+        "ja": "実験的な開発版、バージョン %1",
+        "uk": "Експериментальна версія в розробці, %1",
+        "zh-Hans": "实验性开发软件，版本 %1"
+      },
+      "requirements": {
+        "placeholders": [
+          "%1"
+        ]
+      },
+      "translated_from": {
+        "ru": "b67b79ac45ce",
+        "ja": "b67b79ac45ce",
+        "uk": "b67b79ac45ce",
+        "zh-Hans": "b67b79ac45ce"
+      }
+    },
+    {
+      "id": "footer.published",
+      "source": "Published from the main branch",
+      "context": "Footer of every page",
+      "owner": "website",
+      "notes": "Keep commands, protocol names, links and markup unchanged.",
+      "translations": {
+        "ru": "Опубликовано из ветки main",
+        "ja": "main ブランチから公開",
+        "uk": "Опубліковано з гілки main",
+        "zh-Hans": "从 main 分支发布"
+      },
+      "requirements": {
+        "placeholders": []
+      },
+      "translated_from": {
+        "ru": "3ac8fa64c186",
+        "ja": "3ac8fa64c186",
+        "uk": "3ac8fa64c186",
+        "zh-Hans": "3ac8fa64c186"
+      }
+    }
+  ]
+}

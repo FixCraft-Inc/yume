@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="en">
+{%- include lang.html -%}
+<html lang="{{ t_lang }}">
   <head>
     {%- include head.html -%}
   </head>
   <body class="{{ page.body_class }}">
-    <a class="skip-link" href="#content">Skip to content</a>
+    <a class="skip-link" href="#content">{% include t.html id="nav.skip" %}</a>
     <div class="container">
       {% include site-header.html %}
       <main id="content">

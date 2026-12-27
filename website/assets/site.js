@@ -1,6 +1,10 @@
 const repo = "FixCraft-Inc/yume";
 const releaseApi = `https://api.github.com/repos/${repo}/releases/latest`;
 
+// The page's language and the messages this script shows, from head.html.
+const siteText = JSON.parse(document.getElementById("site-text")?.textContent || "{}");
+const message = (id) => siteText[id] ?? "";
+
 // The release workflow publishes these two artifacts with a .sha256 sidecar
 // for each. Both artifacts, SHA256SUMS.txt and release-manifest.json require
 // detached .sig files.
@@ -75,10 +79,10 @@ const setLinks = (selector, url) => {
 };
 
 const formatDate = (iso) => {
-  if (!iso) return "Release date pending";
+  if (!iso) return message("js.release.pending");
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "Release date pending";
-  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  if (Number.isNaN(d.getTime())) return message("js.release.pending");
+  return d.toLocaleDateString(siteText.language, { year: "numeric", month: "short", day: "numeric" });
 };
 
 const HASH_COLLAPSED_LEN = 32;
@@ -152,22 +156,22 @@ const loadRelease = async () => {
   try {
     const response = await fetch(releaseApi, { headers: { Accept: "application/vnd.github+json" } });
     if (!response.ok) {
-      showReleaseStatus(response.status === 404 ? "No stable release published" : "Release information unavailable");
+      showReleaseStatus(response.status === 404 ? message("js.release.none") : message("js.release.unavailable"));
       return;
     }
     data = await response.json();
   } catch (_err) {
-    showReleaseStatus("Release information unavailable");
+    showReleaseStatus(message("js.release.unavailable"));
     return;
   }
   const lookup = currentReleaseAssets(data);
   if (!lookup) {
-    showReleaseStatus("Stable release files unavailable");
+    showReleaseStatus(message("js.release.files"));
     return;
   }
   setText("release-version", data.name || data.tag_name);
   setText("release-date", formatDate(data.published_at));
-  setText("release-assets", `${lookup.size} assets`);
+  setText("release-assets", message("js.release.assets").replace("%1", lookup.size));
   setLinks("#release-link", `https://github.com/${repo}/releases/tag/${data.tag_name}`);
   applyReleaseLinks(lookup);
   showHashFiles(lookup);
@@ -179,7 +183,7 @@ const showHashFiles = (assetLookup) => {
   document.querySelectorAll("[data-hash-file]").forEach((node) => {
     const asset = assetLookup.get(node.getAttribute("data-hash-file") || "");
     const digest = String(asset?.digest || "").match(/^sha256:([a-f0-9]{64})$/);
-    showHash(node, digest ? digest[1] : "Unavailable");
+    showHash(node, digest ? digest[1] : message("js.digest.unavailable"));
   });
 };
 
@@ -210,8 +214,9 @@ const initThemeToggle = () => {
     const next = theme === "dark" ? "light" : "dark";
     button.hidden = false;
     button.setAttribute("aria-pressed", String(theme === "dark"));
-    button.setAttribute("aria-label", `Switch to the ${next} theme`);
-    button.title = `Switch to the ${next} theme`;
+    const label = next === "dark" ? message("js.theme.dark") : message("js.theme.light");
+    button.setAttribute("aria-label", label);
+    button.title = label;
   };
 
   const applyTheme = (next) => {
@@ -238,6 +243,39 @@ const initThemeToggle = () => {
   });
 
   sync();
+};
+
+const LANGUAGE_KEY = "yume-language";
+
+// The list works as plain links. This remembers the choice for the home
+// address and closes the list the way a menu is expected to close.
+const initLanguagePicker = () => {
+  const picker = document.getElementById("language-picker");
+  if (!picker) {
+    return;
+  }
+  picker.addEventListener("click", (event) => {
+    const link = event.target.closest("[data-language]");
+    if (!link) {
+      return;
+    }
+    try {
+      localStorage.setItem(LANGUAGE_KEY, link.dataset.language);
+    } catch (_err) {
+      // Storage is blocked, so the choice holds only while its address is open.
+    }
+    // The other language's page opens at the section being read.
+    link.hash = window.location.hash;
+  });
+  document.addEventListener("click", (event) => {
+    if (!picker.contains(event.target)) picker.open = false;
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && picker.open) {
+      picker.open = false;
+      picker.querySelector("summary").focus();
+    }
+  });
 };
 
 const initNavScrollSpy = () => {
@@ -414,6 +452,7 @@ const initDiagramKeys = () => {
 
 document.addEventListener("DOMContentLoaded", () => {
   initThemeToggle();
+  initLanguagePicker();
   initDisabledLinks();
   initNavScrollSpy();
   initScrollMorph();

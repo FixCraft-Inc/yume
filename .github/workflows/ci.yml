@@ -76,6 +76,9 @@ jobs:
           source: ./website
           destination: ./_site
 
+      - name: Check the website's languages in the browser
+        run: python3 scripts/test_website_languages.py ./_site
+
   preflight:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

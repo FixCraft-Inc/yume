@@ -3,9 +3,18 @@
 {%- if page.layout == 'doc' %}
 <title>{{ page.title | escape }} | YUME</title>
 <meta name="description" content="{{ page.description | escape }}">
+{%- elsif page.title_text %}
+<title>{% include t.html id=page.title_text %}</title>
+<meta name="description" content="{% include t.html id=page.description_text %}">
 {%- else %}
 <title>{{ page.title | escape }}</title>
 <meta name="description" content="{{ page.description | default: site.description | strip_newlines | strip | escape }}">
+{%- endif %}
+{%- if page.route %}
+{%- for language in site.data.i18n.languages %}
+<link rel="alternate" hreflang="{{ language.tag }}" href="{{ language.path | append: page.route | absolute_url }}">
+{%- endfor %}
+<link rel="alternate" hreflang="x-default" href="{{ page.route | absolute_url }}">
 {%- endif %}
 <link rel="icon" type="image/svg+xml" href="{{ '/assets/yume-mark.svg' | relative_url }}?v={{ site.asset_version }}">
 {%- comment -%}
@@ -22,8 +31,32 @@ this colour when a visitor chooses the dark theme.
     if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
   } catch (e) {}
 </script>
+{%- if page.url == '/' %}
+<script>
+  // Only the plain home address follows the reader's language. A language
+  // chosen here before wins, then the browser's own list. Every other
+  // address, such as /ja/, keeps the language it names.
+  (function () {
+    var tags = {{ site.data.i18n.languages | map: 'tag' | jsonify }}, wanted = null;
+    try { wanted = localStorage.getItem("yume-language"); } catch (e) {}
+    var list = tags.indexOf(wanted) >= 0 ? [wanted] : navigator.languages || [navigator.language || "en"];
+    for (var i = 0; i < list.length; i++) {
+      var name = String(list[i]).toLowerCase(), tag = name.split("-")[0];
+      // Simplified Chinese does not serve readers of Traditional Chinese.
+      if (tag === "zh") tag = /hant|-tw|-hk|-mo/.test(name) ? "zh-Hant" : "zh-Hans";
+      if (tag === "en") return;
+      if (tags.indexOf(tag) >= 0) {
+        location.replace({{ '/' | relative_url | jsonify }} + tag + "/" + location.search + location.hash);
+        return;
+      }
+    }
+  })();
+</script>
+{%- endif %}
 <link rel="preload" href="{{ '/assets/fonts/quicksand-latin-wght-normal.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{ '/assets/fonts/nunito-sans-latin-wght-normal.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ '/assets/tokens.css' | relative_url }}?v={{ site.asset_version }}">
 <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}?v={{ site.asset_version }}">
+{%- include lang.html %}
+<script type="application/json" id="site-text">{ {%- for pair in site.data.i18n.text[t_lang] -%}{%- assign group = pair[0] | slice: 0, 3 -%}{%- if group == 'js.' -%}{{ pair[0] | jsonify }}: {{ pair[1] | jsonify }}, {%- endif -%}{%- endfor -%} "language": {{ t_lang | jsonify }}}</script>
 <script src="{{ '/assets/site.js' | relative_url }}?v={{ site.asset_version }}" defer></script>

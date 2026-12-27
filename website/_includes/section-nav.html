@@ -1,10 +1,10 @@
-<nav class="section-nav" aria-label="On this page">
+<nav class="section-nav" aria-label="{% include t.html id="nav.section" %}">
   {%- for item in page.section_nav -%}
     {%- assign first_character = item.url | slice: 0 -%}
     {%- if item.url contains '://' or first_character == '#' -%}
-      <a href="{{ item.url }}">{{ item.label }}</a>
+      <a href="{{ item.url }}">{% include t.html id=item.text %}</a>
     {%- else -%}
-      <a href="{{ item.url | relative_url }}">{{ item.label }}</a>
+      <a href="{{ item.url | relative_url }}">{% include t.html id=item.text %}</a>
     {%- endif -%}
   {%- endfor -%}
 </nav>

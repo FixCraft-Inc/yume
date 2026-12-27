@@ -67,6 +67,8 @@ License: AGPL-3+
 Files:
  src/gui/assets/fonts/Jost-Regular.ttf
  src/gui/assets/fonts/LICENSE-Jost.txt
+ website/assets/fonts/jost-cyrillic-wght-normal.woff2
+ website/assets/fonts/LICENSE-Jost.txt
 Copyright: 2020 The Jost Project Authors
 License: OFL-1.1
 
@@ -74,6 +76,26 @@ Files:
  src/gui/assets/fonts/Quicksand-Bold.ttf
  src/gui/assets/fonts/LICENSE-Quicksand.txt
 Copyright: 2011 The Quicksand Project Authors
+License: OFL-1.1
+
+Files:
+ website/assets/fonts/quicksand-latin-wght-normal.woff2
+ website/assets/fonts/LICENSE-Quicksand.txt
+Copyright: 2019 The Quicksand Project Authors
+License: OFL-1.1
+
+Files:
+ website/assets/fonts/nunito-sans-cyrillic-wght-normal.woff2
+ website/assets/fonts/nunito-sans-latin-wght-normal.woff2
+ website/assets/fonts/LICENSE-NunitoSans.txt
+Copyright: 2016 The Nunito Sans Project Authors
+License: OFL-1.1
+
+Files:
+ website/assets/fonts/ibm-plex-mono-latin-400-normal.woff2
+ website/assets/fonts/ibm-plex-mono-latin-500-normal.woff2
+ website/assets/fonts/LICENSE-IBMPlexMono.txt
+Copyright: 2017 IBM Corp.
 License: OFL-1.1
 
 License: AGPL-3+

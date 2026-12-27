@@ -88,6 +88,8 @@ for the outer TLS and HTTP/2 shape, `keys` for the cryptography.
 - Display: Quicksand, weight 600 or 700, normal style
 - Body: Nunito Sans, weight 400 or 700
 - Mono: IBM Plex Mono, weight 400 or 500
+- Cyrillic: Jost for display text, since Quicksand has none, and Nunito Sans
+- Japanese and Chinese: the system's own fonts, without negative tracking
 - Display tracking: `-0.025em`
 - Display size: `clamp(3.25rem, 7vw, 5.25rem)`
 
@@ -132,7 +134,9 @@ come from `docs/diagrams/*.json` through the documentation sync, so the page
 includes them and never hand-draws a route. The homepage sets stacked drawings
 at their drawn size, two side by side on a wide screen, because a long band
 scaled into the reading column shrinks its labels past legibility. Documentation uses typography and generated figures only. All pages share the same header, footer, focus treatment,
-fonts, and colour tokens. The footer is quiet chrome: the mark, the footer links
+fonts, and colour tokens. Pages that exist in several languages carry a globe
+button beside the theme toggle. It opens a list of every language under its own
+name, with the current one marked. The footer is quiet chrome: the mark, the footer links
 from `_data/nav.yml` and one line of status, never display type.
 
 ## Exports

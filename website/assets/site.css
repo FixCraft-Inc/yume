@@ -305,6 +305,100 @@ code {
     color var(--dur-short) var(--ease-out);
 }
 
+.language-picker {
+  position: relative;
+}
+
+.language-picker > summary {
+  display: inline-flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  color: var(--color-muted);
+  cursor: pointer;
+  list-style: none;
+  transition:
+    background-color var(--dur-short) var(--ease-out),
+    color var(--dur-short) var(--ease-out);
+}
+
+.language-picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+.language-picker > summary:hover,
+.language-picker[open] > summary {
+  background: var(--color-paper-soft);
+  color: var(--color-ink);
+}
+
+.language-picker > summary:active {
+  background: var(--color-paper-deep);
+}
+
+.language-picker svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Room for more languages: the list scrolls before it leaves the screen. */
+.language-picker > ul {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  inset-block-start: calc(100% + var(--space-xs));
+  inset-inline-end: 0;
+  display: grid;
+  min-width: 11rem;
+  max-height: min(24rem, 70vh);
+  overflow-y: auto;
+  gap: var(--space-3xs);
+  margin: 0;
+  padding: var(--space-xs);
+  border: var(--rule-hairline) solid var(--color-rule);
+  border-radius: var(--radius-md);
+  background: var(--color-cloud);
+  box-shadow: var(--shadow-whisper);
+  list-style: none;
+}
+
+/* On a narrow screen the button can sit anywhere in the wrapped header, so
+   the list hangs from the header's edge and stays on the screen. */
+@media (max-width: 48rem) {
+  .language-picker {
+    position: static;
+  }
+
+  .language-picker > ul {
+    inset-block-start: calc(100% - var(--space-xs));
+    inset-inline-end: var(--space-md);
+    min-width: min(11rem, calc(100% - 2 * var(--space-md)));
+    max-width: calc(100% - 2 * var(--space-md));
+  }
+}
+
+.site-header-inner > nav .language-picker a {
+  display: flex;
+  padding-inline: var(--space-sm);
+}
+
+.site-header-inner > nav .language-picker a[aria-current] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+}
+
+/* These scripts set no space between letters and break lines by phrase. */
+:root:lang(ja) :is(h1, h2, h3),
+:root:lang(zh-Hans) :is(h1, h2, h3) {
+  letter-spacing: 0;
+}
+
+:root:lang(ja) body {
+  line-break: strict;
+  word-break: auto-phrase;
+}
+
 .theme-toggle[hidden] {
   display: none;
 }

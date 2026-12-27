@@ -1,107 +1,535 @@
 {
-  "schema": 1,
-  "contributors": [
-    {
-      "name": "F1xGOD",
-      "role": "Founder & CEO, FixCraft, Inc.",
-      "contribution": "Author. Lead developer and designer of Yume and BaseFWX."
+  "schema": 2,
+  "languages": {
+    "en": {
+      "contributors": [
+        {
+          "name": "F1xGOD",
+          "role": "Founder & CEO, FixCraft, Inc.",
+          "contribution": "Author. Lead developer and designer of Yume and BaseFWX."
+        },
+        {
+          "name": "Codex",
+          "role": "Helpers",
+          "contribution": "Code review, implementation, testing, and documentation."
+        },
+        {
+          "name": "Claude",
+          "role": "Helpers",
+          "contribution": "Code review, implementation, testing, and documentation."
+        }
+      ],
+      "components": {
+        "native": [
+          {
+            "name": "OpenSSL",
+            "license": "Apache-2.0 + YUME patch AGPL-3.0-or-later",
+            "use": "TLS 1.3 and every cryptographic primitive of the connection, with YUME's patch for the browser's handshake shape."
+          },
+          {
+            "name": "Boost",
+            "license": "BSL-1.0",
+            "use": "Asynchronous networking and timers."
+          },
+          {
+            "name": "nghttp2",
+            "license": "MIT",
+            "use": "HTTP/2 framing of the carrier."
+          },
+          {
+            "name": "nlohmann/json",
+            "license": "MIT",
+            "use": "Reading the configuration."
+          },
+          {
+            "name": "zlib",
+            "license": "Zlib",
+            "use": "Certificate compression in the TLS handshake."
+          },
+          {
+            "name": "Zstandard",
+            "license": "BSD-3-Clause",
+            "use": "Certificate compression in the TLS handshake."
+          },
+          {
+            "name": "Brotli",
+            "license": "MIT",
+            "use": "Certificate compression in the TLS handshake."
+          }
+        ],
+        "android": [
+          {
+            "name": "BaseFWX",
+            "license": "LGPL-3.0-or-later",
+            "use": "Wraps this app's stored data under the optional app-data password."
+          },
+          {
+            "name": "Bouncy Castle",
+            "license": "MIT",
+            "use": "Primitives BaseFWX's Java runtime uses."
+          },
+          {
+            "name": "Jetpack Compose",
+            "license": "Apache-2.0",
+            "use": "Declarative UI toolkit that renders every screen in this app."
+          },
+          {
+            "name": "AndroidX / Material 3",
+            "license": "Apache-2.0",
+            "use": "Android application and Material 3 interface components."
+          },
+          {
+            "name": "kotlinx.coroutines",
+            "license": "Apache-2.0",
+            "use": "Structured concurrency in the VPN service."
+          }
+        ],
+        "linux": [
+          {
+            "name": "libsystemd",
+            "license": "LGPL-2.1-or-later",
+            "use": "Linux managed TUN and resolver integration."
+          }
+        ],
+        "desktop": [
+          {
+            "name": "Qt 6",
+            "license": "LGPL-3.0-only / GPL-3.0-only / commercial",
+            "use": "Desktop interface."
+          }
+        ],
+        "mlkit": [
+          {
+            "name": "Google ML Kit (optional)",
+            "license": "Google APIs Terms of Service",
+            "use": "On-device translation for languages without a maintained translation."
+          }
+        ]
+      }
     },
-    {
-      "name": "Codex",
-      "role": "Helpers",
-      "contribution": "Code review, implementation, testing, and documentation."
+    "ru": {
+      "contributors": [
+        {
+          "name": "F1xGOD",
+          "role": "Основатель и CEO, FixCraft, Inc.",
+          "contribution": "Автор. Главный разработчик и дизайнер Yume и BaseFWX."
+        },
+        {
+          "name": "Codex",
+          "role": "Помощники",
+          "contribution": "Ревью кода, разработка, тестирование и документация."
+        },
+        {
+          "name": "Claude",
+          "role": "Помощники",
+          "contribution": "Ревью кода, разработка, тестирование и документация."
+        }
+      ],
+      "components": {
+        "native": [
+          {
+            "name": "OpenSSL",
+            "license": "Apache-2.0 + YUME patch AGPL-3.0-or-later",
+            "use": "TLS 1.3 и все криптографические примитивы соединения, с патчем YUME для формы рукопожатия как у браузера."
+          },
+          {
+            "name": "Boost",
+            "license": "BSL-1.0",
+            "use": "Асинхронная работа с сетью и таймеры."
+          },
+          {
+            "name": "nghttp2",
+            "license": "MIT",
+            "use": "Кадры HTTP/2 несущего канала."
+          },
+          {
+            "name": "nlohmann/json",
+            "license": "MIT",
+            "use": "Чтение конфигурации."
+          },
+          {
+            "name": "zlib",
+            "license": "Zlib",
+            "use": "Сжатие сертификатов в рукопожатии TLS."
+          },
+          {
+            "name": "Zstandard",
+            "license": "BSD-3-Clause",
+            "use": "Сжатие сертификатов в рукопожатии TLS."
+          },
+          {
+            "name": "Brotli",
+            "license": "MIT",
+            "use": "Сжатие сертификатов в рукопожатии TLS."
+          }
+        ],
+        "android": [
+          {
+            "name": "BaseFWX",
+            "license": "LGPL-3.0-or-later",
+            "use": "Защищает сохранённые данные приложения необязательным паролем."
+          },
+          {
+            "name": "Bouncy Castle",
+            "license": "MIT",
+            "use": "Примитивы, которые использует Java-реализация BaseFWX."
+          },
+          {
+            "name": "Jetpack Compose",
+            "license": "Apache-2.0",
+            "use": "Декларативный UI-тулкит, отрисовывающий каждый экран приложения."
+          },
+          {
+            "name": "AndroidX / Material 3",
+            "license": "Apache-2.0",
+            "use": "Компоненты приложения Android и интерфейса Material 3."
+          },
+          {
+            "name": "kotlinx.coroutines",
+            "license": "Apache-2.0",
+            "use": "Структурированная конкурентность в сервисе VPN."
+          }
+        ],
+        "linux": [
+          {
+            "name": "libsystemd",
+            "license": "LGPL-2.1-or-later",
+            "use": "Управление TUN и интеграция DNS в Linux."
+          }
+        ],
+        "desktop": [
+          {
+            "name": "Qt 6",
+            "license": "LGPL-3.0-only / GPL-3.0-only / commercial",
+            "use": "Интерфейс настольного приложения."
+          }
+        ],
+        "mlkit": [
+          {
+            "name": "Google ML Kit (optional)",
+            "license": "Google APIs Terms of Service",
+            "use": "Перевод на устройстве для языков без поддерживаемого перевода."
+          }
+        ]
+      }
     },
-    {
-      "name": "Claude",
-      "role": "Helpers",
-      "contribution": "Code review, implementation, testing, and documentation."
+    "ja": {
+      "contributors": [
+        {
+          "name": "F1xGOD",
+          "role": "FixCraft, Inc. 創業者兼 CEO",
+          "contribution": "著者。Yume と BaseFWX の主任開発者兼デザイナー。"
+        },
+        {
+          "name": "Codex",
+          "role": "協力",
+          "contribution": "コードレビュー、実装、テスト、ドキュメント。"
+        },
+        {
+          "name": "Claude",
+          "role": "協力",
+          "contribution": "コードレビュー、実装、テスト、ドキュメント。"
+        }
+      ],
+      "components": {
+        "native": [
+          {
+            "name": "OpenSSL",
+            "license": "Apache-2.0 + YUME patch AGPL-3.0-or-later",
+            "use": "TLS 1.3 と接続のすべての暗号プリミティブ。ハンドシェイクをブラウザーと同じ形にする YUME のパッチ付きです。"
+          },
+          {
+            "name": "Boost",
+            "license": "BSL-1.0",
+            "use": "非同期ネットワーク処理とタイマー。"
+          },
+          {
+            "name": "nghttp2",
+            "license": "MIT",
+            "use": "キャリアの HTTP/2 フレーム処理。"
+          },
+          {
+            "name": "nlohmann/json",
+            "license": "MIT",
+            "use": "設定の読み込み。"
+          },
+          {
+            "name": "zlib",
+            "license": "Zlib",
+            "use": "TLS ハンドシェイクでの証明書圧縮。"
+          },
+          {
+            "name": "Zstandard",
+            "license": "BSD-3-Clause",
+            "use": "TLS ハンドシェイクでの証明書圧縮。"
+          },
+          {
+            "name": "Brotli",
+            "license": "MIT",
+            "use": "TLS ハンドシェイクでの証明書圧縮。"
+          }
+        ],
+        "android": [
+          {
+            "name": "BaseFWX",
+            "license": "LGPL-3.0-or-later",
+            "use": "任意のアプリデータ用パスワードで、このアプリの保存データを保護します。"
+          },
+          {
+            "name": "Bouncy Castle",
+            "license": "MIT",
+            "use": "BaseFWX の Java ランタイムが使うプリミティブ。"
+          },
+          {
+            "name": "Jetpack Compose",
+            "license": "Apache-2.0",
+            "use": "アプリの全画面を描画する宣言的 UI ツールキット。"
+          },
+          {
+            "name": "AndroidX / Material 3",
+            "license": "Apache-2.0",
+            "use": "Android アプリと Material 3 のインターフェース部品。"
+          },
+          {
+            "name": "kotlinx.coroutines",
+            "license": "Apache-2.0",
+            "use": "VPN サービスの構造化された並行処理。"
+          }
+        ],
+        "linux": [
+          {
+            "name": "libsystemd",
+            "license": "LGPL-2.1-or-later",
+            "use": "Linux の TUN 管理と名前解決の統合。"
+          }
+        ],
+        "desktop": [
+          {
+            "name": "Qt 6",
+            "license": "LGPL-3.0-only / GPL-3.0-only / commercial",
+            "use": "デスクトップのインターフェース。"
+          }
+        ],
+        "mlkit": [
+          {
+            "name": "Google ML Kit (optional)",
+            "license": "Google APIs Terms of Service",
+            "use": "メンテナンスされた翻訳がない言語向けの端末内翻訳。"
+          }
+        ]
+      }
+    },
+    "uk": {
+      "contributors": [
+        {
+          "name": "F1xGOD",
+          "role": "Засновник і CEO, FixCraft, Inc.",
+          "contribution": "Автор. Головний розробник і дизайнер Yume та BaseFWX."
+        },
+        {
+          "name": "Codex",
+          "role": "Помічники",
+          "contribution": "Рев’ю коду, розробка, тестування та документація."
+        },
+        {
+          "name": "Claude",
+          "role": "Помічники",
+          "contribution": "Рев’ю коду, розробка, тестування та документація."
+        }
+      ],
+      "components": {
+        "native": [
+          {
+            "name": "OpenSSL",
+            "license": "Apache-2.0 + YUME patch AGPL-3.0-or-later",
+            "use": "TLS 1.3 і всі криптографічні примітиви зʼєднання, з патчем YUME для форми рукостискання як у браузера."
+          },
+          {
+            "name": "Boost",
+            "license": "BSL-1.0",
+            "use": "Асинхронна робота з мережею і таймери."
+          },
+          {
+            "name": "nghttp2",
+            "license": "MIT",
+            "use": "Кадри HTTP/2 несучого каналу."
+          },
+          {
+            "name": "nlohmann/json",
+            "license": "MIT",
+            "use": "Читання конфігурації."
+          },
+          {
+            "name": "zlib",
+            "license": "Zlib",
+            "use": "Стиснення сертифікатів у рукостисканні TLS."
+          },
+          {
+            "name": "Zstandard",
+            "license": "BSD-3-Clause",
+            "use": "Стиснення сертифікатів у рукостисканні TLS."
+          },
+          {
+            "name": "Brotli",
+            "license": "MIT",
+            "use": "Стиснення сертифікатів у рукостисканні TLS."
+          }
+        ],
+        "android": [
+          {
+            "name": "BaseFWX",
+            "license": "LGPL-3.0-or-later",
+            "use": "Захищає збережені дані застосунку необовʼязковим паролем."
+          },
+          {
+            "name": "Bouncy Castle",
+            "license": "MIT",
+            "use": "Примітиви, які використовує Java-реалізація BaseFWX."
+          },
+          {
+            "name": "Jetpack Compose",
+            "license": "Apache-2.0",
+            "use": "Декларативний UI-набір, який рендерить кожен екран цього застосунку."
+          },
+          {
+            "name": "AndroidX / Material 3",
+            "license": "Apache-2.0",
+            "use": "Компоненти застосунку Android та інтерфейсу Material 3."
+          },
+          {
+            "name": "kotlinx.coroutines",
+            "license": "Apache-2.0",
+            "use": "Структурована конкурентність у сервісі VPN."
+          }
+        ],
+        "linux": [
+          {
+            "name": "libsystemd",
+            "license": "LGPL-2.1-or-later",
+            "use": "Керування TUN та інтеграція DNS у Linux."
+          }
+        ],
+        "desktop": [
+          {
+            "name": "Qt 6",
+            "license": "LGPL-3.0-only / GPL-3.0-only / commercial",
+            "use": "Інтерфейс настільного застосунку."
+          }
+        ],
+        "mlkit": [
+          {
+            "name": "Google ML Kit (optional)",
+            "license": "Google APIs Terms of Service",
+            "use": "Переклад на пристрої для мов без підтримуваного перекладу."
+          }
+        ]
+      }
+    },
+    "zh-Hans": {
+      "contributors": [
+        {
+          "name": "F1xGOD",
+          "role": "FixCraft, Inc. 创始人兼 CEO",
+          "contribution": "作者。Yume 和 BaseFWX 的首席开发者和设计者。"
+        },
+        {
+          "name": "Codex",
+          "role": "协助",
+          "contribution": "代码审查、实现、测试和文档。"
+        },
+        {
+          "name": "Claude",
+          "role": "协助",
+          "contribution": "代码审查、实现、测试和文档。"
+        }
+      ],
+      "components": {
+        "native": [
+          {
+            "name": "OpenSSL",
+            "license": "Apache-2.0 + YUME patch AGPL-3.0-or-later",
+            "use": "TLS 1.3 以及连接所用的全部密码原语，并带有 YUME 使握手形态与浏览器一致的补丁。"
+          },
+          {
+            "name": "Boost",
+            "license": "BSL-1.0",
+            "use": "异步网络和定时器。"
+          },
+          {
+            "name": "nghttp2",
+            "license": "MIT",
+            "use": "承载连接的 HTTP/2 分帧。"
+          },
+          {
+            "name": "nlohmann/json",
+            "license": "MIT",
+            "use": "读取配置。"
+          },
+          {
+            "name": "zlib",
+            "license": "Zlib",
+            "use": "TLS 握手中的证书压缩。"
+          },
+          {
+            "name": "Zstandard",
+            "license": "BSD-3-Clause",
+            "use": "TLS 握手中的证书压缩。"
+          },
+          {
+            "name": "Brotli",
+            "license": "MIT",
+            "use": "TLS 握手中的证书压缩。"
+          }
+        ],
+        "android": [
+          {
+            "name": "BaseFWX",
+            "license": "LGPL-3.0-or-later",
+            "use": "使用可选的应用数据密码保护此应用存储的数据。"
+          },
+          {
+            "name": "Bouncy Castle",
+            "license": "MIT",
+            "use": "BaseFWX 的 Java 运行时所用的原语。"
+          },
+          {
+            "name": "Jetpack Compose",
+            "license": "Apache-2.0",
+            "use": "渲染本应用所有界面的声明式 UI 工具包。"
+          },
+          {
+            "name": "AndroidX / Material 3",
+            "license": "Apache-2.0",
+            "use": "Android 应用和 Material 3 界面组件。"
+          },
+          {
+            "name": "kotlinx.coroutines",
+            "license": "Apache-2.0",
+            "use": "VPN 服务中的结构化并发。"
+          }
+        ],
+        "linux": [
+          {
+            "name": "libsystemd",
+            "license": "LGPL-2.1-or-later",
+            "use": "Linux 托管 TUN 与解析器集成。"
+          }
+        ],
+        "desktop": [
+          {
+            "name": "Qt 6",
+            "license": "LGPL-3.0-only / GPL-3.0-only / commercial",
+            "use": "桌面界面。"
+          }
+        ],
+        "mlkit": [
+          {
+            "name": "Google ML Kit (optional)",
+            "license": "Google APIs Terms of Service",
+            "use": "为没有官方翻译的语言提供设备端翻译。"
+          }
+        ]
+      }
     }
-  ],
-  "components": {
-    "native": [
-      {
-        "name": "OpenSSL",
-        "license": "Apache-2.0 + YUME patch AGPL-3.0-or-later",
-        "use": "TLS 1.3 and every cryptographic primitive of the connection, with YUME's patch for the browser's handshake shape."
-      },
-      {
-        "name": "Boost",
-        "license": "BSL-1.0",
-        "use": "Asynchronous networking and timers."
-      },
-      {
-        "name": "nghttp2",
-        "license": "MIT",
-        "use": "HTTP/2 framing of the carrier."
-      },
-      {
-        "name": "nlohmann/json",
-        "license": "MIT",
-        "use": "Reading the configuration."
-      },
-      {
-        "name": "zlib",
-        "license": "Zlib",
-        "use": "Certificate compression in the TLS handshake."
-      },
-      {
-        "name": "Zstandard",
-        "license": "BSD-3-Clause",
-        "use": "Certificate compression in the TLS handshake."
-      },
-      {
-        "name": "Brotli",
-        "license": "MIT",
-        "use": "Certificate compression in the TLS handshake."
-      }
-    ],
-    "android": [
-      {
-        "name": "BaseFWX",
-        "license": "LGPL-3.0-or-later",
-        "use": "Wraps this app's stored data under the optional app-data password."
-      },
-      {
-        "name": "Bouncy Castle",
-        "license": "MIT",
-        "use": "Primitives BaseFWX's Java runtime uses."
-      },
-      {
-        "name": "Jetpack Compose",
-        "license": "Apache-2.0",
-        "use": "Declarative UI toolkit that renders every screen in this app."
-      },
-      {
-        "name": "AndroidX / Material 3",
-        "license": "Apache-2.0",
-        "use": "Android application and Material 3 interface components."
-      },
-      {
-        "name": "kotlinx.coroutines",
-        "license": "Apache-2.0",
-        "use": "Structured concurrency in the VPN service."
-      }
-    ],
-    "linux": [
-      {
-        "name": "libsystemd",
-        "license": "LGPL-2.1-or-later",
-        "use": "Linux managed TUN and resolver integration."
-      }
-    ],
-    "desktop": [
-      {
-        "name": "Qt 6",
-        "license": "LGPL-3.0-only / GPL-3.0-only / commercial",
-        "use": "Desktop interface."
-      }
-    ],
-    "mlkit": [
-      {
-        "name": "Google ML Kit (optional)",
-        "license": "Google APIs Terms of Service",
-        "use": "On-device translation for languages without a maintained translation."
-      }
-    ]
   }
 }

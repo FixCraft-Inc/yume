@@ -2,8 +2,9 @@
 The inline mark reads its gradient stops from the shared colour tokens.
 Each copy on a page needs its own gradient id, passed as `mark`.
 {%- endcomment -%}
+{%- include lang.html -%}
 {%- assign mark = include.mark | default: 'brand-mark' -%}
-<a class="{{ include.class | default: 'brand' }}" href="{{ '/' | relative_url }}" aria-label="YUME home">
+<a class="{{ include.class | default: 'brand' }}" href="{{ lang_prefix | append: '/' | relative_url }}" aria-label="{% include t.html id="nav.home" %}">
   <svg class="brand-logo" viewBox="0 0 256 256" aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id="{{ mark }}" gradientUnits="userSpaceOnUse" x1="145.1" y1="251.9" x2="125.8" y2="22">
@@ -15,6 +16,6 @@ Each copy on a page needs its own gradient id, passed as `mark`.
   </svg>
   <span>
     <span class="brand-name">YUME</span>
-    <span class="brand-sub">Internet freedom by FixCraft</span>
+    <span class="brand-sub">{% include t.html id="nav.tagline" %}</span>
   </span>
 </a>

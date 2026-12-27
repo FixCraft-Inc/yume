@@ -59,8 +59,15 @@ adapter cannot start, `yumed` reports that error even if the cleanup after it
 fails too. Traffic totals include data that arrived for a stream this side had
 just cancelled, since that data spent flow credit.
 
-A translated document records the source text it was made from, and the
-documentation check fails when that text has changed since.
+The website's home and checksums pages come in Russian, Japanese, Ukrainian and
+Simplified Chinese, with a language picker that needs no JavaScript. The home
+address follows a language chosen there, then the browser's list. The guides
+stay in English.
+
+Translations record the English text they were made from, in the message
+catalogs and in translated documents, and the checks fail when that text has
+changed since. The catalog has a glossary, and `yume_translations.py export` and
+`import` pass a language's open messages to a translator and back.
 
 The unfinished Windows branches are gone from the native sources, which build
 for Linux and Android. The `YUME_PCH` CMake option, unused helper scripts and

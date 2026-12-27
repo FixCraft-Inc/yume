@@ -268,10 +268,21 @@ python3 scripts/yume_docs.py translations --language de_DE
 python3 scripts/yume_diagrams.py translations --language de_DE
 ```
 
-These commands inventory missing content; they do not prove that an existing
-translation is semantically current. `check --all-languages` verifies generated
-bytes and output ownership. A translation review remains necessary after its
-source changes. No second locale is committed.
+A locale records which source text each page and fragment was translated from
+in `docs/src/<locale>/translated_from.json`. After translating a file, or after
+checking that an edited source still says the same, record it by its path under
+the locale:
+
+```sh
+python3 scripts/yume_docs.py confirm --language de_DE pages/security.doc
+```
+
+When the source text changes afterwards, `translations` and
+`check --all-languages` name the outdated file and fail. Changing a header
+line that is not translated, such as `man-date`, does not count. The record
+shows that a person confirmed the file, not that the translation is right.
+Diagram strings have no such record, so review them when a diagram changes.
+No second locale is committed.
 
 ## Validation and shared tooling
 

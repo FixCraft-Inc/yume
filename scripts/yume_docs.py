@@ -26,11 +26,15 @@ Usage:
     scripts/yume_docs.py sync
     scripts/yume_docs.py check
     scripts/yume_docs.py languages
+    scripts/yume_docs.py translations --language de_DE
+    scripts/yume_docs.py confirm --language de_DE pages/security_modes.doc
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import os
 import tempfile
 import sys
@@ -42,6 +46,8 @@ import yume_doc_man
 import yume_doc_markdown
 from yume_doc_spec import (
     DEFAULT_LANGUAGE,
+    PART_DIR,
+    PART_SUFFIX,
     SOURCE_ROOT,
     check_language,
     REPO_ROOT,
@@ -98,6 +104,77 @@ def command_render(args: argparse.Namespace) -> int:
     return 0
 
 
+# Beside a translation's sources: the source text each one was made from.
+TRANSLATED_FROM = "translated_from.json"
+# The header lines a translator translates. The rest, such as man-date, must
+# match the source or does not reach the reader, and does not age a translation.
+TRANSLATED_HEADERS = ("title:", "summary:", "web-title:", "catalog-title:")
+
+
+def source_hash(path: Path) -> str:
+    """Names the translatable text of one source. It detects edits and is not
+    a security check."""
+    text = path.read_text(encoding="utf-8")
+    if path.suffix == ".doc":
+        header, separator, body = text.partition("\n---\n")
+        kept = [line for line in header.split("\n") if line.startswith(TRANSLATED_HEADERS)]
+        text = "\n".join(kept) + separator + body
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+def translated_files(language: str) -> list[str]:
+    """Every page and fragment a language translates, relative to its root."""
+    root = SOURCE_ROOT / language
+    found = [*root.rglob("*.doc"), *(root / PART_DIR).rglob("*" + PART_SUFFIX)]
+    return sorted(path.relative_to(root).as_posix() for path in found)
+
+
+def translated_from(language: str) -> dict[str, str]:
+    path = SOURCE_ROOT / language / TRANSLATED_FROM
+    if not path.is_file():
+        return {}
+    record = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(record, dict) or not all(isinstance(value, str) for value in record.values()):
+        raise DocError(f"{relative(path)}: an object of source hashes by path is required")
+    return record
+
+
+def outdated_translations(language: str) -> list[str]:
+    """Each page or fragment that does not match the present source text."""
+    if language == DEFAULT_LANGUAGE:
+        return []
+    record, files = translated_from(language), translated_files(language)
+    problems = [f"{name} is recorded but not translated" for name in sorted(set(record) - set(files))]
+    for name in files:
+        source = SOURCE_ROOT / DEFAULT_LANGUAGE / name
+        if not source.is_file():
+            problems.append(f"{name} has no {DEFAULT_LANGUAGE} source at the same path")
+        elif name not in record:
+            problems.append(f"{name} does not record the source text it was translated from")
+        elif record[name] != source_hash(source):
+            problems.append(f"{name} was translated from an older source text")
+    return problems
+
+
+def command_confirm(args: argparse.Namespace) -> int:
+    """Record that reviewed translations match the present source text."""
+    check_language(args.language)
+    if args.language == DEFAULT_LANGUAGE:
+        raise DocError(f"{DEFAULT_LANGUAGE} is the source language, name a translation with --language")
+    record, files = translated_from(args.language), translated_files(args.language)
+    for name in args.sources:
+        if name not in files:
+            raise DocError(f"docs/src/{args.language}/{name}: no such translated source")
+        source = SOURCE_ROOT / DEFAULT_LANGUAGE / name
+        if not source.is_file():
+            raise DocError(f"docs/src/{DEFAULT_LANGUAGE}/{name}: no such source")
+        record[name] = source_hash(source)
+    record = {name: record[name] for name in sorted(record) if name in files}
+    atomic_write(SOURCE_ROOT / args.language / TRANSLATED_FROM, json.dumps(record, indent=2) + "\n")
+    print(f"docs: recorded {len(args.sources)} translations ({args.language})")
+    return 0
+
+
 def command_translations(args: argparse.Namespace) -> int:
     """Report which documents one language has, and which it still needs.
 
@@ -134,8 +211,11 @@ def command_translations(args: argparse.Namespace) -> int:
                 print(f"    source text {doc.name}: {fragment}")
     for name in mismatched:
         print(f"    mismatched  {name} declares a different output than its source")
+    outdated = outdated_translations(language)
+    for problem in outdated:
+        print(f"    outdated    {problem}")
 
-    return 1 if extra or mismatched else 0
+    return 1 if extra or mismatched or outdated else 0
 
 
 def command_languages(_args: argparse.Namespace) -> int:
@@ -246,6 +326,13 @@ def command_sync(args: argparse.Namespace) -> int:
     changed = [target for target, content in outputs.items()
                if not (REPO_ROOT / target).is_file()
                or (REPO_ROOT / target).read_text(encoding="utf-8") != content]
+    outdated = [f"docs/src/{language}/{problem}" for language in selected
+                for problem in outdated_translations(language)] if args.check else []
+    if outdated:
+        for problem in outdated:
+            print(f"docs: {problem}", file=sys.stderr)
+        print("docs: update each translation, then record it with yume_docs.py confirm", file=sys.stderr)
+        return 1
     if args.check and changed:
         for target in changed:
             print(f"docs: {target} is missing or stale", file=sys.stderr)
@@ -339,6 +426,12 @@ def main(argv: list[str]) -> int:
     )
     language_flag(translations)
     translations.set_defaults(handler=command_translations)
+
+    confirm = sub.add_parser("confirm", help="record that translations match the present source text")
+    confirm.add_argument("sources", nargs="+", metavar="SOURCE",
+                         help="a translated .doc or .part, relative to its language directory")
+    language_flag(confirm)
+    confirm.set_defaults(handler=command_confirm)
 
     website = sub.add_parser("website", help="generate or check the complete website mirror")
     language_flag(website)

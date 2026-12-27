@@ -10,7 +10,7 @@
   "documentDescribes": [
     "SPDXRef-Package-YUME"
   ],
-  "documentNamespace": "https://github.com/FixCraft-Inc/yume/sbom/462c64f24fcdcd5e2156c2369c498b7e6ba133459c16b104526ad86ac8131b18",
+  "documentNamespace": "https://github.com/FixCraft-Inc/yume/sbom/88c5c265e82ddfcf2fcb71c975b8910dda6a45444bc22ce390ee2ee50279f524",
   "name": "YUME source dependency SBOM",
   "packages": [
     {
@@ -28,7 +28,7 @@
       "externalRefs": [
         {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "471f5fdf9f742f5ffd023b9ff7245e7d133b6978",
+          "referenceLocator": "c16c39e02486624150a23422755c366c955733ee",
           "referenceType": "git"
         }
       ],

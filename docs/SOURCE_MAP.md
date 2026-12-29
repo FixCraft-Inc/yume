@@ -22,7 +22,7 @@ Transport v2, the protocol before YTP/1, has been removed, and commit
 | **BaseFWX** | A separate pinned repository of cryptographic primitives, checked out at `basefwx/`. The relay and file libraries build on it. `yume`, `yumed` and `libyume` do not link it. |
 | **evidence profile** | A captured browser identity such as `chrome151-node24-v1`. It describes geometry only. It is not a wire version, and recapturing one does not change the protocol. |
 
-The product (`0.3.0-dev1`), YTP/1, schema 1, ABI v1, the evidence profile and
+The product (`0.3.0-rc1`), YTP/1, schema 1, ABI v1, the evidence profile and
 the relay channel protocol (version 2) are **independent version axes**. Do
 not bump one to match another.
 

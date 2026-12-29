@@ -30,7 +30,7 @@ class NativeReleasePackageTests(unittest.TestCase):
         cls.workspace = tempfile.TemporaryDirectory(prefix="yume-package-test-")
         cls.addClassCleanup(cls.workspace.cleanup)
         cls.root = Path(cls.workspace.name)
-        cls.version = "0.3.0-dev1"
+        cls.version = "0.3.0-rc1"
         cls.commit = "a" * 40
         cls.transport = package.active_profile_metadata()
         source = cls.root / "fixture.c"
@@ -39,7 +39,7 @@ class NativeReleasePackageTests(unittest.TestCase):
             'int main(void) {\n'
             '  volatile char stack_probe[16] = {0};\n'
             '  if (stack_probe[0]) return 2;\n'
-            '  puts(PROGRAM " 0.3.0-dev1");\n'
+            '  puts(PROGRAM " 0.3.0-rc1");\n'
             '  puts("transport YTP/1, config schema 1, suite ytp1-tls13-h2");\n'
             '  return 0;\n}\n', encoding="utf-8")
         for name in ("yume", "yumed", "yume-setup", "yume-doctor"):

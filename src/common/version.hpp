@@ -12,7 +12,7 @@
 namespace yume {
 
 // Product maturity is independent of the wire and embedding versions.
-inline constexpr char kVersion[] = "0.3.0-dev1";
+inline constexpr char kVersion[] = "0.3.0-rc1";
 
 // The captured evidence profile the outer TLS and HTTP/2 layers follow. It is
 // evidence-backed geometry, not a YTP wire version.

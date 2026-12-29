@@ -6,7 +6,7 @@ summary:     create YUME kits and cluster lists, and tune clients
 man:         docs/man/yume-setup.1
 man-section: 1
 man-date:    2026-10-11
-man-source:  YUME 0.3.0-dev1
+man-source:  YUME 0.3.0-rc1
 man-manual:  YUME Manual
 ---
 @synopsis

@@ -68,8 +68,8 @@ def validated_inputs() -> tuple[dict[str, Any], dict[str, Any]]:
     baseline = vcpkg.get("builtin-baseline")
     if not isinstance(baseline, str) or not REVISION.fullmatch(baseline):
         raise SbomError("vcpkg builtin-baseline must be a 40-hex revision")
-    if vcpkg.get("version-string") != "0.3.0-dev1":
-        raise SbomError("vcpkg product version is not 0.3.0-dev1")
+    if vcpkg.get("version-string") != "0.3.0-rc1":
+        raise SbomError("vcpkg product version is not 0.3.0-rc1")
     return dependency_root, vcpkg
 
 

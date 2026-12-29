@@ -1,7 +1,7 @@
 <!-- Generated from docs/src/en_US/pages/docs_readme.doc by scripts/yume_docs.py. Edit that file, not this one. -->
 # YUME documentation
 
-This map covers YUME `0.3.0-dev1`. Its `yume` and `yumed` speak YTP/1.
+This map covers YUME `0.3.0-rc1`. Its `yume` and `yumed` speak YTP/1.
 
 ## Run YUME
 

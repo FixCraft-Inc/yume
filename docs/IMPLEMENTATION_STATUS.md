@@ -1,7 +1,7 @@
 <!-- Generated from docs/src/en_US/pages/implementation_status.doc by scripts/yume_docs.py. Edit that file, not this one. -->
 # YUME implementation status
 
-YUME `0.3.0-dev1` runs YTP/1 in `yume` and `yumed` with schema-1
+YUME `0.3.0-rc1` runs YTP/1 in `yume` and `yumed` with schema-1
 configuration. The table uses three levels of evidence.
 
 - **Implemented** means code exists in this repository.

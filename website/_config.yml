@@ -1,7 +1,7 @@
 # Jekyll builds only the website/ directory (see .github/workflows/pages.yml),
 # so nothing outside it needs excluding.
 title: YUME
-product_version: 0.3.0-dev1
+product_version: 0.3.0-rc1
 description: >-
   YUME is an open-source internet freedom tool. It carries TCP, UDP and IP
   traffic through a server you control over an encrypted connection.

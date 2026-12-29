@@ -8,7 +8,7 @@ Yume (夢) means dream in Japanese. The dream is an internet anyone can reach.
 The design puts security first, then stealth, then usable speed.
 [Why YUME exists](docs/WHY_YUME.md) tells the story behind the name.
 
-YUME `0.3.0-dev1` builds from source on Linux x86-64 and is in active
+YUME `0.3.0-rc1` builds from source on Linux x86-64 and is in active
 development, with an independent security review planned.
 
 - Website: <https://yume.fixcraft.jp>

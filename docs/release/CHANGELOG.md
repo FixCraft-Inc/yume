@@ -5,7 +5,7 @@ These entries record development changes, including withdrawn version plans
 and test builds. [Implementation status](../IMPLEMENTATION_STATUS.md) describes
 current behavior and qualification.
 
-## [Unreleased 0.3.0-dev1]
+## [Unreleased 0.3.0-rc1]
 
 The Linux archive's `manifest.json` names the toolchain and each program's
 embedded and loaded libraries, and the release preflight compares them with

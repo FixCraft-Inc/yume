@@ -199,13 +199,7 @@ def validate_workflow_guards() -> None:
         "linux-desktop-0.3.0-prepared.tar",
         "yume_openssl_ensure",
         'YUME_OPENSSL_FORCE_PINNED: "1"',
-        "--same-permissions",
-        "publish:",
-        "default: false",
         "workflow_dispatch releases must be started from main.",
-        "release_integrity.py sign artifacts",
-        "release_integrity.py upload artifacts",
-        'GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}',
         'ref: ${{ github.sha }}',
         "persist-credentials: false",
     )
@@ -275,9 +269,11 @@ def validate_workflow_guards() -> None:
         "busybox", "yume-gui", "yume-amd64-linux-static", "debian archive",
     )
     lowered = release_yml.lower()
-    for marker in ("--clobber", "independent_security_review", "YUME_GPG_AVAILABLE"):
+    # The release is signed and uploaded off GitHub, so the workflow needs
+    # neither a secret, in any spelling, nor write access.
+    for marker in ("secrets", ": write", "write-all", "gh release"):
         require(marker not in release_yml,
-                f"release.yml includes obsolete publication control: {marker}")
+                f"release.yml must neither hold a secret nor publish: {marker}")
     for marker in forbidden:
         require(marker not in lowered,
                 f"linux-desktop-0.3.0 workflow includes unsupported marker: {marker}")

@@ -357,11 +357,10 @@ class ReleaseWorkflowTests(unittest.TestCase):
             log = root / "call.json"
             env = dict(os.environ, PATH=f"{root}:/usr/bin:/bin", CALL_LOG=str(log),
                        GITHUB_REF="refs/heads/main", YUME_RELEASE_PROFILE=preflight.PROFILE,
-                       YUME_RELEASE_TAG="v0.3.0-rc1", YUME_PUBLISH="false",
-                       YUME_RC_GATES_APPROVED="false")
+                       YUME_RELEASE_TAG="v0.3.0-rc1")
             env.update(overrides)
             result = subprocess.run(
-                ["bash", "-c", self.step_script("Validate release source and approvals")],
+                ["bash", "-c", self.step_script("Validate release source")],
                 cwd=root, env=env, capture_output=True, text=True, timeout=10)
             return result, json.loads(log.read_text()) if log.exists() else []
 
@@ -383,19 +382,11 @@ class ReleaseWorkflowTests(unittest.TestCase):
                 self.assertIn("must be started from main", result.stderr)
                 self.assertEqual(calls, [])
 
-    def test_unapproved_publication_is_refused_before_preflight(self) -> None:
-        result, calls = self.dispatch(YUME_PUBLISH="true")
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("requires every documented RC gate", result.stderr)
-        self.assertEqual(calls, [])
-
-    def test_approved_publication_and_dry_run_reach_preflight(self) -> None:
-        for publish, approved in (("false", "false"), ("true", "true")):
-            with self.subTest(publish=publish):
-                result, calls = self.dispatch(YUME_PUBLISH=publish, YUME_RC_GATES_APPROVED=approved)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(calls, ["scripts/release_preflight.py", "--profile",
-                                         preflight.PROFILE, "--tag", "v0.3.0-rc1"])
+    def test_dispatch_from_main_reaches_preflight(self) -> None:
+        result, calls = self.dispatch()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls, ["scripts/release_preflight.py", "--profile",
+                                 preflight.PROFILE, "--tag", "v0.3.0-rc1"])
 
     def test_tag_input_is_forwarded_as_one_literal_argument(self) -> None:
         tag = 'v0.3.0-rc1"; exit 19; # $(exit 20) `exit 21`'
@@ -403,17 +394,24 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls[-2:], ["--tag", tag])
 
-    def test_publication_uses_the_integrity_helpers(self) -> None:
-        signing = self.step_script("Sign artifacts and finalize the signed manifest")
-        upload = self.step_script("Attach to existing release")
-        self.assertIn('release_integrity.py sign artifacts "${YUME_RELEASE_TAG}"', signing)
-        self.assertIn('release_integrity.py upload artifacts "${YUME_RELEASE_TAG}"', upload)
-        workflow = (preflight.ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-        self.assertIn("GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}", workflow)
-        self.assertEqual(workflow.count("ref: ${{ github.sha }}"), 3)
-        self.assertEqual(workflow.count("persist-credentials: false"), 3)
-        self.assertNotIn("independent_security_review", workflow)
-        self.assertNotIn("--clobber", workflow)
+    def test_the_workflow_only_builds(self) -> None:
+        path = preflight.ROOT / ".github/workflows/release.yml"
+        workflow = path.read_text(encoding="utf-8")
+        preflight.validate_workflow_guards()
+        self.assertEqual(workflow.count("ref: ${{ github.sha }}"), 2)
+        self.assertEqual(workflow.count("persist-credentials: false"), 2)
+        read_text = Path.read_text
+        for addition in ("      - run: gh release upload\n", "    permissions: write-all\n",
+                         "      contents: write\n", "      KEY: ${{ secrets.GPG_PRIVATE_KEY }}\n",
+                         "      KEY: ${{ secrets['GPG_PRIVATE_KEY'] }}\n"):
+            def changed(target: Path, *args: object, **kwargs: object) -> str:
+                text = read_text(target, *args, **kwargs)
+                return text + addition if target == path else text
+
+            with self.subTest(addition=addition), \
+                    mock.patch.object(Path, "read_text", changed), \
+                    self.assertRaisesRegex(SystemExit, "neither hold a secret nor publish"):
+                preflight.validate_workflow_guards()
 
 
 class DependencyFallbackTests(unittest.TestCase):

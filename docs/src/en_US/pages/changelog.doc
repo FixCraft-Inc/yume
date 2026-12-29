@@ -16,6 +16,15 @@ The Linux archive's `manifest.json` names the toolchain and each program's
 embedded and loaded libraries, and the release preflight compares them with
 the shipped programs.
 
+The Debian packages embed the pinned, patched OpenSSL instead of requiring a
+replacement of the system's `libssl3t64`. The source package carries the OpenSSL
+release archive, and the build downloads nothing. Release candidates now sort
+before the final version.
+
+The release workflow only builds. The operator signs and uploads the release
+from the machine that holds the key, and GitHub no longer needs the
+`GPG_PRIVATE_KEY` secret.
+
 The pinned OpenSSL no longer loads a configuration file. Programs that embed it
 looked for `openssl.cnf` in the cache directory of the machine that built them,
 and in `OPENSSL_CONF`, and such a file can replace algorithms and load modules.

@@ -16,6 +16,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 from collections.abc import Iterator
 
@@ -39,9 +40,6 @@ def require(condition: bool, message: str) -> None:
 
 def command_env(home: pathlib.Path | None = None) -> dict[str, str]:
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-    # Only GnuPG receives key material, through its standard input.
-    env.pop("GPG_PRIVATE_KEY", None)
-    env.pop("GPG_PASSPHRASE", None)
     env["GIT_CONFIG_NOSYSTEM"] = "1"
     env["GIT_CONFIG_GLOBAL"] = os.devnull
     env["GIT_NO_REPLACE_OBJECTS"] = "1"
@@ -60,7 +58,7 @@ def run(command: list[str], description: str, *, data: bytes | None = None,
         raise SystemExit(f"{description} timed out") from error
     except OSError as error:
         raise SystemExit(f"Cannot run {description}") from error
-    # Import/sign diagnostics can contain private input; never echo them.
+    # Diagnostics can quote input, so report only which step failed.
     require(result.returncode == 0, f"{description} failed")
     return result
 
@@ -83,14 +81,16 @@ def trusted_public_key(root: pathlib.Path) -> bytes:
                "Read tracked release public key").stdout
 
 
-def gpg_command(home: pathlib.Path, *arguments: str) -> list[str]:
+def gpg_command(home: pathlib.Path | None, *arguments: str) -> list[str]:
+    """A GnuPG call on ``home``, or on the operator's own keyring for None."""
     gpg = shutil.which("gpg")
     require(gpg is not None, "GnuPG is required for release integrity")
-    return [gpg, "--homedir", str(home), "--no-options", "--batch", "--no-tty",
+    keyring = [] if home is None else ["--homedir", str(home)]
+    return [gpg, *keyring, "--no-options", "--batch", "--no-tty",
             "--no-auto-key-retrieve", "--auto-key-locate", "clear", *arguments]
 
 
-def primary_fingerprints(home: pathlib.Path, *, secret: bool = False) -> set[str]:
+def primary_fingerprints(home: pathlib.Path | None, *, secret: bool = False) -> set[str]:
     output = run(gpg_command(home, "--with-colons", "--list-secret-keys" if secret else
                              "--list-keys"), "Inspect release signing identity",
                  env=command_env(home)).stdout.decode()
@@ -111,7 +111,7 @@ def primary_fingerprints(home: pathlib.Path, *, secret: bool = False) -> set[str
 @contextmanager
 def trusted_keyring(root: pathlib.Path) -> Iterator[pathlib.Path]:
     gpgconf = shutil.which("gpgconf")
-    require(gpgconf is not None, "gpgconf is required to clean up release signing keys")
+    require(gpgconf is not None, "gpgconf is required to clean up the release keyring")
     with tempfile.TemporaryDirectory(prefix="yume-release-gnupg-") as directory:
         home = pathlib.Path(directory)
         home.chmod(0o700)
@@ -122,9 +122,9 @@ def trusted_keyring(root: pathlib.Path) -> Iterator[pathlib.Path]:
                     "Tracked release public key is not the trusted identity")
             yield home
         finally:
-            # The signing key's agent must not outlive its temporary keyring.
+            # No agent may outlive its temporary keyring.
             run([gpgconf, "--homedir", str(home), "--kill", "gpg-agent"],
-                "Release signing agent cleanup", env=command_env(home), timeout=10)
+                "Release keyring agent cleanup", env=command_env(home), timeout=10)
 
 
 def require_trusted_signature(status: bytes, description: str) -> None:
@@ -196,41 +196,51 @@ def verify_assets(directory: pathlib.Path, tag: str, home: pathlib.Path) -> None
         require_trusted_signature(result.stdout, name)
 
 
+def operator_env() -> dict[str, str]:
+    """The operator's own keyring, whose agent may ask for a passphrase here."""
+    env = command_env()
+    if "GPG_TTY" not in env and sys.stdin is not None and sys.stdin.isatty():
+        env["GPG_TTY"] = os.ttyname(sys.stdin.fileno())
+    return env
+
+
 def sign_artifacts(root: pathlib.Path, directory: pathlib.Path, tag: str) -> None:
-    private_key = os.environ.get("GPG_PRIVATE_KEY", "")
-    require(bool(private_key.strip()), "GPG_PRIVATE_KEY is required for publication")
-    passphrase = os.environ.get("GPG_PASSPHRASE", "")
-    require("\n" not in passphrase and "\r" not in passphrase,
-            "GPG_PASSPHRASE must contain a single line")
+    """Sign on the machine that holds the release key.
+
+    gpg-agent uses the key where it is and asks for its passphrase itself, so
+    this program never handles either. The result is checked with the tracked
+    public key alone.
+    """
+    require(TRUSTED_FINGERPRINT in primary_fingerprints(None, secret=True),
+            "The trusted release signing key is not in this keyring")
     verify_source(root, tag)
     require_exact_files(directory, EXPECTED_ARTIFACTS)
-    with trusted_keyring(root) as home:
-        run(gpg_command(home, "--import"), "Import private release signing key",
-            data=private_key.encode("utf-8"), env=command_env(home))
-        require(primary_fingerprints(home) == {TRUSTED_FINGERPRINT} and
-                primary_fingerprints(home, secret=True) == {TRUSTED_FINGERPRINT},
-                "Private release key must belong only to the trusted primary identity")
+
+    def sign(name: str) -> None:
+        run(gpg_command(None, "--local-user", TRUSTED_FINGERPRINT, "--armor", "--detach-sign",
+                        "--output", str(directory / f"{name}.sig"), str(directory / name)),
+            f"Sign release asset {name}", env=operator_env(), timeout=300)
+
+    try:
         rows = []
         for name in EXPECTED_ARTIFACTS:
             row = f"{digest_file(directory / name, 'sha256')}  {name}\n"
             (directory / f"{name}.sha256").write_text(row, encoding="utf-8")
             rows.append(row)
         (directory / "SHA256SUMS.txt").write_text("".join(rows), encoding="utf-8")
-
-        def sign(name: str) -> None:
-            run(gpg_command(home, "--pinentry-mode", "loopback", "--passphrase-fd", "0",
-                            "--local-user", TRUSTED_FINGERPRINT, "--armor", "--detach-sign",
-                            "--output", str(directory / f"{name}.sig"), str(directory / name)),
-                f"Sign release asset {name}", data=(passphrase + "\n").encode("utf-8"),
-                env=command_env(home))
-
         for name in SIGNED_FILES[:-1]:
             sign(name)
         manifest = build_manifest(directory, tag, require_signatures=True)
         (directory / "release-manifest.json").write_text(
             json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         sign("release-manifest.json")
-        verify_assets(directory, tag, home)
+        with trusted_keyring(root) as home:
+            verify_assets(directory, tag, home)
+    except BaseException:
+        # Leave only the artifacts, so that a mistyped passphrase can be retried.
+        for name in set(PUBLISHED_FILES) - set(EXPECTED_ARTIFACTS):
+            (directory / name).unlink(missing_ok=True)
+        raise
 
 
 def github_repository(root: pathlib.Path, repository: str) -> None:

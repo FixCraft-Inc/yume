@@ -65,14 +65,21 @@ Debian's service-policy helper. Removal preserves `/etc/yume/yumed.json`;
 purge removes that conffile but retains operator-installed credentials and
 the service account.
 
-Debian builds use system dependencies and dynamically linked OpenSSL; they
-must not download dependencies. The build still requires OpenSSL 3.5 or newer
-with YUME's reviewed ClientHello patch. Both binary packages require the exact
-`libssl3t64` version installed for their build. The separately packaged patched
-OpenSSL must use a package revision distinct from stock and remains a
-publication prerequisite. Each publication candidate needs distribution-specific
-build, install, upgrade and running-service checks. Metadata, configure probes
-and archive tests cover separate boundaries.
+Debian builds use system libraries except for OpenSSL and download nothing.
+Both packages embed the pinned, patched OpenSSL, and the system's OpenSSL stays
+as Debian ships it. The source package carries the OpenSSL release archive as
+its `openssl` component, which `scripts/make_debian_orig.sh --openssl` writes.
+The build checks the archive's pinned checksum, applies YUME's patch and uses
+Debian's hardening flags.
+
+Debian's own OpenSSL updates do not reach the embedded copy. When an OpenSSL
+release fixes code that YUME uses, publish new YUME packages with a raised pin.
+The packages return to the system library once Debian ships an OpenSSL whose own
+API replaces the patch.
+
+Each publication candidate needs distribution-specific build, install, upgrade
+and running-service checks. Metadata, configure probes and archive tests cover
+separate boundaries.
 
 No `libyume1` or `libyume-dev` release package is emitted before ABI freeze
 and release qualification. Their eventual split will separate the frozen
@@ -102,10 +109,9 @@ finished programs. The preflight reads the programs again and refuses a
 difference, an undeclared library or an OpenSSL other than the pinned one.
 See the [Linux quick start](release/LINUX-QUICKSTART.md).
 
-The embedded OpenSSL reads no configuration file and ignores `OPENSSL_CONF`.
-Debian packages load the system's OpenSSL, which reads the system's own file.
-Two builds of one commit give the same archive and daemon when they use the
-same tools, home directory and source directory.
+The embedded OpenSSL reads no configuration file and ignores `OPENSSL_CONF`, in
+the Debian packages too. Two builds of one commit give the same archive and
+daemon when they use the same tools, home directory and source directory.
 
 Package descriptions and dependencies must match the exact payload.
 Production, platform, package/service and release-signature qualification

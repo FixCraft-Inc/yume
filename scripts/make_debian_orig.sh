@@ -2,7 +2,19 @@
 # YUME - Yume Universal Multiprotocol Engine
 # Copyright (C) 2020-2026  FixCraft Inc.
 # Licensed under the GNU Affero General Public License v3.0 or later.
+#
+# Create the Debian source archives beside the checkout. Without an option it
+# writes yume_<version>.orig.tar.xz. --openssl writes the additional
+# yume_<version>.orig-openssl.tar.gz, which holds the pinned OpenSSL release
+# archive that debian/rules builds.
 set -euo pipefail
+
+component="${1:-}"
+if [[ $# -gt 1 || ( -n "${component}" && "${component}" != --openssl ) ]]
+then
+  echo "usage: make_debian_orig.sh [--openssl]" >&2
+  exit 1
+fi
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 version="$(
@@ -14,10 +26,14 @@ if [[ -z "${version}" ]]; then
   exit 1
 fi
 
-# Debian sorts a development snapshot before its eventual stable release by
-# spelling upstream's "-devN" suffix as "~devN".
-archive_version="${version/-dev/~dev}"
+# Debian sorts a development snapshot or release candidate before its eventual
+# stable release by spelling upstream's "-devN" or "-rcN" suffix with "~".
+archive_version="${version/-/"~"}"
 out="${repo_root}/../yume_${archive_version}.orig.tar.xz"
+if [[ -n "${component}" ]]
+then
+  out="${repo_root}/../yume_${archive_version}.orig-openssl.tar.gz"
+fi
 prefix="yume-${archive_version}"
 
 if [[ -e "${out}" || -L "${out}" ]]; then
@@ -153,6 +169,44 @@ cleanup_temporary_files() {
 trap cleanup_temporary_files EXIT
 archive_tmp="$(mktemp "${out}.tmp.XXXXXX")"
 
+publish_archive() {
+  # The same-directory hard link is atomic and refuses a concurrent creator
+  # instead of replacing its output.
+  chmod 0644 "${archive_tmp}"
+  if ! ln -T -- "${archive_tmp}" "${out}"
+  then
+    echo "failed to publish source archive without overwriting: ${out}" >&2
+    exit 5
+  fi
+  echo "${out}"
+}
+
+# The component keeps the release archive whole, so the package build checks
+# the same published checksum as every other build of the pinned OpenSSL.
+if [[ -n "${component}" ]]
+then
+  source scripts/ensure-openssl.sh
+  name="openssl-${YUME_OPENSSL_SOURCE_VERSION}.tar.gz"
+  release="${YUME_CACHE_ROOT:-${HOME}/.cache/yume}/downloads/${name}"
+  if [[ ! -f "${release}" ]]
+  then
+    listing="$(mktemp "${out}.release.XXXXXX")"
+    release="${listing}"
+    yume_openssl_download "${release}" \
+      "https://github.com/openssl/openssl/releases/download/openssl-${YUME_OPENSSL_SOURCE_VERSION}/${name}"
+  fi
+  if [[ "$(yume_openssl_hash_file "${release}")" != "${YUME_OPENSSL_SOURCE_SHA256}" ]]
+  then
+    echo "the OpenSSL release archive does not match its pinned checksum" >&2
+    exit 3
+  fi
+  tar --absolute-names --transform "s#.*#openssl/${name}#" \
+      --owner=0 --group=0 --numeric-owner --mode=0644 \
+      --mtime="@${SOURCE_DATE_EPOCH}" -cf - "${release}" | gzip -n >"${archive_tmp}"
+  publish_archive
+  exit 0
+fi
+
 if ! archive_paths \
     | LC_ALL=C sort -z \
     | tar --null --no-recursion --files-from - \
@@ -176,13 +230,5 @@ if ! tar -tf "${archive_tmp}" >"${listing}" ||
   exit 4
 fi
 
-# Publish only a complete, validated archive. The same-directory hard link is
-# atomic and refuses a concurrent creator instead of replacing its output.
-chmod 0644 "${archive_tmp}"
-if ! ln -T -- "${archive_tmp}" "${out}"; then
-  echo "failed to publish source archive without overwriting: ${out}" >&2
-  exit 5
-fi
-rm -f -- "${archive_tmp}"
-
-echo "${out}"
+# Publish only a complete, validated archive.
+publish_archive

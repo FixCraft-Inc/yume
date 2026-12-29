@@ -7,24 +7,32 @@ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 %:
 	dh $@ --buildsystem=cmake
 
+# The packages embed the pinned, patched OpenSSL. Its release archive comes in
+# the source package, so the build downloads nothing: a missing archive fails
+# here, and the helper refuses one that does not match its checksum.
+# debian/clean removes the build.
+openssl_archive := openssl-$(shell sed -nE 's/^YUME_OPENSSL_SOURCE_VERSION="(.*)"$$/\1/p' scripts/ensure-openssl.sh).tar.gz
+openssl_cache := $(CURDIR)/debian/openssl-cache
+build_jobs := $(or $(patsubst parallel=%,%,$(filter parallel=%,$(DEB_BUILD_OPTIONS))),1)
+
 override_dh_auto_configure:
-	dh_auto_configure -- \
-		-DYUME_BUILD_NATIVE_APPLICATION=ON \
-		-DYUME_USE_BUNDLED_NLOHMANN=OFF \
-		-DYUME_NATIVE_OPT=OFF \
-		-DYUME_LTO=OFF \
-		-DYUME_STATIC_OPENSSL=OFF \
-		-DYUME_DEB_SHLIBDEPS=ON \
-		-DYUME_BUILD_SHARED_ABI=OFF \
-		-DYUME_INSTALL_EXPERIMENTAL_SDK=OFF
+	install -D -m 0644 openssl/$(openssl_archive) $(openssl_cache)/downloads/$(openssl_archive)
+	YUME_CACHE_ROOT=$(openssl_cache) YUME_OPENSSL_BUILD_JOBS=$(build_jobs) bash -euo pipefail -c '\
+		source scripts/ensure-openssl.sh && \
+		CFLAGS="$$(dpkg-buildflags --get CFLAGS)" \
+		CPPFLAGS="$$(dpkg-buildflags --get CPPFLAGS)" \
+		LDFLAGS="$$(dpkg-buildflags --get LDFLAGS)" yume_openssl_ensure && \
+		dh_auto_configure -- \
+			-DYUME_BUILD_NATIVE_APPLICATION=ON \
+			-DYUME_USE_BUNDLED_NLOHMANN=OFF \
+			-DYUME_NATIVE_OPT=OFF \
+			-DYUME_LTO=OFF \
+			-DYUME_STATIC_OPENSSL=ON \
+			-DYUME_DEB_SHLIBDEPS=ON \
+			-DYUME_BUILD_SHARED_ABI=OFF \
+			-DYUME_INSTALL_EXPERIMENTAL_SDK=OFF'
 
 override_dh_installsystemd:
 	dh_installsystemd -p yume-daemon --name=yumed --no-enable --no-start --restart-after-upgrade
 	dh_installsystemd -p yume-daemon --name=yume-module@ --no-enable --no-start
 	dh_installsystemd --remaining-packages
-
-override_dh_gencontrol:
-	set -eu; \
-		openssl_version=$$(dpkg-query -W -f='$${Version}' libssl3t64:$(DEB_HOST_ARCH)); \
-		test -n "$$openssl_version"; \
-		dh_gencontrol -- -Vyume:OpenSSLVersion="$$openssl_version"

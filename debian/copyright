@@ -64,6 +64,11 @@ Files: debian/*
 Copyright: 2026 FixCraft Inc.
 License: AGPL-3+
 
+Files: openssl/*
+Copyright: 1998-2026 The OpenSSL Project Authors
+License: Apache-2.0
+Comment: The pinned OpenSSL release archive, which the programs embed.
+
 Files:
  src/gui/assets/fonts/Jost-Regular.ttf
  src/gui/assets/fonts/LICENSE-Jost.txt
@@ -111,6 +116,10 @@ License: AGPL-3+
  .
  The complete text of the GNU Affero General Public License version 3 is
  available at <https://www.gnu.org/licenses/agpl-3.0.html>.
+
+License: Apache-2.0
+ On Debian systems, the complete text of the Apache License, Version 2.0 is in
+ /usr/share/common-licenses/Apache-2.0.
 
 License: OFL-1.1
  Permission is hereby granted, free of charge, to any person obtaining a copy

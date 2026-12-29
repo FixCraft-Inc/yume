@@ -32,6 +32,24 @@ class ReleaseIntegrityTest(unittest.TestCase):
         cls.keyring = cls.base / "keys"
         cls.keyring.mkdir(mode=0o700)
         cls.environment = integrity.command_env(cls.keyring)
+        # The agent asks this stand-in, as it would ask the operator.
+        cls.passphrase = cls.base / "passphrase"
+        cls.passphrase.write_text("fixture passphrase")
+        pinentry = cls.base / "pinentry"
+        pinentry.write_text(f"""#!{sys.executable}
+import pathlib
+import sys
+print("OK ready", flush=True)
+for line in sys.stdin:
+    if line.startswith("GETPIN"):
+        print("D " + pathlib.Path({str(cls.passphrase)!r}).read_text())
+    print("OK", flush=True)
+    if line.startswith("BYE"):
+        break
+""")
+        pinentry.chmod(0o755)
+        (cls.keyring / "gpg-agent.conf").write_text(
+            f"pinentry-program {pinentry}\ndefault-cache-ttl 0\nmax-cache-ttl 0\n")
         cls.addClassCleanup(cls.cleanup_keyring)
         for identity in ("Trusted Fixture <trusted@example.invalid>",
                          "Foreign Fixture <foreign@example.invalid>"):
@@ -41,11 +59,6 @@ class ReleaseIntegrityTest(unittest.TestCase):
         keys = cls.execute(["gpg", "--with-colons", "--list-keys"]).decode()
         cls.trusted, cls.foreign = [line.split(":")[9] for line in keys.splitlines()
                                     if line.startswith("fpr:")]
-        cls.private_key = cls.execute(["gpg", "--batch", "--pinentry-mode", "loopback",
-                                       "--passphrase-fd", "0", "--armor", "--export-secret-keys",
-                                       cls.trusted], data=b"fixture passphrase\n").decode()
-        cls.foreign_key = cls.execute(["gpg", "--batch", "--armor", "--export-secret-keys",
-                                       cls.foreign]).decode()
         signer = cls.base / "fixture-signer"
         signer.write_text(f"#!{sys.executable}\n" + '''import os
 import subprocess
@@ -106,8 +119,8 @@ raise SystemExit(result.returncode)
             (self.artifacts / name).write_bytes(f"fixture for {name}\n".encode())
         self.addCleanup(mock.patch.stopall)
         mock.patch.object(integrity, "TRUSTED_FINGERPRINT", self.trusted).start()
-        mock.patch.dict(os.environ, {"GPG_PRIVATE_KEY": self.private_key,
-                                     "GPG_PASSPHRASE": "fixture passphrase"}).start()
+        mock.patch.dict(os.environ, {"GNUPGHOME": str(self.keyring)}).start()
+        self.passphrase.write_text("fixture passphrase")
 
     def git(self, *arguments: str) -> str:
         return self.git_at(self.root, *arguments)
@@ -205,22 +218,31 @@ sys.exit(exit_code)
         manifest = json.loads((self.artifacts / "release-manifest.json").read_text())
         self.assertTrue(all(row["signature"] for row in manifest["files"]))
 
-    def test_rejects_missing_private_key_before_signing(self) -> None:
-        with mock.patch.dict(os.environ, {"GPG_PRIVATE_KEY": ""}):
-            with self.assertRaisesRegex(SystemExit, "GPG_PRIVATE_KEY is required"):
-                self.sign()
+    def test_rejects_a_keyring_without_the_release_key(self) -> None:
+        # Agent sockets need a short path.
+        with tempfile.TemporaryDirectory(prefix="yume-foreign-") as directory:
+            home = pathlib.Path(directory)
+            foreign = self.execute(["gpg", "--batch", "--armor", "--export-secret-keys", self.foreign])
+            for keys in (None, foreign):
+                with self.subTest(keys="none" if keys is None else "foreign"), \
+                        mock.patch.dict(os.environ, {"GNUPGHOME": str(home)}):
+                    if keys is not None:
+                        subprocess.run(["gpg", "--batch", "--import"], input=keys, check=True,
+                                       capture_output=True, timeout=30)
+                    with self.assertRaisesRegex(SystemExit, "not in this keyring"):
+                        self.sign()
+            subprocess.run(["gpgconf", "--homedir", str(home), "--kill", "gpg-agent"],
+                           check=True, timeout=10)
         self.assertEqual({p.name for p in self.artifacts.iterdir()}, set(integrity.EXPECTED_ARTIFACTS))
 
-    def test_rejects_foreign_private_key(self) -> None:
-        with mock.patch.dict(os.environ, {"GPG_PRIVATE_KEY": self.foreign_key}):
-            with self.assertRaisesRegex(SystemExit, "trusted primary identity"):
-                self.sign()
-
-    def test_rejects_wrong_passphrase_for_protected_private_key(self) -> None:
-        with mock.patch.dict(os.environ, {"GPG_PASSPHRASE": "wrong fixture passphrase"}):
-            with self.assertRaisesRegex(SystemExit, "Sign release asset .* failed"):
-                self.sign()
-        self.assertFalse((self.artifacts / "release-manifest.json").exists())
+    def test_a_wrong_passphrase_leaves_the_artifacts_ready_for_a_retry(self) -> None:
+        self.passphrase.write_text("wrong fixture passphrase")
+        with self.assertRaisesRegex(SystemExit, "Sign release asset .* failed"):
+            self.sign()
+        self.assertEqual({p.name for p in self.artifacts.iterdir()}, set(integrity.EXPECTED_ARTIFACTS))
+        self.passphrase.write_text("fixture passphrase")
+        self.sign()
+        self.assertEqual({p.name for p in self.artifacts.iterdir()}, set(integrity.PUBLISHED_FILES))
 
     def test_rejects_lightweight_and_unsigned_tags(self) -> None:
         self.git("tag", "-d", TAG)
@@ -318,27 +340,24 @@ sys.exit(exit_code)
             with self.assertRaisesRegex(SystemExit, "tag moved"):
                 integrity.verify_source(self.root, TAG)
 
-    def test_keeps_passphrase_off_argv_and_secrets_out_of_child_environment(self) -> None:
+    def test_leaves_the_private_key_with_the_agent(self) -> None:
         original_run = subprocess.run
-        observed_signatures = []
+        signatures = 0
 
         def inspect(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[bytes]:
-            self.assertNotIn("fixture passphrase", command)
-            env = kwargs.get("env", {})
-            self.assertTrue("GPG_PRIVATE_KEY" not in env, "Private key inherited by subprocess")
-            self.assertTrue("GPG_PASSPHRASE" not in env, "Passphrase inherited by subprocess")
+            nonlocal signatures
+            for option in ("--export-secret-keys", "--passphrase-fd", "--pinentry-mode"):
+                self.assertNotIn(option, command)
+            self.assertNotIn(b"PRIVATE KEY", kwargs.get("input") or b"")
             if "--detach-sign" in command:
-                self.assertIn("--passphrase-fd", command)
-                self.assertEqual(kwargs["input"], b"fixture passphrase\n")
-                home = pathlib.Path(command[command.index("--homedir") + 1])
-                self.assertEqual(home.stat().st_mode & 0o777, 0o700)
-                observed_signatures.append(home)
+                self.assertEqual(command[command.index("--local-user") + 1], self.trusted)
+                self.assertEqual(kwargs["env"]["GNUPGHOME"], str(self.keyring))
+                signatures += 1
             return original_run(command, **kwargs)
 
         with mock.patch.object(integrity.subprocess, "run", side_effect=inspect):
             self.sign()
-        self.assertEqual(len(observed_signatures), len(integrity.SIGNED_FILES))
-        self.assertTrue(all(not home.exists() for home in observed_signatures))
+        self.assertEqual(signatures, len(integrity.SIGNED_FILES))
 
     def test_rejects_corrupt_signatures_before_network_writes(self) -> None:
         self.sign()

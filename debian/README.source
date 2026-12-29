@@ -3,14 +3,18 @@ YUME Debian source package notes
 
 Bundled dependency trees (basefwx/, vendor/ and top-level third_party/) are
 excluded through Files-Excluded in debian/copyright. Debian builds must not
-download dependencies. Use scripts/make_debian_orig.sh to create the matching
-../yume_<version>.orig.tar.xz before dpkg-buildpackage -S. Upstream
-0.3.0-dev1 maps to 1:0.3.0~dev1; the Debian-only epoch preserves package
-ordering and is omitted from source filenames and YUME's reported version.
+download dependencies. Two commands create the source archives beside the
+checkout: scripts/make_debian_orig.sh writes yume_<version>.orig.tar.xz, and
+scripts/make_debian_orig.sh --openssl writes the additional
+yume_<version>.orig-openssl.tar.gz. Unpack the first, unpack the second inside
+it, copy debian/ there and run dpkg-buildpackage. Upstream 0.3.0-dev1 maps to
+1:0.3.0~dev1 and 0.3.0-rc1 to 1:0.3.0~rc1. The Debian-only epoch preserves
+package ordering and is omitted from source filenames and YUME's reported
+version.
 
 The Debian build selects the native YTP/1 application, leaves out the BaseFWX
-modules, the GUI and the experimental SDK, and uses system JSON, nghttp2,
-libsystemd and dynamically linked OpenSSL. It emits yume and yume-daemon.
+modules, the GUI and the experimental SDK, and uses system JSON, nghttp2 and
+libsystemd. It embeds the pinned OpenSSL. It emits yume and yume-daemon.
 The native yume-setup and yume-doctor programs are installed with the
 client. The daemon ships an unprovisioned schema-1 bootstrap and a disabled
 service. No private keys or usable authorization records are shipped or
@@ -20,17 +24,17 @@ The explicit installsysusers sequence creates the locked yume account before
 tmpfiles creates its state, log and runtime directories. Compat level 13
 does not include that sequence by default.
 
-The package is UNRELEASED and deliberately fails against stock Debian
-libssl-dev: native TLS requires the reviewed ClientHello API in
-patches/openssl/series. The build environment must provide a separately
-packaged OpenSSL 3.5+ carrying that API. Publishing that dependency with a
-distinct package revision remains a prerequisite: patched bytes must not
-reuse a stock package version. debian/rules never downloads or builds
-OpenSSL. It records the build architecture's installed libssl3t64 version as
-an exact dependency of both binary packages, in addition to dpkg-shlibdeps'
-symbol requirements. The build-time 3.5 floor and ClientHello probe remain
-necessary because provider-based ML-DSA lookup and the patch's controls do
-not introduce an identifying ELF symbol.
+The package is UNRELEASED. Native TLS requires the reviewed ClientHello API in
+patches/openssl/series, which stock Debian libssl does not have. The openssl/
+component carries the pinned OpenSSL release archive unchanged. debian/rules
+passes it to scripts/ensure-openssl.sh, which checks its checksum, applies the
+series and builds it with Debian's hardening flags. Both packages link that
+build statically. They never replace or load the system's OpenSSL.
+
+An OpenSSL security fix therefore reaches users only through a new YUME
+package. Raise the pin and publish a package as soon as an OpenSSL release
+fixes code that YUME uses. Return to the system library once Debian ships an
+OpenSSL whose own API replaces the patch.
 
 The BaseFWX modules remain available for explicit development builds,
 outside this package payload, as does the optional Qt desktop GUI

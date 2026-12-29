@@ -14,17 +14,10 @@ on:
         description: "Existing release tag (v0.3.0-rcN or v0.3.0)"
         required: true
         type: string
-      publish:
-        description: "Attach validated artifacts to the existing GitHub release"
-        required: true
-        default: false
-        type: boolean
-      rc_gates_approved:
-        description: "Documented lifecycle, scale, soak, WAN, and same-session gates passed"
-        required: true
-        default: false
-        type: boolean
 
+# This workflow only builds. The release key stays off GitHub: the operator
+# downloads the prepared artifacts, then signs and uploads them with
+# scripts/release_integrity.py. docs/OPERATIONS.md has the steps.
 permissions:
   contents: read
 
@@ -36,8 +29,6 @@ env:
   YUME_OPENSSL_FORCE_PINNED: "1"
   YUME_RELEASE_PROFILE: ${{ inputs.release_profile }}
   YUME_RELEASE_TAG: ${{ inputs.tag_name }}
-  YUME_PUBLISH: ${{ inputs.publish }}
-  YUME_RC_GATES_APPROVED: ${{ inputs.rc_gates_approved }}
 
 jobs:
   preflight:
@@ -51,7 +42,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
 
-      - name: Validate release source and approvals
+      - name: Validate release source
         shell: bash
         run: |
           set -euo pipefail
@@ -62,12 +53,6 @@ jobs:
           if [[ "${YUME_RELEASE_PROFILE}" != "linux-desktop-0.3.0" ]]; then
             echo "Unsupported release profile." >&2
             exit 1
-          fi
-          if [[ "${YUME_PUBLISH}" == "true" ]]; then
-            if [[ "${YUME_RC_GATES_APPROVED}" != "true" ]]; then
-              echo "Publishing requires every documented RC gate." >&2
-              exit 1
-            fi
           fi
           python3 scripts/release_preflight.py \
             --profile "${YUME_RELEASE_PROFILE}" \
@@ -183,65 +168,3 @@ jobs:
           path: transfer/linux-desktop-0.3.0-prepared.tar
           if-no-files-found: error
           retention-days: 14
-
-  publish-release:
-    needs: [preflight, build-linux]
-    if: ${{ inputs.publish && inputs.rc_gates_approved }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          fetch-depth: 0
-          ref: ${{ github.sha }}
-          persist-credentials: false
-
-      - name: Download prepared Linux artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: linux-desktop-0.3.0
-          path: transfer
-
-      - name: Restore prepared Linux artifact modes
-        shell: bash
-        run: |
-          set -euo pipefail
-          archive=transfer/linux-desktop-0.3.0-prepared.tar
-          mapfile -t members < <(tar -tf "${archive}")
-          test "${#members[@]}" -eq 2
-          test "${members[0]}" = "yume-amd64-linux.tar.xz"
-          test "${members[1]}" = "yumed-amd64-linux"
-          mkdir -p artifacts
-          tar --extract --file "${archive}" --directory artifacts \
-            --no-same-owner --same-permissions
-
-      - name: Revalidate exact publish surface
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 scripts/release_preflight.py \
-            --profile "${YUME_RELEASE_PROFILE}" \
-            --tag "${YUME_RELEASE_TAG}" \
-            --skip-ref-fetch \
-            --artifacts artifacts
-
-      - name: Sign artifacts and finalize the signed manifest
-        env:
-          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 scripts/release_integrity.py sign artifacts "${YUME_RELEASE_TAG}"
-
-      - name: Attach to existing release
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 scripts/release_integrity.py upload artifacts "${YUME_RELEASE_TAG}" \
-            --repo "${GITHUB_REPOSITORY}"

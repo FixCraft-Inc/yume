@@ -285,12 +285,10 @@ class MetadataTests(unittest.TestCase):
         self.assertNotIn("YUME_BUILD_TRANSPORT_V2", rules)
         self.assertNotIn("Package: yume-gui", control)
         self.assertIn("-DYUME_BUILD_SHARED_ABI=OFF", rules)
-        self.assertIn("-DYUME_STATIC_OPENSSL=OFF", rules)
-
-        debian_readme = (ROOT / "debian/README.source").read_text(
-            encoding="utf-8")
-        self.assertIn("deliberately fails against stock Debian", debian_readme)
-        self.assertIn("patches/openssl/series", debian_readme)
+        self.assertIn("-DYUME_STATIC_OPENSSL=ON", rules)
+        # The packages embed OpenSSL, so they neither build against nor
+        # replace the system's.
+        self.assertNotIn("libssl", control)
 
     def test_build_scripts_pass_only_defined_cmake_variables(self) -> None:
         """A removed option passed on a command line is silently ignored, so
@@ -419,41 +417,46 @@ class MetadataTests(unittest.TestCase):
             self.assertIn("deb-systemd-invoke stop yumed.service "
                           "'yume-module@*.socket' 'yume-module@*.service'", removal)
 
-    @unittest.skipUnless(shutil.which("dh_gencontrol"), "debhelper generates binary dependency fields")
-    def test_debian_dependencies_use_the_build_runtime_version(self) -> None:
-        for query_status in (0, 23):
-            with self.subTest(query_status=query_status), tempfile.TemporaryDirectory() as temporary:
+    @unittest.skipUnless(shutil.which("dpkg-buildflags"), "the package rules read dpkg's build flags")
+    def test_debian_build_takes_openssl_from_its_source_package(self) -> None:
+        helper = (ROOT / "scripts/ensure-openssl.sh").read_text(encoding="utf-8")
+        version = re.search(r'^YUME_OPENSSL_SOURCE_VERSION="([^"]+)"$', helper, re.M).group(1)
+        for shipped in (False, True):
+            with self.subTest(shipped=shipped), tempfile.TemporaryDirectory() as temporary:
                 root = pathlib.Path(temporary)
                 shutil.copytree(ROOT / "debian", root / "debian")
+                (root / "scripts").mkdir()
+                # The stand-in records what the real helper would receive.
+                (root / "scripts/ensure-openssl.sh").write_text(
+                    f'YUME_OPENSSL_SOURCE_VERSION="{version}"\n'
+                    'yume_openssl_ensure() {\n'
+                    '    cat "$YUME_CACHE_ROOT"/downloads/* >> events\n'
+                    '    echo "jobs=$YUME_OPENSSL_BUILD_JOBS flags=$CFLAGS" >> events\n'
+                    '}\n', encoding="utf-8")
+                if shipped:
+                    (root / "openssl").mkdir()
+                    (root / f"openssl/openssl-{version}.tar.gz").write_text(
+                        "shipped archive\n", encoding="utf-8")
                 programs = root / "programs"
                 programs.mkdir()
-                query = programs / "dpkg-query"
-                version = "3.5.10-1~deb13u3+yume.fixture"
-                query.write_text(
-                    "#!/bin/sh\n"
-                    "test \"$1\" = -W && test \"$2\" = '-f=${Version}' || exit 24\n"
-                    f"printf '%s' '{version}'\nexit {query_status}\n",
-                    encoding="utf-8")
-                query.chmod(0o755)
-                for package in ("yume", "yume-daemon"):
-                    (root / "debian" / package).mkdir()
+                configure = programs / "dh_auto_configure"
+                configure.write_text('#!/bin/sh\necho "configure $*" >> events\n', encoding="utf-8")
+                configure.chmod(0o755)
                 result = subprocess.run(
-                    ["make", "-f", "debian/rules", "override_dh_gencontrol"],
-                    cwd=root, capture_output=True, text=True, timeout=30,
-                    env=dict(os.environ, PATH=str(programs) + os.pathsep + os.environ["PATH"],
-                             DEB_RULES_REQUIRES_ROOT="no"),
-                    check=False,
-                )
-                if query_status:
+                    ["make", "-f", "debian/rules", "override_dh_auto_configure"],
+                    cwd=root, capture_output=True, text=True, timeout=30, check=False,
+                    env=dict(os.environ, DEB_BUILD_OPTIONS="parallel=3",
+                             PATH=str(programs) + os.pathsep + os.environ["PATH"]))
+                events = root / "events"
+                if not shipped:
                     self.assertNotEqual(result.returncode, 0)
-                    for package in ("yume", "yume-daemon"):
-                        self.assertFalse((root / "debian" / package / "DEBIAN/control").exists(),
-                                         "a missing runtime version must stop package generation")
-                else:
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    for package in ("yume", "yume-daemon"):
-                        control = (root / "debian" / package / "DEBIAN/control").read_text(encoding="utf-8")
-                        self.assertIn(f"Depends: libssl3t64 (= {version})\n", control)
+                    self.assertFalse(events.exists(), "nothing may run without the shipped archive")
+                    continue
+                self.assertEqual(result.returncode, 0, result.stderr)
+                archive, build, configured = events.read_text(encoding="utf-8").splitlines()
+                self.assertEqual(archive, "shipped archive")
+                self.assertRegex(build, r"^jobs=3 flags=.*-fstack-protector-strong")
+                self.assertIn("-DYUME_STATIC_OPENSSL=ON", configured)
 
     def test_installed_documentation_keeps_authoritative_links(self) -> None:
         for document in (
@@ -847,6 +850,50 @@ class MetadataTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse(
                 (root.parent / "yume_0.3.0~dev1.orig.tar.xz").exists())
+
+    def test_orig_openssl_archive_ships_only_the_pinned_release(self) -> None:
+        helper = (ROOT / "scripts/ensure-openssl.sh").read_text(encoding="utf-8")
+        version = re.search(r'^YUME_OPENSSL_SOURCE_VERSION="([^"]+)"$', helper, re.M).group(1)
+        release = b"release archive"
+        pinned, replaced = re.subn(
+            r'^YUME_OPENSSL_SOURCE_SHA256="[^"]+"$',
+            f'YUME_OPENSSL_SOURCE_SHA256="{hashlib.sha256(release).hexdigest()}"', helper, flags=re.M)
+        self.assertEqual(replaced, 1)
+        for content in (release, b"another archive"):
+            with self.subTest(content=content), tempfile.TemporaryDirectory() as temporary:
+                root = pathlib.Path(temporary) / "repo"
+                self.make_source_archive_fixture(root)
+                (root / "scripts/ensure-openssl.sh").write_text(pinned, encoding="utf-8")
+                cache = root.parent / "cache/downloads"
+                cache.mkdir(parents=True)
+                (cache / f"openssl-{version}.tar.gz").write_bytes(content)
+                result = subprocess.run(
+                    ["bash", str(root / "scripts/make_debian_orig.sh"), "--openssl"],
+                    capture_output=True, text=True, check=False, timeout=30,
+                    env=dict(os.environ, SOURCE_DATE_EPOCH="0", YUME_CACHE_ROOT=str(cache.parent)))
+                archive = root.parent / "yume_0.3.0~dev1.orig-openssl.tar.gz"
+                if content != release:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("does not match its pinned checksum", result.stderr)
+                    self.assertFalse(archive.exists())
+                    continue
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with tarfile.open(archive, "r:gz") as handle:
+                    self.assertEqual(handle.getnames(), [f"openssl/openssl-{version}.tar.gz"])
+                    self.assertEqual(handle.extractfile(handle.getnames()[0]).read(), release)
+                self.assertEqual(sorted(p.name for p in root.parent.iterdir()),
+                                 ["cache", "repo", archive.name])
+
+    def test_debian_orders_previews_before_the_release(self) -> None:
+        for version, expected in (("0.3.0-dev1", "0.3.0~dev1"), ("0.3.0-rc1", "0.3.0~rc1"),
+                                  ("0.3.0", "0.3.0")):
+            with self.subTest(version=version), tempfile.TemporaryDirectory() as temporary:
+                root = pathlib.Path(temporary) / "repo"
+                self.make_source_archive_fixture(root)
+                (root / "src/common/version.hpp").write_text(
+                    f'inline constexpr char kVersion[] = "{version}";\n', encoding="utf-8")
+                names = self.create_source_archive(root)
+                self.assertIn(f"yume-{expected}/README.md", names)
 
     def test_orig_archive_tmpdir_inside_repo_is_not_enumerated(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

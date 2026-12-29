@@ -654,9 +654,10 @@ same OpenSSL release and credential readers. The Debian 13 package and systemd
 integration covers disabled installation, provisioning and doctor, checked
 loopback TCP and module streams, permission/configuration refusals, credential
 reload, stop, crash restart and client reconnection. Package checks also cover
-same-version upgrades, removal and purge, and refusal to replace the patched
-OpenSSL dependency with stock. Production and real-network qualification remain
-separate.
+same-version upgrades, removal and purge. Those checks ran before the packages
+embedded OpenSSL. The embedded packages have been built without network access,
+installed and run on Debian 13, and the service checks repeat on the release
+candidate. Production and real-network qualification remain separate.
 
 An unrecoverable reconnect timer or SOCKS listener retry failure closes the
 client runtime and reports a typed terminal status. Both CLIs exit with failure

@@ -6,8 +6,10 @@ yume (1:0.3.0~dev1-1) UNRELEASED; urgency=medium
     packages until their live endpoint, stream, and packet gates pass.
   * Separate the 0.3 product version from transport-v2's authenticated wire
     identity so a development-version change does not silently break peers.
+  * Embed the pinned, patched OpenSSL instead of depending on a replacement
+    of the system's libssl3t64.
 
- -- FixCraft Maintainers <debian@fixcraft.jp>  Mon, 31 Aug 2026 23:30:00 -0700
+ -- FixCraft Maintainers <debian@fixcraft.jp>  Mon, 28 Dec 2026 21:00:00 -0800
 
 yume (1:0.2.0~dev6-1) UNRELEASED; urgency=medium
 

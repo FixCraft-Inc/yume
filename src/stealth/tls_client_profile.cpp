@@ -11,6 +11,7 @@
 #include <openssl/ssl.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <climits>
@@ -757,6 +758,13 @@ void configure_server_profile(SSL_CTX* context,
             "cover server cipher preference was rejected by OpenSSL");
     }
     SSL_CTX_set_options(context, SSL_OP_CIPHER_SERVER_PREFERENCE);
+    // A session ticket carries this context encrypted, so only its length
+    // shows. Node sets 32 bytes by default, OpenSSL none.
+    static constexpr std::array<unsigned char, 32U> kSessionContext{};
+    if (SSL_CTX_set_session_id_context(context, kSessionContext.data(),
+                                       kSessionContext.size()) != 1) {
+        throw std::runtime_error("OpenSSL rejected the session context");
+    }
 }
 
 }  // namespace yume::tls_stealth

@@ -128,10 +128,14 @@ public:
             callbacks, &Impl::OnBeginHeaders);
         nghttp2_session_callbacks_set_on_header_callback(callbacks, &Impl::OnHeader);
         nghttp2_session_callbacks_set_on_frame_recv_callback(callbacks, &Impl::OnFrameRecv);
-#if YUME_ENABLE_DEV_DIAGNOSTICS
         nghttp2_session_callbacks_set_on_frame_send_callback(
             callbacks, &Impl::OnFrameSend);
-#endif
+        if (role_ == H2CarrierRole::Server) {
+            nghttp2_session_callbacks_set_on_invalid_frame_recv_callback(
+                callbacks, &Impl::OnInvalidFrame);
+            nghttp2_session_callbacks_set_error_callback2(
+                callbacks, &Impl::OnSessionError);
+        }
         nghttp2_session_callbacks_set_on_data_chunk_recv_callback(
             callbacks, &Impl::OnDataChunk);
         nghttp2_session_callbacks_set_on_stream_close_callback(
@@ -347,7 +351,6 @@ public:
             return false;
         }
         responded_streams_.insert(stream_id);
-        Flush();
         return !failed();
     }
 
@@ -433,6 +436,11 @@ public:
         }
 #endif
         if (callback_failed_) return;
+        if (rv == NGHTTP2_ERR_BAD_CLIENT_MAGIC && role_ == H2CarrierRole::Server) {
+            // Node answers a wrong preface with GOAWAY before it closes.
+            if (Terminate(NGHTTP2_INTERNAL_ERROR)) Flush();
+            return;
+        }
         if (rv < 0) {
             FailNghttp2("receive HTTP/2 bytes", static_cast<int>(rv));
             return;
@@ -444,10 +452,14 @@ public:
 #if YUME_ENABLE_DEV_DIAGNOSTICS
         ObserveFlowControlStats();
 #endif
+        // With no response to wait for, answer now: a flush without the
+        // GOAWAY queued would drop the acknowledgement of the peer's SETTINGS.
+        if (peer_goaway_ == PeerGoaway::Received && requests_.empty()) AnswerPeerGoaway();
         Flush();
     }
 
     H2Bytes TakeOutbound() {
+        AnswerPeerGoaway();
         Flush();
         H2Bytes out;
         out.swap(serialized_output_);
@@ -488,6 +500,7 @@ public:
     }
 
     std::size_t PendingOutboundBytes() {
+        AnswerPeerGoaway();
         Flush();
         return serialized_output_.size();
     }
@@ -577,6 +590,18 @@ public:
             }
 #endif
             if (!MaybeSendPrefacePing()) return false;
+            if (fragment_fixture) {
+                // The captured Node server writes its one PING alone,
+                // immediately before the message it fragments.
+                Flush();
+                MarkWriteBoundary();
+                static constexpr std::uint8_t kFixturePing[] = {
+                    'f', 'i', 'x', 't', 'u', 'r', 'e', '-', 'p', 'i', 'n', 'g'};
+                H2Bytes ping;
+                websocket_.EncodePing(ping, kFixturePing, std::size(kFixturePing));
+                if (!QueueStreamBytes(carrier_stream_id_, std::move(ping))) return false;
+                MarkWriteBoundary();
+            }
             return QueueStreamBytes(carrier_stream_id_, std::move(wire));
         } catch (const std::exception& ex) {
             return Fail(std::string("encode WebSocket binary: ") + ex.what());
@@ -748,6 +773,12 @@ public:
     void set_timing_enabled(bool enabled) noexcept { collect_timing_ = enabled; }
 #endif
     bool failed() const noexcept { return callback_failed_ || !error_.empty(); }
+    bool session_ended() const noexcept {
+        return role_ == H2CarrierRole::Server && !failed() &&
+               serialized_output_.empty() &&
+               nghttp2_session_want_read(session_.get()) == 0 &&
+               nghttp2_session_want_write(session_.get()) == 0;
+    }
     const std::string& error() const noexcept { return error_; }
 
 private:
@@ -1660,14 +1691,52 @@ private:
         }
     }
 
-#if YUME_ENABLE_DEV_DIAGNOSTICS
-    static int OnFrameSend(nghttp2_session*, const nghttp2_frame* frame,
+    static int OnFrameSend(nghttp2_session* session, const nghttp2_frame* frame,
                            void* user_data) noexcept {
         auto& self = *static_cast<Impl*>(user_data);
+#if YUME_ENABLE_DEV_DIAGNOSTICS
         self.ObserveWindowUpdate(*frame, true);
+#endif
+        // Node resets a request it has answered without reading to its end.
+        const bool response_ended =
+            (frame->hd.type == NGHTTP2_DATA || frame->hd.type == NGHTTP2_HEADERS) &&
+            (frame->hd.flags & NGHTTP2_FLAG_END_STREAM) != 0;
+        if (self.role_ == H2CarrierRole::Server && response_ended &&
+            frame->hd.stream_id != self.carrier_stream_id_ &&
+            nghttp2_session_get_stream_remote_close(
+                session, frame->hd.stream_id) == 0 &&
+            nghttp2_submit_rst_stream(session, NGHTTP2_FLAG_NONE,
+                                      frame->hd.stream_id,
+                                      NGHTTP2_NO_ERROR) != 0) {
+            return self.fail_callback();
+        }
         return 0;
     }
-#endif
+
+    // Node ends the session with INTERNAL_ERROR and no text for these errors.
+    // Asking first keeps nghttp2 from sending its own code and reason. The
+    // errors nghttp2 does not report here end the same way in both servers.
+    static int OnInvalidFrame(nghttp2_session* session, const nghttp2_frame*,
+                              int error, void* user_data) noexcept {
+        if (error != NGHTTP2_ERR_PROTO && error != NGHTTP2_ERR_FLOW_CONTROL &&
+            error != NGHTTP2_ERR_STREAM_CLOSED) {
+            return 0;
+        }
+        return static_cast<Impl*>(user_data)->EndAsNode(session);
+    }
+
+    static int OnSessionError(nghttp2_session* session, int error, const char*,
+                              std::size_t, void* user_data) noexcept {
+        if (error != NGHTTP2_ERR_SETTINGS_EXPECTED) return 0;
+        return static_cast<Impl*>(user_data)->EndAsNode(session);
+    }
+
+    int EndAsNode(nghttp2_session* session) noexcept {
+        return nghttp2_session_terminate_session(
+                   session, NGHTTP2_INTERNAL_ERROR) == 0
+            ? 0
+            : fail_callback();
+    }
 
     static int OnDataChunk(nghttp2_session*, std::uint8_t,
                            std::int32_t stream_id, const std::uint8_t* data,
@@ -1802,6 +1871,13 @@ private:
             }
             return;
         }
+        if (frame.hd.type == NGHTTP2_GOAWAY && role_ == H2CarrierRole::Server &&
+            peer_goaway_ == PeerGoaway::None) {
+            peer_goaway_ = frame.goaway.error_code == NGHTTP2_NO_ERROR
+                ? PeerGoaway::Received
+                : PeerGoaway::Error;
+            return;
+        }
         if (frame.hd.type != NGHTTP2_HEADERS) return;
 
         auto it = incoming_headers_.find(frame.hd.stream_id);
@@ -1921,7 +1997,6 @@ private:
         }
         auto drain = websocket_.TakeDrain();
         auto decoded = std::move(drain.tunnel_bytes);
-        const bool had_decoded_tunnel_bytes = !decoded.empty();
         if (drain.immediately_consumable_wire_bytes >
                 received_unconsumed_carrier_bytes_ ||
             decoded.size() >
@@ -1957,9 +2032,7 @@ private:
         if (role_ == H2CarrierRole::Server && websocket_.closed() &&
             !server_close_finished_) {
             // The captured Node server ends the stream with its echoed CLOSE.
-            // Nothing follows it, so the fixture PING below is not sent.
             server_close_finished_ = true;
-            server_active_ping_sent_ = true;
             auto stream = outbound_streams_.find(stream_id);
             if (stream != outbound_streams_.end()) {
                 stream->second.finish_when_empty = true;
@@ -1967,15 +2040,6 @@ private:
         }
         if (!replies.empty()) {
             QueueStreamBytes(stream_id, std::move(replies));
-        }
-        if (role_ == H2CarrierRole::Server && !server_active_ping_sent_ &&
-            had_decoded_tunnel_bytes) {
-            static constexpr std::uint8_t kFixturePing[] = {
-                'f', 'i', 'x', 't', 'u', 'r', 'e', '-', 'p', 'i', 'n', 'g'};
-            H2Bytes ping;
-            websocket_.EncodePing(ping, kFixturePing, std::size(kFixturePing));
-            QueueStreamBytes(stream_id, std::move(ping));
-            server_active_ping_sent_ = true;
         }
         if (websocket_.closed()) carrier_closed_ = true;
     }
@@ -2119,6 +2183,37 @@ private:
         }
         QueueTraceHeaders(favicon_stream_id_, headers,
                           HeaderValue(headers, ":path"));
+    }
+
+    bool Terminate(std::uint32_t code) {
+        return CheckBool(nghttp2_session_terminate_session(session_.get(), code),
+                         "end HTTP/2 session");
+    }
+
+    // Answers a client's GOAWAY as Node does: with one GOAWAY when no stream
+    // is open. With streams open it sends one now and another after them, or
+    // none if the client's GOAWAY named an error. Runs when output is taken, so
+    // response headers go out ahead of it.
+    void AnswerPeerGoaway() {
+        if (failed()) return;
+        if (peer_goaway_ == PeerGoaway::Received || peer_goaway_ == PeerGoaway::Error) {
+            const bool streams_open = nghttp2_session_want_read(session_.get()) != 0;
+            const bool error = peer_goaway_ == PeerGoaway::Error;
+            peer_goaway_ = streams_open && !error ? PeerGoaway::Answered : PeerGoaway::Finished;
+            if (streams_open && error) return;
+            if (!CheckBool(nghttp2_submit_goaway(
+                               session_.get(), NGHTTP2_FLAG_NONE,
+                               nghttp2_session_get_last_proc_stream_id(session_.get()),
+                               NGHTTP2_NO_ERROR, nullptr, 0U),
+                           "answer HTTP/2 GOAWAY")) {
+                return;
+            }
+        }
+        if (peer_goaway_ != PeerGoaway::Answered) return;
+        Flush();
+        if (failed() || nghttp2_session_want_read(session_.get()) != 0) return;
+        peer_goaway_ = PeerGoaway::Finished;
+        (void)Terminate(NGHTTP2_NO_ERROR);
     }
 
     // nghttp2 forbids sending from inside a receive callback, directly or
@@ -2272,8 +2367,10 @@ private:
     bool carrier_h2_stream_closed_{false};
     std::size_t admitted_receive_window_bytes_{0U};
     bool graceful_close_started_{false};
+    // How far the server is in answering the client's GOAWAY.
+    enum class PeerGoaway : std::uint8_t { None, Received, Error, Answered, Finished };
+    PeerGoaway peer_goaway_{PeerGoaway::None};
     bool server_fragment_fixture_sent_{false};
-    bool server_active_ping_sent_{false};
     OutboundWebSocketParseState outbound_websocket_state_{
         OutboundWebSocketParseState::First};
     WebSocketFrameMetadata outbound_websocket_frame_{};
@@ -2456,6 +2553,7 @@ void H2Carrier::RecordCloseWireResult(bool completed) noexcept {
     impl_->RecordCloseWireResult(completed);
 }
 bool H2Carrier::failed() const noexcept { return impl_->failed(); }
+bool H2Carrier::session_ended() const noexcept { return impl_->session_ended(); }
 const std::string& H2Carrier::error() const noexcept { return impl_->error(); }
 
 }  // namespace yume::obfs

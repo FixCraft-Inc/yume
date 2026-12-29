@@ -486,6 +486,15 @@ private:
             if (valid) {
                 candidate_ = std::move(request);
             } else {
+                // Responses queue until the output is taken. Write out what
+                // is queued before the open-stream bound refuses this one.
+                if (cover_->streams.size() >= cover_->limits.max_cover_streams) {
+                    (void)h2_->PendingOutboundBytes();
+                    for (const auto& event : h2_->TakeStreamCloses()) {
+                        cover_->stream_closed(event.stream_id);
+                        if (candidate_ && candidate_->stream_id == event.stream_id) candidate_.reset();
+                    }
+                }
                 if (!cover_->respond(*h2_, request)) { stop(); return; }
             }
             for (const auto& event : h2_->TakeStreamCloses()) {
@@ -493,7 +502,6 @@ private:
                 if (candidate_ && candidate_->stream_id == event.stream_id) candidate_.reset();
             }
         }
-        // RespondHttp can synchronously finish a small response inside Flush.
         for (const auto& event : h2_->TakeStreamCloses()) cover_->stream_closed(event.stream_id);
     }
 
@@ -590,6 +598,7 @@ private:
                 });
             return;
         }
+        if (h2_ && h2_->session_ended()) { stop(); return; }
         if (admitted_) {
             promoting_ = true;
             cancel_timer(timer_);

@@ -519,10 +519,13 @@ def _passive_lifecycle_projection(
                     "payload_bytes": event.get("payload_bytes"),
                     "masked": event.get("masked"),
                 }
-                if websocket and all(
-                    websocket[-1].get(key) == item[key] for key in item
-                ):
-                    websocket[-1]["count"] += 1
+                # The sanitized Chrome summary counts equal frames at their
+                # first appearance, so this arm is counted the same way.
+                seen = next((entry for entry in websocket if all(
+                    entry.get(key) == item[key] for key in item
+                )), None)
+                if seen is not None:
+                    seen["count"] += 1
                 else:
                     item["count"] = 1
                     websocket.append(item)
@@ -1212,14 +1215,18 @@ def _validate_live_outer_events(run: dict[str, Any]) -> None:
         raise ValueError("YUME live WebSocket control summary is inconsistent")
     websocket_positions = {id(event): index for index, event in enumerate(websocket)}
     first_fragment = received_fragments[0] if received_fragments else None
+    # As in the raw Chrome NetLogs: the client has sent data, the server's PING
+    # directly precedes its fragmented echo, and Chrome answers it while more
+    # echoes are still arriving. Chrome keeps sending data after the PING.
     if (
         not sent_binary or first_fragment is None or not received_binary
-        or websocket_positions[id(sent_binary[-1])]
+        or websocket_positions[id(sent_binary[0])]
         >= websocket_positions[id(server_ping)]
         or websocket_positions[id(server_ping)] + 1
         != websocket_positions[id(first_fragment)]
-        or websocket_positions[id(client_pong)]
-        <= websocket_positions[id(received_binary[-1])]
+        or not websocket_positions[id(server_ping)]
+        < websocket_positions[id(client_pong)]
+        < websocket_positions[id(received_binary[-1])]
     ):
         raise ValueError("YUME live WebSocket PING/echo order is inconsistent")
     sent_close = sent_closes[0]

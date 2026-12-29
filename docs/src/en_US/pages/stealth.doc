@@ -198,12 +198,13 @@ sizes and timing alone:
   where the YUME server sends 10, so YUME's download records are fewer and
   fuller. Chrome sends 12 to 15 small upload records, `yume` sends 7.
 - Chrome and Node write each request and control frame in a TLS record of
-  its own. YUME writes one flush as one record, except the preface PING.
+  its own. YUME writes one flush as one record, except the preface PING and
+  the server's WebSocket PING.
+- `yume` answers the server's PING at once, before the fragmented message
+  behind it. Chrome answers after the first echoes.
 - `yumed` answers the ClientHello in about 0.5 ms where Node takes 1.3 to
   2 ms, and the direction changes 45 to 63 times per session against 73 to
   83.
-- Node sends a WebSocket PING right before its first fragmented echo. The
-  YUME server does not.
 - Without `limits.idle_epoch_rotation`, the first send after more than half
   a second of quiet starts a key rotation, an exchange of about 1.7 KB each
   way at the start of the next burst. The workload sends one burst, so the
@@ -215,8 +216,33 @@ completes TLS, writes the same bounded 239-byte HTTP/1.0 403 refusal as the
 pinned Node reference immediately after the handshake (even when the peer has
 sent no request bytes), then closes without publishing a cover channel. The
 refusal is a fixed write and does not parse HTTP or affect H2 admission. The
-payload matches; TLS close-notify, FIN/RST and idle timing still need separate
-wire qualification for complete parity.
+payload matches.
+
+The end of a connection follows the reference too. The server closes with a
+TLS close-notify and a FIN, except after a TLS 1.3 refusal without ALPN, where
+Node sends no close-notify either. A protocol error, a wrong preface or a
+client's GOAWAY gets the GOAWAY code Node uses, and the connection then closes
+at once. A request answered before its body ended is reset, session tickets
+have Node's length, and requests that arrive together are answered headers
+first. A session's only server PING goes out right before the first fragmented
+message, so a session without a message of 16 KiB or more has none.
+
+A probe comparison with the pinned reference (2026-12-28) sent the same 85
+probes to both servers. These differences remain:
+
+- The server closes every connection that has not become a carrier after 30
+  seconds, busy or not. The reference closes an unfinished TLS handshake after
+  120 seconds and set no limit on an idle HTTP/2 connection in 135 seconds of
+  watching.
+- When a request and a protocol error arrive in one write, the reference
+  answers the request and closes without a GOAWAY. `yumed` sends the GOAWAY
+  and no answer.
+- When a GOAWAY that names an error follows a request whose body is still
+  open, `yumed` also resets that request.
+
+Not-found pages and paths with a query depend on the site each server was
+given, so they are no difference in the server.
+
 Native H2 cover responses now include the reference's `Date` and
 `cache-control: public, max-age=60` headers, with the static site's content
 headers kept in the reference order. At the static-site boundary, methods other

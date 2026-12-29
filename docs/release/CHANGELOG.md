@@ -7,6 +7,14 @@ current behavior and qualification.
 
 ## [Unreleased 0.3.0-dev1]
 
+`yumed` ends connections as its Node reference does. It closes with a TLS
+close-notify, closes at once after a protocol error or a client's GOAWAY
+instead of holding the connection to its 30-second deadline, and uses Node's
+GOAWAY codes. Its session tickets have Node's length. The WebSocket PING moves
+from the start of a session to the first fragmented message, where Node sends
+it. The capture checker's rule for that PING contradicted the raw Chrome logs
+and is corrected.
+
 The pinned OpenSSL source is 3.5.10 instead of 3.5.7, with the same YUME
 changes. It brings the security fixes of OpenSSL 3.5.8 to 3.5.10. OpenSSL
 signs releases since 3.5.8 with a new key, which its previous key certified.

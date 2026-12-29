@@ -270,6 +270,10 @@ void test_callback_allocation_failure_is_contained() {
                     // Force the next close event to reserve its own storage.
                     (void)server->TakeStreamCloses();
                     if (fixture == CallbackFixture::Data) {
+                        // Payload not taken yet makes the next one append,
+                        // which allocates inside the callback.
+                        assert(client->SendBinary(H2Bytes(512U, 0x5aU)));
+                        Pump(*client, *server);
                         assert(client->SendBinary(H2Bytes(512U, 0x5aU)));
                         wire = client->TakeOutbound();
                     } else {

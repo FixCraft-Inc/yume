@@ -605,6 +605,7 @@ public:
                 std::lock_guard<std::mutex> lock(mutex_);
                 if (phase_ == Phase::Closed) return;
                 if (phase_ != Phase::Failed) terminal_ = closed_status();
+                note_farewell_locked();
                 phase_ = Phase::Closed;
                 need_transport_close_ = true;
             }
@@ -647,7 +648,7 @@ public:
 private:
     enum class ActionKind : std::uint8_t {
         None, TransportRead, TransportWrite, TransportShutdownWrite,
-        TransportClose,
+        TransportFarewell, TransportClose,
         HandshakeSuccess, HandshakeFailure, ReadSuccess, ReadFailure,
         WriteComplete
     };
@@ -778,11 +779,48 @@ private:
         }
     }
 
+    // A server ends an established connection with close_notify, as Node does
+    // except after its TLS 1.3 refusal of a client without ALPN. Chrome sends
+    // none, so a client does not either.
+    void note_farewell_locked() noexcept {
+        farewell_ = phase_ == Phase::Active && !shutdown_sent_ &&
+                    !transport_write_pending_ &&
+                    owner_->configured_role == EndpointRole::Server &&
+                    (!protocol_.empty() || tls_version_ != TLS1_3_VERSION);
+    }
+
+    std::optional<Buffer> close_notify_locked() {
+        ERR_clear_error();
+        const int result = SSL_shutdown(ssl_.get());
+        ERR_clear_error();
+        const std::size_t size = BIO_ctrl_pending(write_bio_);
+        const std::size_t limit = std::min(
+            owner_->limits.max_encrypted_chunk_bytes, transport_->max_write_size());
+        if (result < 0 || size == 0U || size > limit) return std::nullopt;
+        shutdown_sent_ = true;
+        auto allocated = Buffer::allocate(size, limit);
+        if (!allocated.ok()) return std::nullopt;
+        Buffer buffer = std::move(allocated).take_value();
+        std::size_t consumed = 0U;
+        if (BIO_read_ex(write_bio_, buffer.mutable_bytes().data(), size,
+                        &consumed) != 1 || consumed != size) {
+            return std::nullopt;
+        }
+        return buffer;
+    }
+
     Action next_action_locked() {
         // None means no runnable work. A terminal transition must instead
         // produce its cleanup/completion action without waiting for more I/O.
         Action action;
         if (need_transport_close_) {
+            if (std::exchange(farewell_, false)) {
+                action.buffer = close_notify_locked();
+                if (action.buffer) {
+                    action.kind = ActionKind::TransportFarewell;
+                    return action;
+                }
+            }
             need_transport_close_ = false;
             action.kind = ActionKind::TransportClose;
             return action;
@@ -1062,6 +1100,15 @@ private:
             }
             break;
         }
+        case ActionKind::TransportFarewell:
+            // The channel offers a write to the socket as it is queued, so
+            // the alert precedes the close that follows. A full socket or a
+            // foreign thread drops it, as no close waits for a peer.
+            try {
+                transport_->async_write(std::move(*action.buffer), {},
+                                        [](Status, std::size_t) noexcept {});
+            } catch (...) {}
+            break;
         case ActionKind::TransportClose:
             internal_cancellation_.cancel();
             try { transport_->close(); } catch (...) {}
@@ -1144,6 +1191,10 @@ private:
             // Retain the original failure and do not feed late bytes into TLS.
             if (phase_ != Phase::Failed && phase_ != Phase::Closed) {
                 if (!result.ok()) {
+                    if (result.status().code() == StatusCode::Closed ||
+                        result.status().code() == StatusCode::Cancelled) {
+                        note_farewell_locked();
+                    }
                     phase_ = Phase::Failed;
                     terminal_ = copy_status(result.status());
                     need_transport_close_ = true;
@@ -1226,6 +1277,7 @@ private:
     bool transport_write_pending_{false};
     bool driving_{false};
     bool need_transport_close_{false};
+    bool farewell_{false};
     bool shutdown_requested_{false};
     bool shutdown_sent_{false};
     bool transport_write_shutdown_{false};

@@ -149,21 +149,27 @@ class ClassifierEvidenceTest(unittest.TestCase):
         client = websocket["client_binary_messages"]
         server = websocket["server_binary_messages"]
         assert isinstance(client, dict) and isinstance(server, dict)
-        for _ in range(client["count"]):
-            add("websocket-frame", "sent", "carrier", opcode=2, final=True,
-                masked=client["masked"], payload_bytes=client["payload_bytes"])
+        def send_binary(count: int) -> None:
+            for _ in range(count):
+                add("websocket-frame", "sent", "carrier", opcode=2, final=True,
+                    masked=client["masked"], payload_bytes=client["payload_bytes"])
+
+        # Chrome's order: seven messages, PING, fragments, two echoes, PONG.
+        send_binary(7)
         ping_pong = websocket["ping_pong"]
         assert isinstance(ping_pong, dict)
         add("websocket-frame", "received", "carrier", opcode=9, final=True,
             masked=False, payload_bytes=ping_pong["server_ping_payload_bytes"])
         for fragment in websocket["server_fragmented_binary_message"]:
             add("websocket-frame", "received", "carrier", **fragment)
-        for _ in range(server["unfragmented_count"]):
+        for index in range(server["unfragmented_count"]):
+            if index == 2:
+                add("websocket-frame", "sent", "carrier", opcode=10, final=True,
+                    masked=ping_pong["client_pong_masked"],
+                    payload_bytes=ping_pong["client_pong_payload_bytes"])
+                send_binary(client["count"] - 7)
             add("websocket-frame", "received", "carrier", opcode=2, final=True,
                 masked=server["masked"], payload_bytes=server["payload_bytes"])
-        add("websocket-frame", "sent", "carrier", opcode=10, final=True,
-            masked=ping_pong["client_pong_masked"],
-            payload_bytes=ping_pong["client_pong_payload_bytes"])
 
         flow = behavior["flow_control_fixture"]
         assert isinstance(flow, dict)
@@ -472,6 +478,45 @@ class ClassifierEvidenceTest(unittest.TestCase):
                 load_arm(normal, normal=True), load_arm(yume, normal=False)
             )
         self.assertEqual(report["verdict"], "DRIFT")
+        self.assertTrue(any(
+            "PING/echo order" in item["detail"]
+            for item in report["findings"]
+        ))
+
+    def test_pong_after_the_last_echo_cannot_report_parity(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            normal = self._make_arm(
+                root, "normal", normal=True, certificate=b"cert"
+            )
+            yume = self._make_arm(
+                root, "yume", normal=False, certificate=b"cert"
+            )
+            for index in range(1, 6):
+                path = yume / f"run-{index:02d}/behavior.json"
+                behavior = json.loads(path.read_text())
+                events = behavior["observations"]["outer_events"]
+                frames = [
+                    event for event in events
+                    if event.get("kind") == "websocket-frame"
+                ]
+                pong = next(event for event in frames if event["opcode"] == 0x0A)
+                last_echo = [
+                    event for event in frames
+                    if event["direction"] == "received" and event["opcode"] == 0x02
+                ][-1]
+                events.remove(pong)
+                # Echoes are equal, so find the last one by identity.
+                position = next(
+                    event_index for event_index, event in enumerate(events)
+                    if event is last_echo
+                )
+                events.insert(position + 1, pong)
+                path.write_text(json.dumps(behavior))
+            self._seal_arm(yume)
+            report = analyze(
+                load_arm(normal, normal=True), load_arm(yume, normal=False)
+            )
         self.assertTrue(any(
             "PING/echo order" in item["detail"]
             for item in report["findings"]

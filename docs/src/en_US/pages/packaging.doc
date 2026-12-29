@@ -101,7 +101,20 @@ daemon is a separate artifact. The package writer and validator require
 YTP/1/schema-1 identity, check the ELF linkage of every program and file
 hashes, and reject unexpected or
 duplicate archive entries.
+
+The manifest's `build` section publishes how the programs were made: the
+operating system, compiler, linker and CMake of the build, the Boost and
+nlohmann_json header versions, and for each program the libraries it embeds,
+the libraries it loads and the oldest glibc and C++ runtime versions it
+accepts. The packager reads this from the CMake build directory and the
+finished programs. The preflight reads the programs again and refuses a
+difference, an undeclared library or an OpenSSL other than the pinned one.
 See the [Linux quick start](release/LINUX-QUICKSTART.md).
+
+The embedded OpenSSL reads no configuration file and ignores `OPENSSL_CONF`.
+Debian packages load the system's OpenSSL, which reads the system's own file.
+Two builds of one commit give the same archive and daemon when they use the
+same tools, home directory and source directory.
 
 Package descriptions and dependencies must match the exact payload.
 Production, platform, package/service and release-signature qualification

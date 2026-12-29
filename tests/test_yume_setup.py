@@ -966,6 +966,23 @@ class YumeSetupTests(unittest.TestCase):
                     capture_output=True, env=environment, check=False)
                 self.assertEqual(checked.returncode, 0, checked.stderr)
 
+    def test_embedded_openssl_reads_no_configuration_file(self) -> None:
+        # The path OpenSSL would read belongs to the machine that built it.
+        # This file demands FIPS algorithms, so a program that loads it fails.
+        needed = subprocess.run(["readelf", "-dW", str(PROGRAMS["setup"])], text=True,
+                                stdout=subprocess.PIPE, check=True).stdout
+        if "libcrypto" in needed:
+            self.skipTest("the program loads the system's OpenSSL")
+        config = self.base / "openssl.cnf"
+        config.write_text("openssl_conf = init\n[init]\nalg_section = algs\n"
+                          "[algs]\ndefault_properties = fips=yes\n", encoding="utf-8")
+        result = subprocess.run(
+            [str(PROGRAMS["setup"]), "init", "--host", "localhost",
+             "--output", str(self.base / "no-openssl-config")],
+            cwd=ROOT, env=dict(os.environ, OPENSSL_CONF=str(config)), text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_add_client_removes_server_files_when_the_store_cannot_change(self) -> None:
         # The new key and PSK reach the server's authorized directory before
         # the store's replacement is written beside it. A store directory the

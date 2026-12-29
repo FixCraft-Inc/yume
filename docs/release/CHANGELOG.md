@@ -7,6 +7,17 @@ current behavior and qualification.
 
 ## [Unreleased 0.3.0-dev1]
 
+The Linux archive's `manifest.json` names the toolchain and each program's
+embedded and loaded libraries, and the release preflight compares them with
+the shipped programs.
+
+The pinned OpenSSL no longer loads a configuration file. Programs that embed it
+looked for `openssl.cnf` in the cache directory of the machine that built them,
+and in `OPENSSL_CONF`, and such a file can replace algorithms and load modules.
+Its build date and nghttp2's build directory no longer reach the programs, so
+two release builds of one source give the same files. `./ezbuild.sh` builds
+the pinned OpenSSL again once, under a new cache name.
+
 `yumed` ends connections as its Node reference does. It closes with a TLS
 close-notify, closes at once after a protocol error or a client's GOAWAY
 instead of holding the connection to its 30-second deadline, and uses Node's

@@ -219,7 +219,7 @@ build_openssl() {
         export PATH="${NDK_HOST_BIN}:${PATH}" &&
         ./Configure "${target}" "-D__ANDROID_API__=${API_LEVEL}" -fPIC \
             --prefix="${prefix}" --openssldir="${prefix}/ssl" --libdir=lib \
-            no-shared no-tests no-apps no-docs \
+            no-shared no-tests no-apps no-docs "${YUME_OPENSSL_RECIPE[@]}" \
             zlib enable-zstd enable-brotli \
             --with-zlib-include="${installed}/include" \
             --with-zlib-lib="${installed}/lib" \

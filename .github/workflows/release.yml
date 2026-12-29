@@ -100,7 +100,7 @@ jobs:
           set -euo pipefail
           test "$(uname -s)" = Linux
           test "$(uname -m)" = x86_64
-          ldd --version 2>&1 | head -1 | grep -Eq 'GNU libc|GLIBC'
+          [[ "$(getconf GNU_LIBC_VERSION)" == "glibc "* ]]
 
       - name: Install Linux x86-64 build dependencies
         shell: bash
@@ -158,6 +158,7 @@ jobs:
             --yumed build-release/bin/yumed \
             --setup build-release/bin/yume-setup \
             --doctor build-release/bin/yume-doctor \
+            --build-dir build-release \
             --license LICENSE \
             --notices docs/release/THIRD-PARTY-NOTICES.md \
             --quick-start docs/release/LINUX-QUICKSTART.md \

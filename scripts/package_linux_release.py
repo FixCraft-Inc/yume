@@ -18,6 +18,7 @@ import tarfile
 import tempfile
 
 from generate_transport_profiles import ProfileError, active_profile_metadata
+import release_build_info
 
 
 PROFILE = "linux-desktop-0.3.0"
@@ -125,6 +126,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--yumed", required=True, type=pathlib.Path)
     parser.add_argument("--setup", required=True, type=pathlib.Path)
     parser.add_argument("--doctor", required=True, type=pathlib.Path)
+    parser.add_argument("--build-dir", required=True, type=pathlib.Path,
+                        help="CMake build directory the programs came from")
     parser.add_argument("--license", required=True, type=pathlib.Path)
     parser.add_argument("--notices", required=True, type=pathlib.Path)
     parser.add_argument("--quick-start", required=True, type=pathlib.Path)
@@ -163,6 +166,9 @@ def main() -> None:
                 f"{name} --version does not match source version")
         require("transport YTP/1, config schema 1, suite ytp1-tls13-h2" in output,
                 f"{name} is not the native schema-1 YTP/1 application")
+    build = release_build_info.collect(args.build_dir, {
+        "yume": args.yume, "yumed": args.yumed,
+        "yume-setup": args.setup, "yume-doctor": args.doctor})
     server_hash = sha256_file(args.yumed)
     server_size = args.yumed.stat().st_size
 
@@ -207,6 +213,7 @@ def main() -> None:
             "transport": "YTP/1",
             "config_schema": 1,
             "suite": "ytp1-tls13-h2",
+            "build": build,
             "client_version_output": yume_version,
             "standalone_server": {
                 "file": SERVER_NAME,

@@ -19,6 +19,7 @@ import tempfile
 from yume_dependencies import DependencyError, load_dependencies
 from generate_transport_profiles import ProfileError, active_profile_metadata
 from release_integrity import verify_source
+import release_build_info
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -257,7 +258,9 @@ def validate_workflow_guards() -> None:
         'YUME_OPENSSL_SOURCE_VERSION="3.5.10"',
         'YUME_OPENSSL_SOURCE_SHA256="809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"',
         "local -a variant_options=(shared)",
-        '"${variant_options[@]}" zlib enable-zstd "${brotli_option}" no-tests',
+        "YUME_OPENSSL_RECIPE=(no-autoload-config)",
+        '"${variant_options[@]}" "${YUME_OPENSSL_RECIPE[@]}"',
+        'zlib enable-zstd "${brotli_option}" no-tests',
         'install -m 0644 apps/openssl.cnf "${prefix}/ssl/openssl.cnf"',
     ):
         require(needle in openssl_helper,
@@ -530,6 +533,20 @@ def validate_bundle(bundle: pathlib.Path, version: str, commit: str,
     return manifest
 
 
+def validate_build_description(bundle: pathlib.Path, server: pathlib.Path, build: object) -> None:
+    """Compare the published build description with every shipped program."""
+    with tempfile.TemporaryDirectory(prefix="yume-release-programs-") as temporary:
+        programs = {"yumed": server}
+        with tarfile.open(bundle, "r:xz") as archive:
+            for name in ("yume", "yume-setup", "yume-doctor"):
+                programs[name] = pathlib.Path(temporary) / name
+                handle = archive.extractfile(f"{BUNDLE_DIRECTORY}/{name}")
+                require(handle is not None, f"Cannot read bundle member: {name}")
+                with programs[name].open("wb") as output:
+                    shutil.copyfileobj(handle, output)
+        release_build_info.validate(build, programs)
+
+
 def validate_artifacts(directory: pathlib.Path, version: str, commit: str,
                        transport: dict[str, object]) -> None:
     require(directory.is_dir(), f"Release artifact directory not found: {directory}")
@@ -560,6 +577,7 @@ def validate_artifacts(directory: pathlib.Path, version: str, commit: str,
             "Bundle manifest server size mismatch")
     require(server_metadata.get("sha256") == sha256_bytes(server_bytes),
             "Bundle manifest server SHA-256 mismatch")
+    validate_build_description(directory / BUNDLE_NAME, server, manifest.get("build"))
     observed_version = subprocess.run(
         [str(server), "--version"], check=True, text=True,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=10,

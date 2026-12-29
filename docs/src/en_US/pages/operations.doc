@@ -238,6 +238,43 @@ buffer requests; changing those alone does not raise TCP's autotuning maxima.
 A loss-free emulated path can establish a ceiling effect, but a production
 setting needs measurements on that host and path.
 
+## Congestion control on lossy paths
+
+`yumed` uses the host's TCP congestion control. Linux defaults to CUBIC, which
+takes every lost packet for congestion and slows down. One client's traffic
+shares one TCP connection, so on a lossy path a few lost packets slow all of
+it. BBR, which the Linux kernel includes, paces by measured bandwidth and round
+trip instead. It acts on what the host sends, so on the server it helps
+downloads and needs no change on clients.
+
+One emulator run on one host measured these downloads in Mbit/s through one
+session of the `balanced` preset, with BBR on the server only. Each figure is
+the median of four 8-second samples:
+
+@table
+| Path | CUBIC, one download | BBR, one download | CUBIC, eight | BBR, eight |
+| --- | --- | --- | --- | --- |
+| 60 ms, 0.1 % loss, 50 Mbit/s link | 8.5 | 47 | 6.3 | 47 |
+| 100 ms, 1 % loss, 200 Mbit/s link | 1.1 | 94 | 1.5 | 90 |
+| 100 ms, no loss, 200 Mbit/s link | 137 | 138 | 137 | 138 |
+@end
+
+On loss-free paths without a link limit, where the TCP ceilings set the rate,
+BBR was 3 to 25 % slower. Emulated loss is random, and real loss often comes
+from a full queue, so measure your own path before keeping the setting. To try
+it until the next restart:
+
+@code bash
+sudo modprobe tcp_bbr
+sudo sysctl -w net.ipv4.tcp_congestion_control=bbr
+@end
+
+New connections use it, for every service on the host. To keep it, load the
+module from `/etc/modules-load.d/` and set the value in `/etc/sysctl.d/`. To
+return, set the value back to `cubic`. BBR changes the timing of the server's
+packets, for the cover site and for sessions alike. Neither the browser
+captures nor the classifier checks cover it.
+
 ## Forward a local port
 
 A client `forward` adapter gives a program without SOCKS5 support one fixed
@@ -298,7 +335,8 @@ to must be permitted before the daemon connects.
 
 A Linux x86-64 release publishes `yume-amd64-linux.tar.xz`, holding `yume`,
 `yume-setup`, `yume-doctor`, the license, third-party notices, quick start and
-a `manifest.json`, and the standalone daemon `yumed-amd64-linux`. Each artifact
+a `manifest.json` that also names the toolchain and linked libraries of all
+four programs, and the standalone daemon `yumed-amd64-linux`. Each artifact
 has a `.sha256` file, and the release adds `SHA256SUMS.txt` and
 `release-manifest.json`. Both artifacts, the aggregate checksums and the
 manifest require detached `.sig` files.

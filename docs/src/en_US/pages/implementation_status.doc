@@ -10,7 +10,7 @@ catalog-group: Start here
 catalog-home: Internals and status
 catalog-order: 160
 ---
-YUME `0.3.0-dev1` runs YTP/1 in `yume` and `yumed` with schema-1
+YUME `0.3.0-rc1` runs YTP/1 in `yume` and `yumed` with schema-1
 configuration. The table uses three levels of evidence.
 
 - **Implemented** means code exists in this repository.

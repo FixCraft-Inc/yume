@@ -78,7 +78,7 @@ class MetadataTests(unittest.TestCase):
         shutil.copyfile(ROOT / "scripts/check_source_archive_listing.py",
                         root / "scripts/check_source_archive_listing.py")
         (root / "src/common/version.hpp").write_text(
-            'inline constexpr char kVersion[] = "0.3.0-dev1";\n',
+            'inline constexpr char kVersion[] = "0.3.0-rc1";\n',
             encoding="utf-8")
         (root / "README.md").write_text("public\n", encoding="utf-8")
         (root / "CONTRIBUTING.md").write_text("public untracked\n",
@@ -124,7 +124,7 @@ class MetadataTests(unittest.TestCase):
             return handle.getnames()
 
     def assert_source_archive_boundary(self, names: list[str]) -> None:
-        prefix = "yume-0.3.0~dev1"
+        prefix = "yume-0.3.0~rc1"
         self.assertIn(f"{prefix}/README.md", names)
         self.assertIn(f"{prefix}/docs/AGENTS.md", names)
         self.assertIn(f"{prefix}/docs/_site/manual.txt", names)
@@ -236,7 +236,7 @@ class MetadataTests(unittest.TestCase):
 
     def test_product_and_transport_versions_are_coherent(self) -> None:
         version_header = (ROOT / "src/common/version.hpp").read_text(encoding="utf-8")
-        self.assertIn('kVersion[] = "0.3.0-dev1"', version_header)
+        self.assertIn('kVersion[] = "0.3.0-rc1"', version_header)
         self.assertIn('kYtpVersion = "YTP/1"', version_header)
         self.assertIn("kYtpVersionNumber = 1", version_header)
         self.assertIn('kYtpMaturity = "experimental"', version_header)
@@ -244,7 +244,7 @@ class MetadataTests(unittest.TestCase):
         self.assertIn("kAbiVersion = 1", version_header)
         self.assertIn('kTransportSuite = "ytp1-tls13-h2"', version_header)
         vcpkg = json.loads((ROOT / "vcpkg.json").read_text(encoding="utf-8"))
-        self.assertEqual(vcpkg["version-string"], "0.3.0-dev1")
+        self.assertEqual(vcpkg["version-string"], "0.3.0-rc1")
 
         # yume-setup writes kits from these constants, so a kit's manifest
         # and configurations name the same versions.
@@ -763,7 +763,7 @@ class MetadataTests(unittest.TestCase):
         )
 
     def test_source_archive_rejects_private_and_malformed_paths(self) -> None:
-        prefix = "yume-0.3.0~dev1"
+        prefix = "yume-0.3.0~rc1"
         rejected = rejected_paths([
             f"{prefix}/README.md",
             f"{prefix}/docs/AGENTS.md",
@@ -797,7 +797,7 @@ class MetadataTests(unittest.TestCase):
         ])
 
     def test_source_archive_rejects_every_owner_example(self) -> None:
-        prefix = "yume-0.3.0~dev1"
+        prefix = "yume-0.3.0~rc1"
         names = [f"{prefix}/{path}" for path in excluded_examples()]
         self.assertEqual(rejected_paths(names, prefix), names)
         self.assertIn("website/_includes/diagrams/file", excluded_examples())
@@ -807,7 +807,7 @@ class MetadataTests(unittest.TestCase):
             root = pathlib.Path(temporary) / "repo"
             self.make_source_archive_fixture(root)
             names = self.create_source_archive(root)
-            self.assertIn("yume-0.3.0~dev1/CONTRIBUTING.md", names)
+            self.assertIn("yume-0.3.0~rc1/CONTRIBUTING.md", names)
             self.assert_source_archive_boundary(names)
 
     def test_git_orig_archive_applies_explicit_public_path_filter(self) -> None:
@@ -832,7 +832,7 @@ class MetadataTests(unittest.TestCase):
             names = self.create_source_archive(root)
             # Intentional non-ignored untracked public files remain part of
             # the live candidate, while even tracked local overlays do not.
-            self.assertIn("yume-0.3.0~dev1/CONTRIBUTING.md", names)
+            self.assertIn("yume-0.3.0~rc1/CONTRIBUTING.md", names)
             self.assert_source_archive_boundary(names)
 
     def test_orig_archive_creation_invokes_validator_fail_closed(self) -> None:
@@ -849,7 +849,7 @@ class MetadataTests(unittest.TestCase):
                 stderr=subprocess.PIPE, env=environment)
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse(
-                (root.parent / "yume_0.3.0~dev1.orig.tar.xz").exists())
+                (root.parent / "yume_0.3.0~rc1.orig.tar.xz").exists())
 
     def test_orig_openssl_archive_ships_only_the_pinned_release(self) -> None:
         helper = (ROOT / "scripts/ensure-openssl.sh").read_text(encoding="utf-8")
@@ -871,7 +871,7 @@ class MetadataTests(unittest.TestCase):
                     ["bash", str(root / "scripts/make_debian_orig.sh"), "--openssl"],
                     capture_output=True, text=True, check=False, timeout=30,
                     env=dict(os.environ, SOURCE_DATE_EPOCH="0", YUME_CACHE_ROOT=str(cache.parent)))
-                archive = root.parent / "yume_0.3.0~dev1.orig-openssl.tar.gz"
+                archive = root.parent / "yume_0.3.0~rc1.orig-openssl.tar.gz"
                 if content != release:
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("does not match its pinned checksum", result.stderr)
@@ -910,7 +910,7 @@ raise SystemExit(97 if list(root.glob("tmp.*")) else 0)
                 encoding="utf-8")
             names = self.create_source_archive(
                 root, {"TMPDIR": str(root)})
-            prefix = "yume-0.3.0~dev1"
+            prefix = "yume-0.3.0~rc1"
             self.assertFalse(any(
                 pathlib.PurePosixPath(name).parts[0] == prefix and
                 len(pathlib.PurePosixPath(name).parts) == 2 and
@@ -954,7 +954,7 @@ exec "${REAL_LN}" "$@"
                     check=False, text=True, stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE, env=environment)
                 self.assertNotEqual(result.returncode, 0)
-                archive = parent / "yume_0.3.0~dev1.orig.tar.xz"
+                archive = parent / "yume_0.3.0~rc1.orig.tar.xz"
                 if mode == "directory":
                     self.assertTrue(archive.is_dir())
                 else:

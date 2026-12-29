@@ -9,7 +9,7 @@ catalog-title: Full documentation map
 catalog-group: Reference and development
 catalog-order: 180
 ---
-This map covers YUME `0.3.0-dev1`. Its `yume` and `yumed` speak YTP/1.
+This map covers YUME `0.3.0-rc1`. Its `yume` and `yumed` speak YTP/1.
 
 ## Run YUME
 

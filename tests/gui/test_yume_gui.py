@@ -363,7 +363,7 @@ class Gui(unittest.TestCase):
         self.assertTrue(result.stdout.startswith("Usage:\n  yume-gui "))
         result = self.gui("--version")
         self.assertEqual(result.returncode, 0)
-        self.assertTrue(result.stdout.startswith("yume-gui 0.3.0-dev1\nQt "))
+        self.assertTrue(result.stdout.startswith("yume-gui 0.3.0-rc1\nQt "))
         # The completion script is the generated one, and it completes the
         # option that printed it.
         result = self.gui("--completion", "bash")

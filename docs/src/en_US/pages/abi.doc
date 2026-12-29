@@ -28,7 +28,7 @@ document pass.
 
 ## Current development candidate
 
-When explicitly enabled for a development build, the `0.3.0-dev1` library
+When explicitly enabled for a development build, the `0.3.0-rc1` library
 implements build and compatibility metadata, strict schema-1 config parsing,
 runtime and endpoint construction, bounded diagnostics, callback containment,
 cancellation, and teardown. It starts a client or server through

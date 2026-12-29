@@ -10,7 +10,7 @@
   "documentDescribes": [
     "SPDXRef-Package-YUME"
   ],
-  "documentNamespace": "https://github.com/FixCraft-Inc/yume/sbom/88c5c265e82ddfcf2fcb71c975b8910dda6a45444bc22ce390ee2ee50279f524",
+  "documentNamespace": "https://github.com/FixCraft-Inc/yume/sbom/412884a34e36478c832152d0f18750fc3312774ff52a593e4234ffb447081313",
   "name": "YUME source dependency SBOM",
   "packages": [
     {
@@ -20,7 +20,7 @@
       "licenseConcluded": "AGPL-3.0-or-later",
       "licenseDeclared": "AGPL-3.0-or-later",
       "name": "YUME",
-      "versionInfo": "0.3.0-dev1"
+      "versionInfo": "0.3.0-rc1"
     },
     {
       "SPDXID": "SPDXRef-Package-basefwx",

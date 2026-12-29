@@ -155,7 +155,7 @@ class Client:
             "control": 1,
             "requests": ["status", "messages", "stop"] + (
                 ["accept-route"] if self.fake.get("circuits") else []),
-            "program": "yume", "version": "0.3.0-dev1",
+            "program": "yume", "version": "0.3.0-rc1",
             "state": "connected" if connected else "connecting",
             "server": {"host": self.fake.get("name", endpoint.get("host", "")),
                        "port": endpoint.get("port", 0)},

@@ -949,6 +949,7 @@ private:
                     fail(Status::diagnostic(StatusCode::ResourceExhausted));
                     return;
                 }
+                (void)h2_->PendingOutboundBytes();
                 for (const auto& event : h2_->TakeStreamCloses()) {
                     cover_->stream_closed(event.stream_id);
                 }

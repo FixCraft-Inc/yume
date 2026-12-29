@@ -12,12 +12,6 @@ up record 1
 up write 16
   DATA flags=00 stream=7 length=7
   websocket header=8281+mask length=1 payload=af63ba4c8601b2c6
-down write 23
-  DATA flags=00 stream=7 length=14
-  websocket header=890c length=12 payload=89a46d11a13f7f51
-up write 27
-  DATA flags=00 stream=7 length=18
-  websocket header=8a8c+mask length=12 payload=89a46d11a13f7f51
 up record 125
 up write 140
   DATA flags=00 stream=7 length=131
@@ -54,14 +48,20 @@ up write 5248329
   DATA flags=00 stream=7 length=2560
   websocket header=82fe4000+mask length=16384 x320 payload=b5926a6975ef12c5
 down write 26
-  WINDOW_UPDATE flags=00 stream=0 length=4 body=00555917
-  WINDOW_UPDATE flags=00 stream=7 length=4 body=00555917
+  WINDOW_UPDATE flags=00 stream=0 length=4 body=00555905
+  WINDOW_UPDATE flags=00 stream=7 length=4 body=00555905
 down record 16384
+down write 23
+  DATA flags=00 stream=7 length=14
+  websocket header=890c length=12 payload=89a46d11a13f7f51
 down write 16410
   DATA flags=00 stream=7 length=16384
   DATA flags=00 stream=7 length=8
   websocket header=027e2000 length=8192 payload=5c9bd1ddce416ca5
   websocket header=807e2000 length=8192 payload=d248cecea175982a
+up write 27
+  DATA flags=00 stream=7 length=18
+  websocket header=8a8c+mask length=12 payload=89a46d11a13f7f51
 down record 16384
 down write 16406
   DATA flags=00 stream=7 length=16384

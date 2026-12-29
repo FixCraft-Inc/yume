@@ -80,9 +80,10 @@ expected metadata, never fabricating observed events. The observer reports
 the actual outer WebSocket geometry, so the classifier may correctly return
 `DRIFT`. The stable classifier projection keeps ordered request and WebSocket
 lifecycle.
-The YUME carrier reproduces normal Chrome's stream-9 favicon request, while the
-server's PING-before-first-fragment relationship is compared even though the
-YUME server does not reproduce it.
+The YUME carrier reproduces normal Chrome's stream-9 favicon request and the
+server's PING directly before its first fragmented message. The classifier
+checks that order, and that the client's PONG leaves while echoes still arrive,
+as in the raw Chrome NetLogs.
 
 The transport and dependency registries are source/build metadata and are not
 installed as runtime examples. The transport registry contains

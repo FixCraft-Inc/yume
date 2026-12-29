@@ -134,7 +134,8 @@ public:
     // The caller answers each with RespondHttp(), or validates an extended
     // CONNECT and calls AcceptCarrier(). A CONNECT that fails validation gets
     // the same cover answer as any other request, so the carrier has no
-    // separate refusal response.
+    // separate refusal response. Responses wait for the next output, so a
+    // burst of requests is answered headers first, as Node does.
     std::vector<H2Request> TakeRequests();
     // Server only. Reports peer resets and ordinary stream completion so an
     // asynchronous cover backend can cancel/release its matching work.
@@ -217,6 +218,9 @@ public:
     void RecordCloseWireResult(bool completed) noexcept;
 
     bool failed() const noexcept;
+    // Server only. The HTTP/2 session is over, by a protocol error or the
+    // client's GOAWAY, and its last GOAWAY was taken: close the connection.
+    bool session_ended() const noexcept;
     const std::string& error() const noexcept;
 
 private:

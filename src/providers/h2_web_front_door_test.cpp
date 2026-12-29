@@ -308,6 +308,28 @@ public:
         value.resize(count);
         return value;
     }
+    std::size_t session_ticket_size() const {
+        const unsigned char* ticket = nullptr;
+        std::size_t size = 0U;
+        SSL_SESSION_get0_ticket(SSL_get0_session(ssl_.get()), &ticket, &size);
+        return size;
+    }
+    // Everything the server still sends, which must end with close_notify.
+    std::vector<std::uint8_t> read_to_close_notify() {
+        std::vector<std::uint8_t> value;
+        for (;;) {
+            std::array<std::uint8_t, 16U * 1024U> piece{};
+            std::size_t count = 0U;
+            ERR_clear_error();
+            const int result = SSL_read_ex(ssl_.get(), piece.data(), piece.size(), &count);
+            if (result != 1) {
+                CHECK(SSL_get_error(ssl_.get(), result) == SSL_ERROR_ZERO_RETURN);
+                return value;
+            }
+            value.insert(value.end(), piece.begin(),
+                         piece.begin() + static_cast<std::ptrdiff_t>(count));
+        }
+    }
     std::string admission_path(const admission::Nonce& nonce) {
         std::array<std::byte, 32U> exporter{};
         CHECK(SSL_export_keying_material(ssl_.get(),
@@ -858,6 +880,97 @@ private:
     std::shared_ptr<Tls13SecureChannelProvider> client_tls_;
     std::shared_ptr<H2DuplexCarrierProvider> client_h2_;
 };
+
+std::string raw_frame(std::uint8_t type, std::uint8_t flags, std::uint8_t stream,
+                      std::string_view payload) {
+    std::string frame{'\0', static_cast<char>(payload.size() >> 8U),
+                      static_cast<char>(payload.size() & 0xffU), static_cast<char>(type),
+                      static_cast<char>(flags), '\0', '\0', '\0', static_cast<char>(stream)};
+    return frame.append(payload);
+}
+
+// A request for "/" from the HPACK static table, GET or POST.
+std::string raw_request(std::uint8_t stream, bool post = false) {
+    std::string block{post ? '\x83' : '\x82', '\x84', '\x87', '\x41', '\x09'};
+    return raw_frame(NGHTTP2_HEADERS, post ? 0x04U : 0x05U, stream, block + "localhost");
+}
+
+// The server's frames after its SETTINGS: "A H1 D1 R1:0 G1:2" for the SETTINGS
+// acknowledgement, HEADERS and final DATA on stream 1, its reset with code 0
+// and a GOAWAY naming stream 1 with code 2. GOAWAY debug text adds a "+".
+std::string frame_summary(std::span<const std::uint8_t> wire) {
+    std::string out;
+    while (!wire.empty()) {
+        CHECK(wire.size() >= 9U);
+        const std::size_t length = (std::size_t{wire[1]} << 8U) | wire[2];
+        CHECK(wire[0] == 0U && wire.size() >= 9U + length);
+        const auto payload = wire.subspan(9U, length);
+        const auto stream = std::to_string(wire[8]);
+        if (wire[3] == NGHTTP2_HEADERS) out += " H" + stream;
+        else if (wire[3] == NGHTTP2_DATA) out += " D" + stream;
+        else if (wire[3] == NGHTTP2_RST_STREAM) out += " R" + stream + ":" + std::to_string(payload[3]);
+        else if (wire[3] == NGHTTP2_GOAWAY)
+            out += " G" + std::to_string(payload[3]) + ":" + std::to_string(payload[7]) +
+                   (length > 8U ? "+" : "");
+        else if (wire[3] == NGHTTP2_SETTINGS && wire[4] != 0U) out += " A";
+        else CHECK(wire[3] == NGHTTP2_SETTINGS);
+        wire = wire.subspan(9U + length);
+    }
+    return out.empty() ? out : out.substr(1U);
+}
+
+// Each expected answer is what the pinned Node server sent to the same bytes.
+void test_connection_end_matches_node() {
+    Fixture fixture;
+    const auto answer = [&](std::string_view bytes) {
+        TlsPeer tls(fixture.port(), fixture.identity.certificate);
+        tls.write(bytes);
+        const auto wire = tls.read_to_close_notify();
+        return frame_summary(wire);
+    };
+    const std::string open = std::string(NGHTTP2_CLIENT_MAGIC, NGHTTP2_CLIENT_MAGIC_LEN) +
+        raw_frame(NGHTTP2_SETTINGS, 0U, 0U, {});
+    const std::string goaway = raw_frame(NGHTTP2_GOAWAY, 0U, 0U, std::string(8U, '\0'));
+    CHECK(answer("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n") == "G0:2");
+    CHECK(answer(open + raw_frame(NGHTTP2_WINDOW_UPDATE, 0U, 0U, std::string(4U, '\0'))) == "G0:2");
+    CHECK(answer(open + raw_frame(NGHTTP2_PING, 0U, 0U, "1234567")) == "G0:6");
+    CHECK(answer(open + raw_frame(NGHTTP2_CONTINUATION, 4U, 1U, {})) == "G0:1+");
+    CHECK(answer(std::string(NGHTTP2_CLIENT_MAGIC, NGHTTP2_CLIENT_MAGIC_LEN) +
+                 raw_request(1U)) == "G0:2");
+    CHECK(answer(open + goaway) == "A G0:0");
+    const std::string error_goaway =
+        raw_frame(NGHTTP2_GOAWAY, 0U, 0U, std::string(7U, '\0') + '\1');
+    CHECK(answer(open + error_goaway) == "G0:0");
+    CHECK(answer(open + raw_request(1U) + error_goaway) == "A H1 D1");
+    CHECK(answer(open + raw_request(1U) + goaway) == "A H1 G1:0 D1 G1:0");
+    CHECK(answer(open + raw_request(1U) + raw_request(3U) + goaway) == "A H1 H3 G3:0 D1 D3 G3:0");
+    CHECK(answer(open + raw_request(1U, true) + goaway) == "A H1 G1:0 D1 R1:0 G1:0");
+}
+
+// The ticket's length shows in the size of a TLS record. The pinned Node
+// server sends 240 bytes for a server name of nine characters.
+void test_session_ticket_size_matches_node() {
+    Fixture fixture;
+    TlsPeer tls(fixture.port(), fixture.identity.certificate);
+    H2Peer http(tls, fixture.port());
+    CHECK(http.response(http.submit("GET", "/")).complete);
+    CHECK(tls.session_ticket_size() == 240U);
+}
+
+void test_request_burst_beyond_the_stream_bound_is_answered() {
+    H2WebFrontDoorLimits limits;
+    limits.max_cover_streams = 4U;
+    Fixture fixture(limits);
+    TlsPeer tls(fixture.port(), fixture.identity.certificate);
+    std::string bytes = std::string(NGHTTP2_CLIENT_MAGIC, NGHTTP2_CLIENT_MAGIC_LEN) +
+        raw_frame(NGHTTP2_SETTINGS, 0U, 0U, {});
+    for (std::uint8_t stream = 1U; stream < 20U; stream += 2U) bytes += raw_request(stream);
+    tls.write(bytes + raw_frame(NGHTTP2_GOAWAY, 0U, 0U, std::string(8U, '\0')));
+    const auto wire = tls.read_to_close_notify();
+    const auto summary = frame_summary(wire);
+    CHECK(summary.starts_with("A H1 H3 H5 H7 G19:0 D1 D3 D5 D7 H9 "));
+    CHECK(summary.find("D19") != std::string::npos);
+}
 
 void test_native_promotion_record_credit_and_owner_lifetime() {
     Fixture fixture;
@@ -1566,6 +1679,9 @@ int main() {
     std::signal(SIGPIPE, SIG_IGN);
     try {
         yume::providers::test_http_cover_and_failed_admission();
+        yume::providers::test_connection_end_matches_node();
+        yume::providers::test_session_ticket_size_matches_node();
+        yume::providers::test_request_burst_beyond_the_stream_bound_is_answered();
         yume::providers::test_native_promotion_record_credit_and_owner_lifetime();
         yume::providers::test_replay_and_cache_saturation_use_cover();
         yume::providers::test_one_promotion_per_tls_lifetime_after_replay_expiry();

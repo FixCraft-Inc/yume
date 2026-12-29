@@ -179,7 +179,10 @@ yume_nghttp2_build_fallback() (
     # above). Detection reads only pkg-config, so a partial prefix is removed
     # before a later run can accept it.
     yume_nghttp2_log "Building nghttp2 ${version} (lib-only fallback)..."
+    # nghttp2 names its source files in messages. Map the temporary directory
+    # away, so that two builds of one source are the same bytes.
     if ! (
+        CFLAGS="${CFLAGS:-} -ffile-prefix-map=${work_dir}=nghttp2-${version}" \
         cmake -S "${work_dir}" -B "${work_dir}/build" \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="${prefix}" \

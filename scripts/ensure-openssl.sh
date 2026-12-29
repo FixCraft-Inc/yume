@@ -164,7 +164,16 @@ yume_openssl_brotli_available() {
     return 1
 }
 
-# Short identity for the current patch series, folded into the install prefix.
+# Options of every pinned build, on Linux and Android.
+#
+# By default libcrypto loads openssl.cnf from its install prefix, which is a
+# cache directory in the home of whoever built it, or from OPENSSL_CONF. That
+# file can replace algorithms and load modules. The library must not read one.
+# The openssl command still reads the file for its own requests.
+YUME_OPENSSL_RECIPE=(no-autoload-config)
+
+# Short identity for the current patch series and the options above, folded
+# into the install prefix.
 #
 # Without this, a cached prefix built from a DIFFERENT series would be reused
 # silently -- the cache key would say "openssl-3.5.10" whether the tree was
@@ -199,6 +208,7 @@ yume_openssl_series_tag() {
         printf 'stock'
         return 0
     fi
+    manifest+=" ${YUME_OPENSSL_RECIPE[*]}"
     digest="$(printf '%s' "${manifest}" | (sha256sum 2>/dev/null || shasum -a 256) | awk '{print $1}')"
     printf 'p%s' "${digest:0:12}"
 }
@@ -426,13 +436,18 @@ close it."
     # checksum-verified source configuration with the otherwise self-contained
     # prefix instead of inheriting a host openssl.cnf.
     yume_openssl_log "Building OpenSSL ${version} (instrumentation: ${sanitize}) with ${jobs} job(s)..."
+    # libcrypto records its build date. Take the release's own date, so that
+    # two builds of one source are the same bytes.
     if ! (
         cd "${work_dir}" &&
+            SOURCE_DATE_EPOCH="$(date -r VERSION.dat +%s)" &&
+            export SOURCE_DATE_EPOCH &&
             ./Configure \
                 --prefix="${prefix}" \
                 --openssldir="${prefix}/ssl" \
                 --libdir=lib \
-                "${variant_options[@]}" zlib enable-zstd "${brotli_option}" no-tests &&
+                "${variant_options[@]}" "${YUME_OPENSSL_RECIPE[@]}" \
+                zlib enable-zstd "${brotli_option}" no-tests &&
             make -j"${jobs}" build_sw &&
             make install_sw install_ssldirs &&
             install -m 0644 apps/openssl.cnf "${prefix}/ssl/openssl.cnf"

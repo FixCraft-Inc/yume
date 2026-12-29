@@ -10,6 +10,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tarfile
 import tempfile
@@ -17,6 +18,7 @@ import unittest
 from unittest import mock
 
 import package_linux_release as package
+import release_build_info
 import release_manifest
 import release_preflight as preflight
 import yume_capture_binary_provenance as provenance
@@ -48,6 +50,31 @@ class NativeReleasePackageTests(unittest.TestCase):
                 check=True, capture_output=True, text=True, timeout=30)
         for name in ("LICENSE", "NOTICES", "QUICKSTART"):
             (cls.root / name).write_text(f"Fixture {name}\n", encoding="utf-8")
+        cls.build_dir = cls.root / "build"
+        cls.write_build_directory("libcrypto.a", "libssl.a", "libnghttp2.a")
+
+    @classmethod
+    def write_build_directory(cls, *archives: str) -> None:
+        """The parts of a CMake build directory that name its tools and archives."""
+        prefix, compilers = cls.root / "prefix/lib", cls.build_dir / "CMakeFiles/3.28.3"
+        for directory in (prefix / "pkgconfig", compilers, cls.root / "boost"):
+            directory.mkdir(parents=True, exist_ok=True)
+        openssl = preflight.openssl_dependency()["source_version"]
+        for name, version in (("openssl", openssl), ("libnghttp2", "1.69.0")):
+            (prefix / f"pkgconfig/{name}.pc").write_text(f"Name: {name}\nVersion: {version}\n")
+        (cls.root / "boost/BoostConfigVersion.cmake").write_text("set(PACKAGE_VERSION 1.83.0)\n")
+        (cls.build_dir / "CMakeCache.txt").write_text(
+            f"Boost_DIR:PATH={cls.root / 'boost'}\nYUME_USE_BUNDLED_NLOHMANN:BOOL=ON\n"
+            "CMAKE_CACHE_MAJOR_VERSION:INTERNAL=3\nCMAKE_CACHE_MINOR_VERSION:INTERNAL=28\n"
+            "CMAKE_CACHE_PATCH_VERSION:INTERNAL=3\n")
+        (compilers / "CMakeCXXCompiler.cmake").write_text(
+            'set(CMAKE_CXX_COMPILER_ID "GNU")\nset(CMAKE_CXX_COMPILER_VERSION "13.3.0")\n'
+            'set(CMAKE_LINKER "/usr/bin/ld")\n')
+        linked = " ".join(str(prefix / name) for name in archives)
+        (cls.build_dir / "build.ninja").write_text("".join(
+            f"build bin/{name}: CXX_EXECUTABLE_LINKER__{name} x.o\n  FLAGS = -O3\n"
+            f"  LINK_LIBRARIES = src/libyume_core.a  {linked}  -lz\n\n"
+            for name in release_build_info.PROGRAMS))
 
     def setUp(self) -> None:
         self.output = tempfile.TemporaryDirectory(prefix="yume-package-output-")
@@ -56,6 +83,7 @@ class NativeReleasePackageTests(unittest.TestCase):
         self.args = argparse.Namespace(
             yume=self.root / "yume", yumed=self.root / "yumed",
             setup=self.root / "yume-setup", doctor=self.root / "yume-doctor",
+            build_dir=self.build_dir,
             license=self.root / "LICENSE", notices=self.root / "NOTICES",
             quick_start=self.root / "QUICKSTART", output_dir=self.output_dir,
             version=self.version, source_commit=self.commit)
@@ -74,6 +102,7 @@ class NativeReleasePackageTests(unittest.TestCase):
 
     def rewrite_bundle(self, *, duplicate: bool = False,
                        wrong_identity: bool = False,
+                       build: dict[str, object] | None = None,
                        root_mode: int | None = None,
                        root_is_file: bool = False) -> None:
         bundle = self.output_dir / package.BUNDLE_NAME
@@ -90,9 +119,12 @@ class NativeReleasePackageTests(unittest.TestCase):
                         member.type = tarfile.REGTYPE
                         member.size = 0
                         payload = b""
-                if wrong_identity and member.name.endswith("/manifest.json"):
+                if (wrong_identity or build is not None) and member.name.endswith("/manifest.json"):
                     manifest = json.loads(payload)
-                    manifest["transport"] = "transport-v2"
+                    if wrong_identity:
+                        manifest["transport"] = "transport-v2"
+                    if build is not None:
+                        manifest["build"] = build
                     payload = json.dumps(manifest).encode()
                     member.size = len(payload)
                 changed.addfile(member, io.BytesIO(payload) if payload is not None else None)
@@ -154,6 +186,54 @@ class NativeReleasePackageTests(unittest.TestCase):
         self.rewrite_bundle(wrong_identity=True)
         with self.assertRaisesRegex(SystemExit, "native schema-1"):
             self.validate()
+
+    def test_build_description_names_tools_and_libraries(self) -> None:
+        self.package()
+        build = self.validate()["build"]
+        self.assertEqual(build["toolchain"]["cxx_compiler"], "GNU 13.3.0")
+        self.assertEqual(build["toolchain"]["cmake"], "3.28.3")
+        self.assertEqual(build["header_libraries"]["boost"], "1.83.0")
+        openssl = preflight.openssl_dependency()["source_version"]
+        for name in release_build_info.PROGRAMS:
+            with self.subTest(program=name):
+                program = build["programs"][name]
+                self.assertEqual(program["loads"], ["libc.so.6"])
+                self.assertIn("GLIBC", program["minimum_versions"])
+                self.assertEqual(program["embeds"], {"nghttp2": "1.69.0", "openssl": openssl})
+
+    def test_build_description_must_match_the_programs(self) -> None:
+        self.package()
+        build = self.validate()["build"]
+        def changed(program: str, key: str, value: object) -> dict[str, object]:
+            copy = json.loads(json.dumps(build))
+            copy["programs"][program][key] = value
+            return copy
+        for description, message in (
+                ({}, "missing or incomplete"),
+                ({**build, "toolchain": {}}, "incomplete toolchain"),
+                (changed("yumed", "loads", ["libc.so.6", "libz.so.1"]), "yumed differs"),
+                (changed("yume", "minimum_versions", {"GLIBC": "2.0"}), "yume differs"),
+                (changed("yume-setup", "embeds", {"openssl": "3.5.0"}), "pinned OpenSSL"),
+                (changed("yume", "embeds", {"openssl": build["programs"]["yume"]["embeds"]["openssl"]}),
+                 "embed or load nghttp2")):
+            with self.subTest(message=message):
+                self.package()
+                self.rewrite_bundle(build=description)
+                with self.assertRaisesRegex(SystemExit, message):
+                    self.validate()
+
+    def test_undeclared_embedded_library_is_rejected(self) -> None:
+        self.write_build_directory("libcrypto.a", "libssl.a", "libnghttp2.a", "libextra.a")
+        self.addCleanup(self.write_build_directory, "libcrypto.a", "libssl.a", "libnghttp2.a")
+        with self.assertRaisesRegex(SystemExit, "undeclared library: libextra.a"):
+            self.package()
+        self.assertEqual(list(self.output_dir.iterdir()), [])
+
+    def test_undeclared_loaded_library_is_rejected(self) -> None:
+        allowed = release_build_info.LOADABLE_LIBRARIES - {"libc.so.6"}
+        with mock.patch.object(release_build_info, "LOADABLE_LIBRARIES", allowed):
+            with self.assertRaisesRegex(SystemExit, "undeclared libraries: libc.so.6"):
+                self.package()
 
     def test_changed_server_is_rejected(self) -> None:
         self.package()
@@ -284,6 +364,16 @@ class ReleaseWorkflowTests(unittest.TestCase):
                 ["bash", "-c", self.step_script("Validate release source and approvals")],
                 cwd=root, env=env, capture_output=True, text=True, timeout=10)
             return result, json.loads(log.read_text()) if log.exists() else []
+
+    def test_host_check_does_not_depend_on_pipe_timing(self) -> None:
+        # Under pipefail a reader that stops early fails the step at random,
+        # because the writer before it can end with SIGPIPE.
+        script = self.step_script("Verify host lane")
+        self.assertIn("set -euo pipefail", script)
+        self.assertNotIn("|", script)
+        if os.uname().machine == "x86_64":
+            result = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_dispatch_requires_the_main_branch(self) -> None:
         for ref in ("refs/heads/DEV", "refs/tags/main"):
@@ -430,6 +520,23 @@ fi
             self.assertIn("refused", output)
             self.assertNotIn("sha256sum or shasum", output)
             self.assertEqual(entries, ["downloads", "locks"])
+
+    def test_openssl_reads_no_configuration_and_takes_its_source_date(self) -> None:
+        # The archive's files carry the date 0, so a build that recorded the
+        # current time would print another number.
+        configure = '#!/bin/sh\necho "date=$SOURCE_DATE_EPOCH options=$*"\n' + (
+            self.CONFIGURE.split("\n", 1)[1])
+        output, _ = self.openssl({"Configure": configure, "VERSION.dat": "MAJOR=3\n",
+                                  "apps/openssl.cnf": "# fake\n"})
+        self.assertRegex(output, r"date=0 options=.* no-autoload-config ")
+
+    def test_nghttp2_does_not_record_its_temporary_directory(self) -> None:
+        with mock.patch.object(type(self), "CMAKE", self.CMAKE.replace(
+                "#!/bin/sh\n", '#!/bin/sh\necho "flags=$CFLAGS source=$2"\n', 1)):
+            output, _ = self.nghttp2({"CMakeLists.txt": "# fake\n"})
+        match = re.search(r"flags= *-ffile-prefix-map=(\S+)=nghttp2-[0-9.]+ source=(\S+)", output)
+        self.assertIsNotNone(match, output)
+        self.assertEqual(match.group(1), match.group(2))
 
     def test_a_failed_openssl_install_fails_and_leaves_no_prefix(self) -> None:
         output, entries = self.openssl({"Configure": self.CONFIGURE,

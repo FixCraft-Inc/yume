@@ -455,6 +455,12 @@ records. A closing stream keeps its entry, which counts against the stream
 bound, until everything it owes has been sent. A local OPEN that does not fit
 fails alone with `ResourceExhausted`.
 
+A stream write that finds the budget full waits, and streams get room in turn,
+so more busy streams than the budget holds share it instead of failing. Each
+stream may have one write waiting. It counts against the budget only once it is
+admitted, so it never holds up the engine's own records. A second write on that
+stream, or one the budget could never hold, fails with `ResourceExhausted`.
+
 ## Fixed security composition
 
 YTP/1 exposes one exact suite identifier:

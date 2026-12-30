@@ -201,9 +201,10 @@ A unit that pins the daemon with `CPUAffinity=` also sets how many loops it
 runs by default. A cluster member or a server with a packet adapter runs one
 loop. `yumed --status` shows the sessions on each loop. An idle connection holds
 no read buffer. A session streaming to a slower client can hold its
-`limits.max_queued_bytes` of outbound data, and records it received up to the
-larger of twice that and 8 MiB, so plan memory for the sessions that stream at
-the same time, not for every session, and bound the process as below.
+`limits.max_queued_bytes` of outbound data, and up to 64 KiB more for each
+stream whose next write waits for room in it. It can hold records it received up
+to the larger of twice that limit and 8 MiB. Plan memory for the sessions that
+stream at the same time, not for every session, and bound the process as below.
 
 For hard process ceilings, use systemd rather than in-process settings:
 

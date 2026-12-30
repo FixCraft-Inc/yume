@@ -169,7 +169,7 @@ list may hold 16 MiB, the other files 128 MiB, and all lists together
 | --- | --- | --- |
 | `max_frame_bytes` | 1676 to 1048576 | The largest frame, at most `max_queued_bytes`. The minimum fits a rekey INIT |
 | `max_streams` | 1 to 65535 | Open streams per session |
-| `max_queued_bytes` | 65536 to 67108864 | The session's byte budget. Receive windows grow up to it, so a far path is faster with more. A session holds up to the budget of outbound data, and received records up to the larger of twice the budget and 8 MiB |
+| `max_queued_bytes` | 65536 to 67108864 | The session's byte budget. Receive windows grow up to it, so a far path is faster with more. A session holds up to the budget of outbound data and one waiting write for each stream, and received records up to the larger of twice the budget and 8 MiB |
 | `max_pending_opens` | 1 to 1024 | OPENs waiting for an answer, at most `max_streams` |
 | `max_rekey_jobs` | 2 to 64 | Rekey operations in flight, two for a crossed rotation |
 | `max_control_messages` | 8 to 4096 | Connection control records, such as PONG and rekey messages, queued for sending. Credit and CLOSE records are bounded per receive window and per stream instead |

@@ -1460,9 +1460,12 @@ void test_pending_write_capacity_is_shared_across_streams() {
                                         16U + ytp1::kRekeyInitMessageBytes +
                                         ytp1::kRekeyAckMessageBytes;
     constexpr std::size_t ordinary_budget = 512U;
+    // Room for two writes of half the ordinary budget. Each admitted write is
+    // charged its record's overhead as well.
+    constexpr std::size_t record_overhead =
+        ytp1::kFrameHeaderSize + kProtectedEnvelopeBytes;
     limits.max_queued_bytes = control_reserve + ordinary_budget +
-                              ytp1::kFrameHeaderSize + kProtectedEnvelopeBytes +
-                              4U;
+                              2U * record_overhead + record_overhead + 4U;
     limits.max_stream_queued_bytes = ordinary_budget;
     fit_receive_windows(limits);
     std::array<int, 4U> completions{};
@@ -1488,6 +1491,16 @@ void test_pending_write_capacity_is_shared_across_streams() {
     second->async_write(shrunk_write_buffer(ordinary_budget / 2U), {},
                         completion(1U));
     CHECK(completions[0] == 0 && completions[1] == 0);
+    // The shared budget is full. One write per stream waits, a second fails.
+    CancellationSource waiting;
+    int cancelled = 0;
+    third->async_write(shrunk_write_buffer(1U), waiting.token(),
+                       [&](Status status, std::size_t bytes) {
+                           ++cancelled;
+                           CHECK(status.code() == StatusCode::Cancelled);
+                           CHECK(bytes == 0U);
+                       });
+    CHECK(cancelled == 0);
     third->async_write(
         shrunk_write_buffer(1U), {}, [&](Status status, std::size_t bytes) {
             ++rejected;
@@ -1495,6 +1508,8 @@ void test_pending_write_capacity_is_shared_across_streams() {
                 status.code() == StatusCode::ResourceExhausted && bytes == 0U;
         });
     CHECK(rejected == 1 && rejection_ok);
+    CHECK(waiting.cancel());
+    CHECK(cancelled == 1);
 
     // Removing one stream releases its full allocation for another stream.
     first->close(Status(StatusCode::Cancelled));
@@ -1519,6 +1534,78 @@ void test_pending_write_capacity_is_shared_across_streams() {
     session.engine->stop();
     CHECK((completions == std::array<int, 4U>{1, 1, 1, 1}));
     CHECK(codes[3] == StatusCode::Cancelled && transferred[3] == 0U);
+}
+
+// More streams send at once than the outbound budget holds. Each waits for
+// its turn, and none is refused, reordered or lost.
+void test_writes_wait_for_outbound_room() {
+    enum class End { Finish, CloseWaiting, Stop };
+    for (const End end : {End::Finish, End::CloseWaiting, End::Stop}) {
+        SessionLimits limits;
+        limits.max_security_overhead = 0U;
+        constexpr std::size_t ordinary_budget = 512U;
+        constexpr std::size_t write_bytes = 256U;
+        limits.max_queued_bytes = 2U * (ytp1::kFrameHeaderSize + 4U) + 16U +
+                                  ytp1::kRekeyInitMessageBytes +
+                                  ytp1::kRekeyAckMessageBytes +
+                                  ordinary_budget + ytp1::kFrameHeaderSize +
+                                  kProtectedEnvelopeBytes + 4U;
+        limits.max_stream_queued_bytes = ordinary_budget;
+        fit_receive_windows(limits);
+        TestSession session(true, false, limits);
+        session.start_to_active();
+        std::uint64_t sequence = 1U;
+        std::array<std::shared_ptr<StreamResponder>, 4U> streams;
+        std::array<int, 4U> completions{};
+        std::array<StatusCode, 4U> codes{};
+        grant_competing_credit(session, sequence, 0U, 4U * write_bytes);
+        for (std::size_t i = 0U; i < streams.size(); ++i) {
+            const auto id = static_cast<std::uint32_t>(i * 2U + 1U);
+            streams[i] = open_competing_stream(session, id, sequence);
+            grant_competing_credit(session, sequence, id, write_bytes);
+        }
+        const std::size_t before = session.carrier->sent.size();
+        session.carrier->hold_sends = true;
+        for (std::size_t i = 0U; i < streams.size(); ++i) {
+            // The last write alone would fit beside the first. It must not
+            // overtake the larger ones that wait before it.
+            const std::size_t size = i == 3U ? 16U : write_bytes;
+            streams[i]->async_write(
+                require(Buffer::allocate(size, size)), {},
+                [&, i, size](Status status, std::size_t bytes) {
+                    ++completions[i];
+                    codes[i] = status.code();
+                    CHECK(bytes == (status.ok() ? size : 0U));
+                });
+        }
+        CHECK((completions == std::array<int, 4U>{}));
+        CHECK((sent_data_streams(session, before) ==
+               std::vector<std::uint32_t>{1U}));
+
+        std::vector<std::uint32_t> expected{1U, 3U, 5U, 7U};
+        if (end == End::CloseWaiting) {
+            streams[1]->close(Status(StatusCode::Cancelled));
+            CHECK(completions[1] == 1 && codes[1] == StatusCode::Cancelled);
+            expected = {1U, 5U, 7U};
+        } else if (end == End::Stop) {
+            session.engine->stop();
+            CHECK((completions == std::array<int, 4U>{1, 1, 1, 1}));
+            CHECK((codes == std::array<StatusCode, 4U>{
+                                StatusCode::Cancelled, StatusCode::Cancelled,
+                                StatusCode::Cancelled, StatusCode::Cancelled}));
+            continue;
+        }
+        session.carrier->hold_sends = false;
+        session.carrier->complete_send();
+        CHECK(session.engine->state() == SessionState::Active);
+        CHECK(sent_data_streams(session, before) == expected);
+        CHECK((completions == std::array<int, 4U>{1, 1, 1, 1}));
+        for (std::size_t i = 0U; i < streams.size(); ++i) {
+            const bool closed = end == End::CloseWaiting && i == 1U;
+            CHECK(codes[i] ==
+                  (closed ? StatusCode::Cancelled : StatusCode::Ok));
+        }
+    }
 }
 
 void test_competing_streams_rotate_across_credit_updates() {
@@ -2013,9 +2100,9 @@ void test_queue_refusal_survives_diagnostic_allocation_failure() {
         session.open_peer_stream();
         std::uint64_t sequence = 2U;
         grant_competing_credit(session, sequence, 0U,
-                               kHeldPayloadBytes + kPayloadBytes);
+                               kHeldPayloadBytes + 2U * kPayloadBytes);
         grant_competing_credit(session, sequence, 1U,
-                               kHeldPayloadBytes + kPayloadBytes);
+                               kHeldPayloadBytes + 2U * kPayloadBytes);
         session.carrier->hold_sends = true;
         int held_completions = 0;
         bool held_ok = false;
@@ -2028,6 +2115,17 @@ void test_queue_refusal_survives_diagnostic_allocation_failure() {
         CHECK(held_completions == 0);
         const auto sealed_before = session.trace->sealed.size();
         const auto token_before = session.trace->sealed.back();
+        // The payload fits the budget, but its wire overhead does not until
+        // the held send completes, so the write waits.
+        int waited = 0;
+        bool waited_ok = false;
+        session.handler->responder->async_write(
+            require(Buffer::allocate(kPayloadBytes, kPayloadBytes)), {},
+            [&](Status status, std::size_t bytes) {
+                ++waited;
+                waited_ok = status.ok() && bytes == kPayloadBytes;
+            });
+        CHECK(waited == 0);
         auto payload = require(Buffer::allocate(kPayloadBytes, kPayloadBytes));
         int refused = 0;
         bool refusal_ok = false;
@@ -2039,11 +2137,10 @@ void test_queue_refusal_survives_diagnostic_allocation_failure() {
                 status.code() == StatusCode::ResourceExhausted && bytes == 0U;
             empty_diagnostic = status.message().empty();
         };
-        // The payload fits admission, but its wire overhead cannot fit until
-        // the held send completes. Refusal consumes neither a token nor credit.
+        // Only one write per stream may wait. Refusing the next consumes
+        // neither a token nor credit.
         if (fail_diagnostic) {
-            constexpr std::string_view kRefusal =
-                "session outbound queue is full";
+            constexpr std::string_view kRefusal = "stream write queue is full";
             test_allocation_failure::fail_once_for_size(
                 test_allocation_failure::string_allocation(kRefusal.size()));
         }
@@ -2059,6 +2156,7 @@ void test_queue_refusal_survives_diagnostic_allocation_failure() {
         session.carrier->hold_sends = false;
         session.carrier->complete_send();
         CHECK(held_completions == 1 && held_ok);
+        CHECK(waited == 1 && waited_ok);
         int replacement = 0;
         bool replacement_ok = false;
         session.handler->responder->async_write(
@@ -2069,11 +2167,12 @@ void test_queue_refusal_survives_diagnostic_allocation_failure() {
             });
         CHECK(replacement == 1 && replacement_ok);
         CHECK((session.trace->sealed.back() ==
-               RecordKeyToken{token_before.epoch, token_before.sequence + 1U}));
+               RecordKeyToken{token_before.epoch, token_before.sequence + 2U}));
         CHECK(session.engine->traffic().payload_bytes_sent ==
-              kHeldPayloadBytes + kPayloadBytes);
+              kHeldPayloadBytes + 2U * kPayloadBytes);
         session.engine->stop();
         CHECK(refused == 1 && held_completions == 1 && replacement == 1);
+        CHECK(waited == 1);
     }
 }
 
@@ -2843,6 +2942,61 @@ void test_automatic_rekey_byte_limit_and_synchronous_ack() {
     session.carrier->on_send = {};
 }
 
+// The write that starts a rotation was admitted to a full budget, and its own
+// REKEY_INIT is queued before it. The INIT must not cost it its room.
+void test_rotation_keeps_the_room_of_an_admitted_write() {
+    constexpr std::size_t kWriteBytes = 64U * 1024U;
+    constexpr std::size_t kRecordOverhead =
+        ytp1::kFrameHeaderSize + kProtectedEnvelopeBytes;
+    SessionLimits limits;
+    limits.max_security_overhead = 0U;
+    limits.max_queued_bytes =
+        2U * (ytp1::kFrameHeaderSize + 4U) + 16U +
+        ytp1::kRekeyInitMessageBytes + ytp1::kRekeyAckMessageBytes +
+        2U * (kWriteBytes + kRecordOverhead) + kRecordOverhead + 4U;
+    limits.max_stream_queued_bytes = 2U * kWriteBytes;
+    fit_receive_windows(limits);
+    TestSession session(true, false, limits);
+    session.trace->init_message_size = ytp1::kRekeyInitMessageBytes;
+    session.start_to_active();
+    session.open_peer_stream();
+    std::uint64_t sequence = 2U;
+    constexpr std::uint32_t kCredit = 2U * 1024U * 1024U;
+    grant_competing_credit(session, sequence, 0U, kCredit);
+    grant_competing_credit(session, sequence, 1U, kCredit);
+    std::size_t completions = 0U;
+    const auto send = [&](std::size_t size) {
+        session.handler->responder->async_write(
+            require(Buffer::allocate(size, size)), {},
+            [&, size](Status status, std::size_t bytes) {
+                CHECK(status.ok() && bytes == size);
+                ++completions;
+            });
+    };
+    // Leave the epoch one full write short of the point that rotates it.
+    std::size_t writes = 0U;
+    auto budget = ytp1::kMinEpochPayloadBytes / 2U -
+                  sent_epoch_payload_bytes(*session.carrier) - kWriteBytes;
+    while (budget != 0U) {
+        const auto size = std::min<std::size_t>(budget, kWriteBytes);
+        send(size);
+        ++writes;
+        budget -= size;
+    }
+    CHECK(completions == writes);
+    CHECK(session.trace->rekey_begun.empty());
+
+    session.carrier->hold_sends = true;
+    send(kWriteBytes);
+    send(kWriteBytes);
+    CHECK(session.trace->rekey_begun == std::vector<std::uint32_t>{1U});
+    CHECK(completions == writes);
+    session.carrier->hold_sends = false;
+    session.carrier->complete_send();
+    CHECK(completions == writes + 2U);
+    CHECK(session.engine->state() == SessionState::Active);
+}
+
 // An epoch that has been sending for half its lifetime starts the rotation
 // and still carries the reply. Past the whole lifetime the reply waits for
 // the new epoch.
@@ -3204,13 +3358,15 @@ void test_rekey_flush_preserves_unpublished_reservations() {
         ytp1::RecordType::RekeyAck, 0U, acknowledgement.bytes()));
     session.carrier->on_send = {};
     CHECK(session.engine->state() == SessionState::Active);
-    CHECK(reentrant_writes == 1);
-    CHECK(write_code == StatusCode::ResourceExhausted);
+    // The re-entrant write waits instead of taking the deferred OPEN's room.
+    CHECK(reentrant_writes == 0);
     CHECK(protected_record_type(session.carrier->sent.back()) ==
           ytp1::RecordType::Open);
     session.carrier->deliver(protected_wire(
         0U, 3U, credit_frame(ytp1::RecordType::StreamCredit, 2U, 16U)));
     CHECK(opens == 1);
+    session.engine->stop();
+    CHECK(reentrant_writes == 1 && write_code == StatusCode::Cancelled);
 }
 
 void test_stop_during_rekey_flush_settles_remaining_records() {
@@ -4308,14 +4464,25 @@ void test_pending_writes_leave_room_for_engine_controls() {
     const auto first = session.handler->responder;
     int pending = 0;
     first->async_write(
-        require(Buffer::allocate(512U, 512U)), {},
-        [&pending](Status status, std::size_t bytes) {
+        require(
+            Buffer::allocate(kHeldControlTestPayload, kHeldControlTestPayload)),
+        {}, [&pending](Status status, std::size_t bytes) {
             CHECK(status.code() == StatusCode::Cancelled && bytes == 0U);
             ++pending;
         });
     CHECK(pending == 0);
     std::uint64_t sequence = 2U;
     const auto third = open_competing_stream(session, 3U, sequence);
+    // Neither the full budget nor a write waiting for it holds up the
+    // engine's own records.
+    CancellationSource waiting;
+    int cancelled = 0;
+    third->async_write(
+        require(Buffer::allocate(1U, 1U)), waiting.token(),
+        [&cancelled](Status status, std::size_t bytes) {
+            CHECK(status.code() == StatusCode::Cancelled && bytes == 0U);
+            ++cancelled;
+        });
     int refused = 0;
     third->async_write(
         require(Buffer::allocate(1U, 1U)), {},
@@ -4324,9 +4491,10 @@ void test_pending_writes_leave_room_for_engine_controls() {
                   bytes == 0U);
             ++refused;
         });
-    CHECK(refused == 1 && pending == 0);
+    CHECK(refused == 1 && pending == 0 && cancelled == 0);
     open_competing_stream(session, 5U, sequence);
     CHECK(session.engine->state() == SessionState::Active);
+    CHECK(waiting.cancel() && cancelled == 1);
     CHECK(third->shutdown_write().ok());
     session.engine->stop();
     CHECK(pending == 1);
@@ -5230,6 +5398,7 @@ void run_test() {
     test_pending_write_capacity_admission_and_release();
     test_write_cancelled_during_stream_removal_is_released_once();
     test_pending_write_capacity_is_shared_across_streams();
+    test_writes_wait_for_outbound_room();
     test_competing_streams_rotate_across_credit_updates();
     test_competing_streams_skip_stalled_reader();
     test_competing_small_writes_cannot_take_reserved_connection_credit();
@@ -5257,6 +5426,7 @@ void run_test() {
     test_automatic_rekey_record_limit_and_crossed_rotation();
     test_peer_epoch_stays_open_until_its_first_new_record();
     test_automatic_rekey_byte_limit_and_synchronous_ack();
+    test_rotation_keeps_the_room_of_an_admitted_write();
     test_automatic_rekey_send_lifetime();
     test_rekey_controls_have_reserved_queue_capacity();
     test_peer_epoch_record_overshoot_fails_closed();

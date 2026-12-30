@@ -11,6 +11,7 @@
 #include <atomic>
 #include <cstring>
 #include <deque>
+#include <iterator>
 #include <limits>
 #include <mutex>
 #include <new>
@@ -591,6 +592,19 @@ private:
     };
 
     enum class QueueAdmission { Unattempted, Refused, Accepted };
+    // Room in the outbound budget taken for one record before it is queued.
+    // The record takes it over, so nothing else can use the room first. What
+    // it does not take is returned here. Destroy it without holding mutex_.
+    struct RecordReservation final {
+        Impl& owner;
+        std::size_t bytes;
+        ~RecordReservation() noexcept {
+            if (bytes == 0U) return;
+            std::lock_guard<std::mutex> lock(owner.mutex_);
+            // stop() resets all queue accounting.
+            if (!owner.terminal_locked()) owner.queued_wire_bytes_ -= bytes;
+        }
+    };
 
     struct StreamStateData final {
         StreamStateData(StreamId value,
@@ -648,6 +662,9 @@ private:
         std::deque<ReceivedRecord> inbound;
         std::optional<PendingRead> pending_read;
         std::deque<PendingWrite> pending_writes;
+        // The last pending write found the session's outbound budget full and
+        // waits for room. No byte count includes it until it is admitted.
+        bool write_waiting{false};
         std::shared_ptr<EngineStreamResponder> responder;
     };
 
@@ -718,12 +735,14 @@ private:
                           QueueAdmission* admission = nullptr,
                           EngineControl control = {ControlKind::None,
                                                    StreamId::control(), 0U,
-                                                   false});
+                                                   false},
+                          RecordReservation* reserved = nullptr);
     Status defer_record(ytp1::RecordType type, StreamId stream_id,
                         std::span<const std::byte> payload, bool is_control,
                         std::size_t completion_bytes,
                         Carrier::SendCompletion completion,
-                        QueueAdmission* admission, EngineControl control);
+                        QueueAdmission* admission, EngineControl control,
+                        RecordReservation* reserved);
     Status flush_deferred_records();
     std::size_t outbound_queue_limit() const noexcept {
         return limits_.max_queued_bytes - rekey_queue_reserve(limits_);
@@ -731,6 +750,20 @@ private:
     std::size_t application_queue_limit() const noexcept {
         return outbound_queue_limit() - engine_control_reserve(limits_);
     }
+    std::size_t protected_record_overhead() const noexcept {
+        return ytp1::kFrameHeaderSize + kProtectedEnvelopeBytes +
+               security_->max_sealed_overhead();
+    }
+    // An admitted write is charged its storage and its record's overhead, so
+    // its record always fits in what the write held.
+    std::size_t write_charge(std::size_t storage_bytes) const noexcept {
+        return storage_bytes + protected_record_overhead();
+    }
+    bool write_fits_locked(std::size_t storage_bytes) const noexcept;
+    void admit_waiting_writes_locked() noexcept;
+    template <typename Predicate>
+    std::shared_ptr<StreamStateData> next_stream_locked(
+        std::uint32_t after, Predicate eligible) const noexcept;
     bool grant_slot_free(const ReceiveWindow& window) const noexcept {
         return window.grants_queued < limits_.credit_returns_per_window;
     }
@@ -862,6 +895,9 @@ private:
     // The cursor survives credit/rekey stalls and callback re-entry.
     std::uint32_t last_scheduled_stream_id_{0U};
     bool pending_writes_draining_{false};
+    // Waiting writes are admitted in the same turn order.
+    std::uint32_t last_admitted_stream_id_{0U};
+    bool writes_await_room_{false};
     std::size_t inbound_queued_bytes_{0U};
 
     std::uint64_t outbound_connection_credit_{0U};
@@ -2077,12 +2113,12 @@ Status SessionEngine::Impl::defer_record(
     ytp1::RecordType type, StreamId stream_id,
     std::span<const std::byte> payload, bool is_control,
     std::size_t completion_bytes, Carrier::SendCompletion completion,
-    QueueAdmission* admission, EngineControl control) {
+    QueueAdmission* admission, EngineControl control,
+    RecordReservation* reserved) {
     const std::size_t queue_limit = control.kind == ControlKind::None
                                         ? application_queue_limit()
                                         : outbound_queue_limit();
-    const std::size_t overhead = ytp1::kFrameHeaderSize +
-        kProtectedEnvelopeBytes + security_->max_sealed_overhead();
+    const std::size_t overhead = protected_record_overhead();
     // Refusals here consume no record token, so their diagnostics must not
     // throw into a caller that would treat the exception as a lost token.
     if (payload.size() > limits_.max_frame_payload ||
@@ -2106,12 +2142,16 @@ Status SessionEngine::Impl::defer_record(
         }
         const std::size_t retained = queued_wire_bytes_ +
                                      pending_write_bytes_;
-        if (retained > queue_limit || reservation > queue_limit - retained) {
+        if (reserved != nullptr) {
+            reserved->bytes = 0U;
+        } else if (retained > queue_limit ||
+                   reservation > queue_limit - retained) {
             if (admission) *admission = QueueAdmission::Refused;
             return Status::diagnostic(StatusCode::ResourceExhausted,
                                       "session outbound queue is full");
+        } else {
+            queued_wire_bytes_ += reservation;
         }
-        queued_wire_bytes_ += reservation;
         if (is_control) {
             ++queued_control_messages_;
         }
@@ -2174,8 +2214,8 @@ Status SessionEngine::Impl::enqueue_record(
     ytp1::RecordType type, StreamId stream_id,
     std::span<const std::byte> payload, bool protect, bool is_control,
     std::size_t completion_bytes, Carrier::SendCompletion completion,
-    bool bypass_rekey_barrier, QueueAdmission* admission,
-    EngineControl control) {
+    bool bypass_rekey_barrier, QueueAdmission* admission, EngineControl control,
+    RecordReservation* reserved) {
     std::unique_lock<std::mutex> ordering_lock;
     if (protect) {
         ordering_lock = std::unique_lock<std::mutex>(
@@ -2260,7 +2300,7 @@ Status SessionEngine::Impl::enqueue_record(
     if (protect && !bypass_rekey_barrier) {
         return defer_record(type, stream_id, payload, is_control,
                             completion_bytes, std::move(completion), admission,
-                            control);
+                            control, reserved);
     }
 
     // Taken when this record starts a fresh outbound epoch, and run once the
@@ -2325,8 +2365,8 @@ Status SessionEngine::Impl::enqueue_record(
         }
         const std::size_t retained = queued_wire_bytes_ +
                                      pending_write_bytes_;
-        if (retained > queue_limit ||
-            reservation > queue_limit - retained) {
+        if (reserved == nullptr &&
+            (retained > queue_limit || reservation > queue_limit - retained)) {
             if (admission) *admission = QueueAdmission::Refused;
             return Status::diagnostic(StatusCode::ResourceExhausted,
                                       "session outbound queue is full");
@@ -2361,7 +2401,11 @@ Status SessionEngine::Impl::enqueue_record(
                 ++next_outbound_sequence_;
             }
         }
-        queued_wire_bytes_ += reservation;
+        if (reserved != nullptr) {
+            reserved->bytes = 0U;
+        } else {
+            queued_wire_bytes_ += reservation;
+        }
         if (is_control) {
             ++queued_control_messages_;
         }
@@ -2476,8 +2520,7 @@ Status SessionEngine::Impl::enqueue_record(
 
 Status SessionEngine::Impl::flush_deferred_records() {
     std::deque<DeferredRecord> deferred;
-    const std::size_t overhead = ytp1::kFrameHeaderSize +
-        kProtectedEnvelopeBytes + security_->max_sealed_overhead();
+    const std::size_t overhead = protected_record_overhead();
     std::size_t deferred_bytes = 0U;
     std::uint32_t deferred_controls = 0U;
     {
@@ -2526,10 +2569,12 @@ Status SessionEngine::Impl::flush_deferred_records() {
     } drain{*this, deferred, deferred_bytes, deferred_controls};
     for (DeferredRecord& record : deferred) {
         Buffer payload = std::move(record.payload);
-        // Keep later records reserved across carrier/application callbacks.
-        // This payload is released at the end of its iteration, including
-        // when the record is copied into a subsequent rekey's deferred queue.
-        drain.release(overhead + payload.size(), record.is_control ? 1U : 0U);
+        // Every record stays reserved across carrier/application callbacks,
+        // and this one keeps its room until it is queued again, including
+        // when it is copied into a subsequent rekey's deferred queue.
+        RecordReservation reserved{*this, overhead + payload.size()};
+        drain.reserved_bytes -= reserved.bytes;
+        drain.release(0U, record.is_control ? 1U : 0U);
         bool closed = false;
         if (!record.stream_id.is_control() && record.type != ytp1::RecordType::Close) {
             std::lock_guard<std::mutex> lock(mutex_);
@@ -2574,10 +2619,11 @@ Status SessionEngine::Impl::flush_deferred_records() {
                     *completion = {};
                 };
             }
-            status = enqueue_record(
-                record.type, record.stream_id, payload.bytes(), true,
-                record.is_control, record.completion_bytes,
-                std::move(submitted), false, nullptr, record.control);
+            status =
+                enqueue_record(record.type, record.stream_id, payload.bytes(),
+                               true, record.is_control, record.completion_bytes,
+                               std::move(submitted), false, nullptr,
+                               record.control, &reserved);
         } catch (const std::bad_alloc&) {
             status = Status::diagnostic(StatusCode::ResourceExhausted);
         } catch (...) {
@@ -2706,6 +2752,12 @@ void SessionEngine::Impl::on_send_complete(
     if (must_fail) return;
     const Status controls = drain_owed_controls();
     if (!controls.ok()) return;
+    bool writes_await_room = false;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        writes_await_room = writes_await_room_;
+    }
+    if (writes_await_room) drain_pending_writes();
     request_send_pump();
 }
 
@@ -3917,12 +3969,13 @@ void SessionEngine::Impl::stream_write(
             // Shrinking a payload does not release its backing allocation.
             // Memory admission is independent of wire and flow-credit bytes.
             const std::size_t storage_bytes = payload.retained_capacity();
-            const std::size_t retained = queued_wire_bytes_ +
-                                         pending_write_bytes_;
+            // Later writes queue behind the ones already waiting for room.
+            const bool admitted =
+                !writes_await_room_ && write_fits_locked(storage_bytes);
             if (storage_bytes > limits_.max_stream_queued_bytes -
                                     stream.outbound_queued_bytes ||
-                retained > application_queue_limit() ||
-                storage_bytes > application_queue_limit() - retained) {
+                write_charge(storage_bytes) > application_queue_limit() ||
+                stream.write_waiting) {
                 status = Status::diagnostic(StatusCode::ResourceExhausted,
                                             "stream write queue is full");
             } else if (operation_ids_exhausted_) {
@@ -3941,8 +3994,13 @@ void SessionEngine::Impl::stream_write(
                     } else {
                         ++next_operation_id_;
                     }
-                    stream.outbound_queued_bytes += storage_bytes;
-                    pending_write_bytes_ += storage_bytes;
+                    if (admitted) {
+                        stream.outbound_queued_bytes += storage_bytes;
+                        pending_write_bytes_ += write_charge(storage_bytes);
+                    } else {
+                        stream.write_waiting = true;
+                        writes_await_room_ = true;
+                    }
                     queued_operation = operation_id;
                 } catch (const std::bad_alloc&) {
                     status = Status::diagnostic(
@@ -4003,6 +4061,51 @@ void SessionEngine::Impl::stream_write(
     drain_pending_writes();
 }
 
+bool SessionEngine::Impl::write_fits_locked(
+    std::size_t storage_bytes) const noexcept {
+    const std::size_t retained = queued_wire_bytes_ + pending_write_bytes_;
+    const std::size_t limit = application_queue_limit();
+    return retained <= limit && write_charge(storage_bytes) <= limit - retained;
+}
+
+// The first eligible stream above `after`, else the first one overall. The
+// stream limit bounds this allocation-free scan.
+template <typename Predicate>
+std::shared_ptr<SessionEngine::Impl::StreamStateData>
+SessionEngine::Impl::next_stream_locked(std::uint32_t after,
+                                        Predicate eligible) const noexcept {
+    std::shared_ptr<StreamStateData> next;
+    std::shared_ptr<StreamStateData> wrapped;
+    for (const auto& [id, candidate] : streams_) {
+        if (candidate->closed || !eligible(*candidate)) continue;
+        if (id > after && (!next || id < next->id.value())) next = candidate;
+        if (!wrapped || id < wrapped->id.value()) wrapped = candidate;
+    }
+    return next ? next : wrapped;
+}
+
+void SessionEngine::Impl::admit_waiting_writes_locked() noexcept {
+    if (!writes_await_room_) return;
+    for (;;) {
+        const auto stream = next_stream_locked(
+            last_admitted_stream_id_, [](const StreamStateData& candidate) {
+                return candidate.write_waiting;
+            });
+        if (!stream) {
+            writes_await_room_ = false;
+            return;
+        }
+        const std::size_t storage_bytes =
+            stream->pending_writes.back().payload.retained_capacity();
+        // A smaller write behind this one must not overtake it for ever.
+        if (!write_fits_locked(storage_bytes)) return;
+        last_admitted_stream_id_ = stream->id.value();
+        stream->write_waiting = false;
+        stream->outbound_queued_bytes += storage_bytes;
+        pending_write_bytes_ += write_charge(storage_bytes);
+    }
+}
+
 void SessionEngine::Impl::drain_pending_writes() noexcept {
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -4018,29 +4121,24 @@ void SessionEngine::Impl::drain_pending_writes() noexcept {
         std::shared_ptr<StreamStateData> stream;
         {
             std::lock_guard<std::mutex> lock(mutex_);
+            admit_waiting_writes_locked();
             // A pending rotation holds publication only once records have
             // started waiting for the new epoch.
             if (!terminal_locked() &&
                 (!outbound_rekey_pending_ || deferred_records_.empty())) {
-                std::shared_ptr<StreamStateData> wrapped;
-                // The stream limit bounds this allocation-free scan. Skip a
-                // stream waiting on its own reader, never one waiting only
-                // on shared credit: otherwise small records can starve it.
-                for (const auto& [id, candidate] : streams_) {
-                    if (candidate->closed || candidate->pending_writes.empty() ||
-                        candidate->pending_writes.front().payload.size() >
-                            candidate->outbound_credit) {
-                        continue;
-                    }
-                    if (id > last_scheduled_stream_id_ &&
-                        (!stream || id < stream->id.value())) {
-                        stream = candidate;
-                    }
-                    if (!wrapped || id < wrapped->id.value()) {
-                        wrapped = candidate;
-                    }
-                }
-                if (!stream) stream = std::move(wrapped);
+                // Skip a stream waiting on its own reader, never one waiting
+                // only on shared credit: otherwise small records can starve
+                // it.
+                stream = next_stream_locked(
+                    last_scheduled_stream_id_,
+                    [](const StreamStateData& candidate) {
+                        const auto& writes = candidate.pending_writes;
+                        const std::size_t admitted =
+                            writes.size() - (candidate.write_waiting ? 1U : 0U);
+                        return admitted != 0U &&
+                               writes.front().payload.size() <=
+                                   candidate.outbound_credit;
+                    });
             }
             if (!stream) {
                 pending_writes_draining_ = false;
@@ -4051,13 +4149,14 @@ void SessionEngine::Impl::drain_pending_writes() noexcept {
                 pending_writes_draining_ = false;
                 return;
             }
+            const std::size_t storage_bytes =
+                stream->pending_writes.front().payload.retained_capacity();
             last_scheduled_stream_id_ = stream->id.value();
             pending.emplace(std::move(stream->pending_writes.front()));
             stream->pending_writes.pop_front();
-            const std::size_t storage_bytes =
-                pending->payload.retained_capacity();
             stream->outbound_queued_bytes -= storage_bytes;
-            pending_write_bytes_ -= storage_bytes;
+            pending_write_bytes_ -= write_charge(storage_bytes);
+            queued_wire_bytes_ += protected_record_overhead() + size;
             stream->outbound_credit -= size;
             outbound_connection_credit_ -= size;
             ++stream->outbound_publications;
@@ -4071,7 +4170,10 @@ void SessionEngine::Impl::drain_pending_writes() noexcept {
         Status status;
         bool publication_started = false;
         bool publication_threw = false;
+        // Released before any completion below can write again.
         try {
+            RecordReservation reserved{*this,
+                                       protected_record_overhead() + size};
             completion_holder =
                 std::make_shared<StreamResponder::WriteCompletion>(
                     std::move(pending->completion));
@@ -4086,8 +4188,10 @@ void SessionEngine::Impl::drain_pending_writes() noexcept {
                                     transferred);
                 };
             publication_started = true;
-            status = enqueue_record(type, stream_id, pending->payload.bytes(),
-                                    true, false, size, std::move(submitted));
+            status = enqueue_record(
+                type, stream_id, pending->payload.bytes(), true, false, size,
+                std::move(submitted), false, nullptr,
+                {ControlKind::None, StreamId::control(), 0U, false}, &reserved);
         } catch (const std::bad_alloc&) {
             status = Status::diagnostic(StatusCode::ResourceExhausted);
             publication_threw = publication_started;
@@ -4378,8 +4482,12 @@ void SessionEngine::Impl::remove_stream(StreamId stream_id,
             read = std::move(stream->pending_read->completion);
             stream->pending_read.reset();
         }
-        pending_write_bytes_ -= stream->outbound_queued_bytes;
+        const std::size_t admitted_writes =
+            stream->pending_writes.size() - (stream->write_waiting ? 1U : 0U);
+        pending_write_bytes_ -= stream->outbound_queued_bytes +
+                                admitted_writes * protected_record_overhead();
         stream->outbound_queued_bytes = 0U;
+        stream->write_waiting = false;
         inbound_queued_bytes_ -= stream->inbound_queued_bytes;
         stream->inbound_queued_bytes = 0U;
     }
@@ -4452,14 +4560,18 @@ void SessionEngine::Impl::cancel_pending_write(
             return;
         }
         const std::size_t storage_bytes = write_it->payload.retained_capacity();
+        const bool waiting = stream_it->second->write_waiting &&
+                             std::next(write_it) == pending.end();
         completion = std::move(write_it->completion);
         pending.erase(write_it);
         // remove_stream releases a closed stream's queued bytes at once and
         // then completes its writes one at a time, so a write cancelled in
         // between, even from another write's completion, is no longer charged.
-        if (!stream_it->second->closed) {
+        if (waiting) {
+            stream_it->second->write_waiting = false;
+        } else if (!stream_it->second->closed) {
             stream_it->second->outbound_queued_bytes -= storage_bytes;
-            pending_write_bytes_ -= storage_bytes;
+            pending_write_bytes_ -= write_charge(storage_bytes);
         }
     }
     invoke_noexcept(completion, std::move(reason), 0U);

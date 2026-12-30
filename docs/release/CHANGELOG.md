@@ -7,6 +7,17 @@ current behavior and qualification.
 
 ## [Unreleased 0.3.0-rc1]
 
+A session carries as many busy streams as `limits.max_streams` allows. A stream
+write that found the session's outbound budget full used to fail, which cut the
+transfer off, so with a 4 MiB budget only 63 streams could download or upload
+at once. The write now waits for its turn. Records held back by a rekey
+also keep their room when they are sent, so a full budget cannot fail the
+session at that point.
+
+Two builds of the Debian packages from one source give the same files. The
+pinned OpenSSL is built in a fixed directory, because its debug information
+names that directory.
+
 The Linux archive's `manifest.json` names the toolchain and each program's
 embedded and loaded libraries, and the release preflight compares them with
 the shipped programs.

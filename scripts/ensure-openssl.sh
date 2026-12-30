@@ -379,8 +379,14 @@ yume_openssl_build_fallback() (
         return 1
     fi
 
-    work_dir="$(mktemp -d "${TMPDIR:-/tmp}/yume-openssl-${version}-XXXXXX")"
+    # Debug information names the build directory, so a random one makes two
+    # builds of one source differ. A compiler flag cannot map it away, because
+    # libcrypto records its flags. The prefix check above makes this path safe
+    # to delete, and the lock keeps another build out of it.
+    work_dir="${prefix}.build"
     trap 'rm -rf -- "${work_dir}"' EXIT
+    rm -rf -- "${work_dir}"
+    mkdir -- "${work_dir}"
     if ! tar -xzf "${archive}" -C "${work_dir}" --strip-components=1; then
         yume_openssl_error "Could not extract the OpenSSL ${version} source archive."
         return 1

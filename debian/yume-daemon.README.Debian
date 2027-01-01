@@ -43,6 +43,11 @@ Make the credentials accessible to the locked yume account. Private files
 must be owned by yume with mode 0600, and the credentials directory should be
 mode 0700. Public keys and cover files need read access.
 
+yume-doctor also refuses a yumed.json that other users can read. The bootstrap
+has mode 0644 and a plain cp over it keeps that mode, so replace it with:
+
+  install -o yume -g yume -m 0600 server/yumed.json /etc/yume/yumed.json
+
 Validate the complete provisioned configuration as the service account:
 
   runuser -u yume -- yume-doctor --config /etc/yume/yumed.json

@@ -16,4 +16,5 @@ matching schema-1 kit, validate it and use the config-only native interface:
 For a server, follow /usr/share/doc/yume-daemon/README.Debian. Keep client
 credentials off the server.
 
-These development packages are not a frozen ABI or a qualified release.
+Versions before the final 1.0 may break configuration and protocol
+compatibility. Nothing carries over from YUME 1.0: make a new kit.

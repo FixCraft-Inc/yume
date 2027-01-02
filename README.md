@@ -8,7 +8,7 @@ Yume (夢) means dream in Japanese. The dream is an internet anyone can reach.
 The design puts security first, then stealth, then usable speed.
 [Why YUME exists](docs/WHY_YUME.md) tells the story behind the name.
 
-YUME `0.3.0-rc1` builds from source on Linux x86-64 and is in active
+YUME `0.3.0-rc1` is a release candidate for Linux x86-64, in active
 development, with an independent security review planned.
 
 - Website: <https://yume.fixcraft.jp>
@@ -39,6 +39,23 @@ In a direct session, `yumed` ends the tunnel, so it knows which client connected
 and where its traffic goes. HTTPS inside the tunnel keeps page content between
 the application and the site. [Implementation status](docs/IMPLEMENTATION_STATUS.md)
 lists what each part is tested with.
+
+## Install
+
+On Debian 13, [add the package repository](docs/PACKAGING.md#install-on-debian-13),
+then install the client or the server:
+
+```bash
+sudo apt install --no-install-recommends yume   # client, yume-setup and yume-doctor
+sudo apt install yume-daemon                    # server
+```
+
+Without that option `yume` also brings in the server package, whose service
+stays disabled.
+
+On Ubuntu 24.04 and other systems with glibc 2.38 or newer, use the signed files from
+[GitHub Releases](https://github.com/FixCraft-Inc/yume/releases) with the
+[Linux quick start](docs/release/LINUX-QUICKSTART.md).
 
 ## Build
 

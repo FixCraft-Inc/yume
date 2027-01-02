@@ -10,9 +10,11 @@ artifacts:
   licensing documents, this quick start and `manifest.json`.
 - `yumed-amd64-linux` is the native server executable.
 
+On Debian 13 the [Debian packages](../PACKAGING.md#install-on-debian-13) also
+install the systemd service.
+
 The release manifest identifies the exact files and source. Android,
-Windows, macOS, ARM,
-OpenWrt, fully static binaries and Debian packages require their own
+Windows, macOS, ARM, OpenWrt and fully static binaries require their own
 qualification. A generated archive alone is not a qualified release.
 
 ## Verify and unpack

@@ -45,6 +45,10 @@ Architecture: any
 Depends:
  ${shlibs:Depends},
  ${misc:Depends}
+Breaks:
+ yume (<< 1:0.3.0~)
+Replaces:
+ yume (<< 1:0.3.0~)
 Suggests:
  ssl-cert
 Description: authenticated stealth transport server daemon

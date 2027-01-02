@@ -32,7 +32,7 @@ configuration. The table uses three levels of evidence.
 | Server modules over UNIX sockets | Implemented and tested, the installed units run on Debian 13 | [Native programs](#native-programs) |
 | Desktop GUI | Implemented and tested on Linux, not packaged | [Existing integration coverage](#existing-integration-coverage) |
 | Debian 13 package and systemd units | Implemented, covered by package and service checks | [Native programs](#native-programs) |
-| Release `0.3.0-rc1` | Freeze gates open | [Freeze gates](#freeze-gates) |
+| Release `0.3.0-rc1` | Release candidate, published with a failed classifier gate | [Freeze gates](#freeze-gates), [stealth](STEALTH.md) |
 @end
 
 ## Current 0.3 foundation
@@ -828,7 +828,10 @@ runs with throughput, p50/p99 latency, CPU/byte, allocations, peak memory, and
 
 ## Freeze gates
 
-Before `0.3.0-rc1`, the exact candidate must pass:
+`0.3.0-rc1` was released with one gate failed: a classifier trained on both
+tells its test traffic from Chrome's ([stealth](STEALTH.md)). Its flood run kept
+user data correct but exceeded the memory rule, and its 8-hour soak broke the
+flatness rule with brief peaks in open descriptors. An exact candidate must pass:
 
 - clean supported-platform builds and target/include layering checks;
 - YTP/1 vectors, mutation/component-stripping/replay/role/provider tests, and

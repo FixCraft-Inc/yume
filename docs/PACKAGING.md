@@ -26,6 +26,9 @@ sudo apt update
 `9ED1BD5BB66D39F95D92158D259B3D6B4089FD83`. This key signs the package list.
 The [release key](OPERATIONS.md#release-verification) signs the files on GitHub.
 
+If `deb.fixcraft.jp` is out of reach, use `deb.fixcraft.org` in both places. It
+serves the same files with the same signatures.
+
 Then install the client with `sudo apt install --no-install-recommends yume` or
 the server with `sudo apt install yume-daemon`, and follow its `README.Debian`
 under `/usr/share/doc/`. Without that option `yume` also brings in the server

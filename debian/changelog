@@ -1,8 +1,10 @@
-yume (1:0.3.0~rc1-1) UNRELEASED; urgency=medium
+yume (1:0.3.0~rc1-1) trixie; urgency=medium
 
   * First release candidate of the YTP/1 client, daemon and setup tools.
+  * Replace YUME 1.0. Its configuration and keys do not carry over.
+  * yume-daemon takes over yumed and its manual, which yume 1.0 carried.
 
- -- FixCraft Maintainers <debian@fixcraft.jp>  Mon, 28 Dec 2026 21:30:00 -0800
+ -- FixCraft Maintainers <debian@fixcraft.jp>  Fri, 01 Jan 2027 17:00:00 -0800
 
 yume (1:0.3.0~dev1-1) UNRELEASED; urgency=medium
 

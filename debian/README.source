@@ -24,7 +24,7 @@ The explicit installsysusers sequence creates the locked yume account before
 tmpfiles creates its state, log and runtime directories. Compat level 13
 does not include that sequence by default.
 
-The package is UNRELEASED. Native TLS requires the reviewed ClientHello API in
+Native TLS requires the reviewed ClientHello API in
 patches/openssl/series, which stock Debian libssl does not have. The openssl/
 component carries the pinned OpenSSL release archive unchanged. debian/rules
 passes it to scripts/ensure-openssl.sh, which checks its checksum, applies the

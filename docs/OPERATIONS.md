@@ -352,16 +352,19 @@ gpg --verify release-manifest.json.sig release-manifest.json
 ```
 
 The release operator signs on the machine that holds the release key, once the
-[release gates](IMPLEMENTATION_STATUS.md#freeze-gates) have passed and the
-GitHub release for the tag exists. In a clean checkout of the signed tag, with
-the number of the finished workflow run:
+results of the [release gates](IMPLEMENTATION_STATUS.md#freeze-gates) are
+accepted. Start the workflow while the tag names the latest commit on `main`.
+In a clean checkout of the signed tag, with `RUN` as the number of the finished
+workflow run and `NOTES` as the file with the release notes:
 
 ```bash
+gh workflow run release.yml --ref main -f tag_name=v0.3.0-rc1
 gh run download RUN --name linux-desktop-0.3.0 --dir transfer
 mkdir artifacts
 tar -xpf transfer/linux-desktop-0.3.0-prepared.tar -C artifacts
 python3 scripts/release_preflight.py --tag v0.3.0-rc1 --artifacts artifacts
 python3 scripts/release_integrity.py sign artifacts v0.3.0-rc1
+gh release create v0.3.0-rc1 --verify-tag --prerelease --title "YUME 0.3.0-rc1" --notes-file NOTES
 python3 scripts/release_integrity.py upload artifacts v0.3.0-rc1 --repo FixCraft-Inc/yume
 ```
 

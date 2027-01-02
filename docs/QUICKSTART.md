@@ -2,7 +2,10 @@
 # YUME quick start
 
 This builds YUME, creates a server and a client on one Linux machine, and
-connects them through a local SOCKS5 listener.
+connects them through a local SOCKS5 listener. To skip the build, [install the
+Debian 13 packages](PACKAGING.md#install-on-debian-13) or the
+[Linux release files](release/LINUX-QUICKSTART.md) and leave out `build/bin/`
+in the commands below.
 [YUME explained](EXPLAINED.md) shows how the pieces fit together, and the
 [glossary](GLOSSARY.md) defines the terms.
 

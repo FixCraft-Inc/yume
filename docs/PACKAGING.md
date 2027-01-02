@@ -1,6 +1,37 @@
 <!-- Generated from docs/src/en_US/pages/packaging.doc by scripts/yume_docs.py. Edit that file, not this one. -->
 # YUME packaging
 
+## Install on Debian 13
+
+`deb.fixcraft.jp` serves the signed packages for Debian 13 on amd64. Add its
+key and source once:
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSLo /etc/apt/keyrings/fixcraft.asc \
+  https://deb.fixcraft.jp/fixcraft-archive-keyring.asc
+gpg --show-keys /etc/apt/keyrings/fixcraft.asc
+sudo tee /etc/apt/sources.list.d/fixcraft.sources >/dev/null <<'SRC'
+Types: deb
+URIs: https://deb.fixcraft.jp
+Suites: trixie
+Components: main
+Architectures: amd64
+Signed-By: /etc/apt/keyrings/fixcraft.asc
+SRC
+sudo apt update
+```
+
+`gpg` must print the fingerprint
+`9ED1BD5BB66D39F95D92158D259B3D6B4089FD83`. This key signs the package list.
+The [release key](OPERATIONS.md#release-verification) signs the files on GitHub.
+
+Then install the client with `sudo apt install --no-install-recommends yume` or
+the server with `sudo apt install yume-daemon`, and follow its `README.Debian`
+under `/usr/share/doc/`. Without that option `yume` also brings in the server
+package, whose service stays disabled. An upgrade from YUME 1.0 keeps none of its setup. Make a new
+kit with `yume-setup`.
+
 ## Current install contract
 
 The default CMake graph builds and installs the native application candidate:

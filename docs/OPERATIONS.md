@@ -118,8 +118,10 @@ bootstrap `/etc/yume/yumed.json` and a hardened, disabled `yumed.service` that
 runs as the locked `yume` account. Install only the kit's `server/` contents
 under `/etc/yume`, keeping its `credentials/` and `cover-site/` layout. Private
 files must be owned by `yume` with mode `0600`, and `credentials/` should be
-mode `0700`. `yume-doctor` and `yume-setup` come from the `yume` package, so
-install it too. Then validate as the service account and start the service:
+mode `0700`. `yume-doctor` also refuses a `yumed.json` that other users can
+read. The bootstrap has mode `0644`, and a plain `cp` over it keeps that mode,
+so replace it with `install -o yume -g yume -m 0600`. `yume-doctor` and
+`yume-setup` come from the `yume` package, so install it too. Then validate as the service account and start the service:
 
 ```bash
 runuser -u yume -- yume-doctor --config /etc/yume/yumed.json

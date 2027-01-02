@@ -253,8 +253,7 @@ retain the configured routes and not-found representation. Authenticated H2
 WebSocket admission is decided before static-site handling.
 
 Diagnostic TLS probes do not qualify Chrome parity or a classifier gate.
-The classifier gate needs four groups, so the existing one-group capture
-verdict remains INSUFFICIENT.
+The `0.3.0-rc1` candidate [fails the classifier gate](#classifier-gate).
 
 ## Circuit sessions
 
@@ -373,6 +372,19 @@ in the document `scripts/yume_classifier_gate.py` scores under
 gate needs at least four groups and 40 sessions per arm, so a single campaign
 reports INSUFFICIENT. Its `--describe` output lists each feature's range per
 arm, which shows where to look but is not a classifier result.
+
+The `0.3.0-rc1` candidate fails this gate. Captures on four days (2026-12-29
+to 2027-01-01) gave 40 browser and 40 YUME sessions of the same workload, on
+one host over loopback. Each day was scored by classifiers trained on the
+other three. Both classifiers told every YUME session from every browser
+session: ROC-AUC 1.00, where the limit is 0.60, and every YUME session found
+at false-positive rates of 1 % and 0.1 %. Eleven of the nineteen features do
+not overlap between the two arms. The
+[remaining differences](#what-observers-can-still-see) name their causes. An
+observer who records TLS record sizes and times and has samples of both can
+therefore recognize this workload. The result does not measure other
+workloads, real networks or how often ordinary traffic would be mistaken for
+YUME. The limit stays as it is.
 
 Report sample counts, confidence intervals, ROC-AUC, PR-AUC, and true-positive
 rate at low false-positive rates across more than one classifier family. Include

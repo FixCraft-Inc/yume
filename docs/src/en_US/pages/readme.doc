@@ -16,7 +16,7 @@ The design puts security first, then stealth, then usable speed.
 YUME `0.3.0-rc1` is a release candidate for Linux x86-64, in active
 development, with an independent security review planned.
 
-- Website: <https://yume.fixcraft.jp>
+- Website: <https://yume.fixcraft.jp>, also at <https://yume.fixcraft.org>
 - Source: <https://github.com/FixCraft-Inc/yume>
 - Issues: <https://github.com/FixCraft-Inc/yume/issues>
 

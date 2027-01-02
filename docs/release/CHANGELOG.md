@@ -8,10 +8,8 @@ current behavior and qualification.
 ## [0.3.0-rc1] - 2027-01-01
 
 The first release candidate. The signed Linux x86-64 files are on GitHub, and
-the Debian 13 packages are at `deb.fixcraft.jp`, where they replace the
-withdrawn YUME 1.0. Nothing carries over from 1.0: make a new kit with
-`yume-setup`. Versions before the final 1.0 may break configuration and
-protocol compatibility.
+the Debian 13 packages are at `deb.fixcraft.jp`. Versions before the final 1.0
+may break configuration and protocol compatibility.
 
 A session carries as many busy streams as `limits.max_streams` allows. A stream
 write that found the session's outbound budget full used to fail, which cut the

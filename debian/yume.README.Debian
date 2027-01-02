@@ -17,4 +17,4 @@ For a server, follow /usr/share/doc/yume-daemon/README.Debian. Keep client
 credentials off the server.
 
 Versions before the final 1.0 may break configuration and protocol
-compatibility. Nothing carries over from YUME 1.0: make a new kit.
+compatibility.

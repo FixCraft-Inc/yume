@@ -38,8 +38,7 @@ The [release key](OPERATIONS.md#release-verification) signs the files on GitHub.
 Then install the client with `sudo apt install --no-install-recommends yume` or
 the server with `sudo apt install yume-daemon`, and follow its `README.Debian`
 under `/usr/share/doc/`. Without that option `yume` also brings in the server
-package, whose service stays disabled. An upgrade from YUME 1.0 keeps none of its setup. Make a new
-kit with `yume-setup`.
+package, whose service stays disabled.
 
 ## Current install contract
 

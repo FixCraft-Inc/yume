@@ -2098,7 +2098,8 @@ void test_operation_cancellation_is_independent(RequestFactory& requests) {
         gate->release = true;
         gate->condition.notify_all();
     }
-    CHECK(pending_write.future.wait_for(10s) == std::future_status::ready);
+    // One-byte socket buffers leave the pace to TCP timers, which can take over 10 s.
+    CHECK(pending_write.future.wait_for(60s) == std::future_status::ready);
     auto write_result = pending_write.future.get();
     CHECK(pending_write.calls->load(std::memory_order_relaxed) == 1U);
     CHECK(write_result.status.ok() && write_result.transferred == payload.size());
